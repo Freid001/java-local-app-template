@@ -38,6 +38,20 @@
   function listed(rows) {
     return UI.rows(rows.map(function (r) { return [r[0], r[1], NOTES[r[0]]]; }));
   }
+  /** Pieces as tiles in a grid (as Notifications): each a bordered box, its name, its note, its button at the bottom. */
+  function grid(rows) {
+    var g = el('div', 'row g-2');
+    rows.forEach(function (r) {
+      var col = el('div', 'col-md-4'), tile = el('div', 'border rounded px-3 py-2 h-100 d-flex flex-column small gallery-tile');
+      tile.append(el('div', 'fw-semibold ui-title mb-1', r[0]), el('div', 'text-muted', NOTES[r[0]] || ''));
+      var bottom = el('div', 'mt-auto pt-3');
+      [].concat(r[1]).forEach(function (x) { bottom.appendChild(x); });
+      tile.appendChild(bottom);
+      col.appendChild(tile);
+      g.appendChild(col);
+    });
+    return g;
+  }
   /** A small heading inside a section. */
   function sub(text) { return UI.heading(text); }
   /** A link that opens a pop-up (e.g. "what's this?"), not another page. */
@@ -225,7 +239,7 @@
 
   // ---------------------------------------------------------------- pop-ups
   section('Pop-ups', null, [
-    listed([
+    grid([
       ['Basic', [UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
            UI.modal({ title: 'Basic', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
              UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/gallery'))])] });

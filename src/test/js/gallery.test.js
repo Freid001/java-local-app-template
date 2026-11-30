@@ -35,11 +35,12 @@ test('Gallery: the cards (titles without "A"), the theme picker and the pop-up k
   assert.strictEqual(loading.querySelector('.card-header .ui-head-btn').title, 'Play', 'Play / Pause next to the title, on every tab');
   const section = name => w.document.getElementById('gallery').children.find(c => c.querySelector && c.querySelector('.card-header .ui-title') &&
     c.querySelector('.card-header .ui-title').textContent === name);
-  const popups = section('Pop-ups').querySelectorAll('td.fw-semibold').map(td => td.textContent);
+  const popups = section('Pop-ups').querySelectorAll('.gallery-tile .ui-title').map(d => d.textContent);
   assert.deepStrictEqual(popups, ['Basic', 'Form', 'Detailed', 'Confirmation', 'Danger Confirmation'], 'no Small or Large any more');
   assert.deepStrictEqual(section('Pop-ups').querySelectorAll('button').map(b => b.textContent.trim()), ['Open Pop-up', 'Open Pop-up', 'Open Pop-up', 'Open Pop-up', 'Open Pop-up']);
   assert.ok(!titles(w, '#gallery .ui-title').some(t => /^A /.test(t) || t === 'Tables'), 'no "A ..." titles, no Tables section');
-  for (const name of ['Inputs', 'Buttons', 'Pop-ups', 'Badges, Chips, Bars and More']) {
+  section('Pop-ups').querySelectorAll('.gallery-tile').forEach(tile => assert.ok(tile.children[1].textContent, 'each pop-up tile has its note'));
+  for (const name of ['Inputs', 'Buttons', 'Badges, Chips, Bars and More']) {
     section(name).querySelector('table.ui-rows').children[0].children.forEach(tr => {   // (its own rows, not tables inside)
       const cell = tr.children[1];
       assert.match(cell.lastElementChild.className, /text-muted small/, name + ' › ' + tr.children[0].textContent + ': a short note under it (as in Settings)');
@@ -82,8 +83,8 @@ test('Gallery: Live: Play adds a line on top (NEW, +1), Pause stops the refresh'
 test('Gallery: the Form pop-up: Save checks it first, then the pop-up closes', async () => {
   const w = gallery();
   await settle();
-  const row = w.document.querySelectorAll('#gallery tr').find(tr => tr.children[0] && tr.children[0].textContent === 'Form');
-  row.querySelector('button').click();
+  const tile = w.document.querySelectorAll('#gallery .gallery-tile').find(t => t.querySelector('.ui-title').textContent === 'Form');
+  tile.querySelector('button').click();
   const pop = w.document.body.children.filter(c => /\bmodal\b/.test(c.className)).pop();
   assert.strictEqual(pop.querySelector('.modal-title').textContent, 'Add Record');
   assert.ok(!pop.querySelector('.modal-footer'), 'the form has its own Save and Cancel');
