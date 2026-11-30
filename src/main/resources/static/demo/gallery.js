@@ -20,6 +20,12 @@
   }
   /** A small heading inside a section. */
   function sub(text) { return el('div', 'fw-semibold mt-2 mb-1', text); }
+  /** A link that opens a pop-up (e.g. "what's this?"), not another page. */
+  function popupLink(inBlock) {
+    return UI.link('Opens a Pop-up', '#', { inBlock: inBlock, onClick: function () {
+      UI.modal({ title: 'A Pop-up', size: 'sm', body: 'Opened from a link: for a little more detail without leaving the page.' });
+    } });
+  }
   /** Something that takes a while (a refresh, a save...): done after ms. */
   function work(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms || 1500); }); }
 
@@ -53,7 +59,8 @@
     sub('Icon buttons'),
     row([UI.iconButton('info', 'What this is'), UI.iconButton('eye', 'Show'), UI.iconButton('x', 'Remove')]),
     sub('Links'),
-    row([UI.link('A link', '#'), UI.link('Opens in a new tab', 'https://github.com', { external: true })])
+    row([UI.link('Link Text', '#', { onClick: function () {} }), UI.link('Opens in a New Tab', 'https://github.com', { external: true }),
+         popupLink(false)])
   ], "UI.button('Save', { kind: 'theme' | 'outline' | 'secondary' | 'danger', size: 'sm', icon, onClick: () => promise })  ·  " +
      "UI.busy(button, promise)  ·  UI.iconButton('info', title, onClick)  ·  UI.link(text, href, { external })");
 
@@ -95,8 +102,8 @@
     var col = el('div', 'col-md-6');
     var blk = UI.block(k[0], k[1], k[2], buttonsRow(k[3]));
     // and a link, in the block's colour, on its own line under the buttons
-    var more = el('div', 'mt-2');
-    more.appendChild(UI.link('Link Text', '#', { inBlock: true, onClick: function () {} }));
+    var more = el('div', 'mt-2 d-flex flex-wrap gap-3');
+    more.append(UI.link('Link Text', '#', { inBlock: true, onClick: function () {} }), popupLink(true));
     blk.appendChild(more);
     blk.classList.add('h-100', 'mb-0');
     col.appendChild(blk);
