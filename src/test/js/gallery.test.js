@@ -8,9 +8,15 @@ const THEMES = { theme: 'burgundy', themes: [
   { key: 'black', name: 'Black', color: '#1f2326' }, { key: 'burgundy', name: 'Burgundy', color: '#6d1f2f' }] };
 
 function gallery() {
-  return load(['app.js', 'ui.js', '../../demo/gallery.js'], { html: '<div id="gallery"></div>', routes: { '/api/settings': THEMES } });
+  return load(['app.js', 'ui.js', 'cards.js', '../../demo/gallery.js'], { html: '<div id="gallery"></div>', routes: { '/api/settings': THEMES } });
 }
 const titles = (w, sel) => w.document.querySelectorAll(sel).map(e => e.textContent);
+/** A section of the page (a card with that title, straight under #gallery). */
+const sectionOf = (w, name) => w.document.getElementById('gallery').children.find(c => c.querySelector && c.querySelector('.card-header .ui-title') &&
+  c.querySelector('.card-header .ui-title').textContent === name);
+/** The cards in a section (Card Templates, Footer Templates): their titles, or one of them. */
+const cardsIn = (w, name) => sectionOf(w, name).querySelectorAll('.card .card');
+const cardOf = (w, title) => w.document.querySelectorAll('#gallery .card .card').find(c => c.querySelector('.ui-title').textContent === title);
 
 test('Gallery: every section, in order, with no error', async () => {
   const w = gallery();
@@ -18,23 +24,27 @@ test('Gallery: every section, in order, with no error', async () => {
   const root = w.document.getElementById('gallery');
   assert.strictEqual(root.querySelector('h1').textContent, 'Gallery');
   const sections = root.children.filter(c => /\bcard\b/.test(c.className)).map(c => c.querySelector('.card-header .ui-title').textContent);
-  assert.deepStrictEqual(sections, ['Inputs', 'Buttons', 'Badges, Chips, Bars and More', 'Notifications', 'Pop-ups', 'Cards']);
+  assert.deepStrictEqual(sections, ['Inputs', 'Buttons', 'Badges, Chips, Bars and More', 'Notifications', 'Pop-ups', 'Card Templates', 'Footer Templates']);
   assert.deepStrictEqual(w.notes.filter(n => n.type === 'danger'), [], 'no errors shown');
 });
 
 test('Gallery: the cards (titles without "A"), the theme picker and the pop-up kinds', async () => {
   const w = gallery();
   await settle();
-  const cards = titles(w, '#gallery .card .card .card-header .ui-title');
-  assert.deepStrictEqual(cards, ['Card', 'Card With Tabs', 'Card With Table', 'Card With Chart', 'Card With Settings', 'Card Loading', 'Card With Grid']);
+  const cards = cardsIn(w, 'Card Templates').map(c => c.querySelector('.card-header .ui-title').textContent);
+  assert.deepStrictEqual(cards, ['Card', 'Card With Tabs', 'Card With Table', 'Card With Chart', 'Card With Inputs', 'Card Loading', 'Card With Grid']);
+  const footers = cardsIn(w, 'Footer Templates').map(c => c.querySelector('.card-header .ui-title').textContent);
+  assert.deepStrictEqual(footers, ['Updated & Source', 'Info Zone', 'Usage', 'Pagination', 'Danger Zone']);
+  assert.ok(!cardOf(w, 'Card With Grid').querySelector('button'), 'the grid\'s tiles have no buttons');
   assert.deepStrictEqual(w.document.querySelectorAll('#gallery input[name="galleryTheme"]').map(i => i.checked), [false, true], 'the theme in use is picked');
-  const settings = w.document.querySelectorAll('#gallery .card .card').find(c => c.querySelector('.ui-title').textContent === 'Card With Settings');
-  assert.strictEqual(settings.querySelectorAll('.card-footer .ui-usage').length, 2, 'the APIs\' usage in its footer, as in the betting app');
-  const loading = w.document.getElementById('galleryLoadLive').closest('.card');
+  assert.strictEqual(cardOf(w, 'Usage').querySelectorAll('.card-footer .ui-usage').length, 2, 'the APIs\' usage in a footer, as in the betting app');
+  assert.match(cardOf(w, 'Danger Zone').querySelector('.card-footer .alert').className, /alert-danger/);
+  assert.match(cardOf(w, 'Info Zone').querySelector('.card-footer .alert').className, /alert-info/);
+  assert.match(cardOf(w, 'Updated & Source').querySelector('.card-footer').textContent, /Updated 2 minutes agoSource: Example API/);
+  const loading = cardOf(w, 'Card Loading');
   assert.deepStrictEqual(loading.querySelectorAll('.nav-link').map(b => b.textContent), ['Once', 'Steps', 'Live']);
   assert.strictEqual(loading.querySelector('.card-header .ui-head-btn').title, 'Play', 'Play / Pause next to the title, on every tab');
-  const section = name => w.document.getElementById('gallery').children.find(c => c.querySelector && c.querySelector('.card-header .ui-title') &&
-    c.querySelector('.card-header .ui-title').textContent === name);
+  const section = name => sectionOf(w, name);
   const popups = section('Pop-ups').querySelectorAll('.ui-tile-box .ui-title').map(d => d.textContent);
   assert.deepStrictEqual(popups, ['Basic', 'Form', 'Detailed', 'Confirmation', 'Danger Confirmation'], 'no Small or Large any more');
   assert.deepStrictEqual(section('Pop-ups').querySelectorAll('button').map(b => b.textContent.trim()), ['Try It', 'Try It', 'Try It', 'Try It', 'Try It']);
@@ -51,7 +61,7 @@ test('Gallery: the cards (titles without "A"), the theme picker and the pop-up k
 test('Gallery: Card With Table: search narrows it, totals add up', async () => {
   const w = gallery();
   await settle();
-  const card = w.document.querySelectorAll('#gallery .card .card').find(c => c.querySelector('.ui-title').textContent === 'Card With Table');
+  const card = cardOf(w, 'Card With Table');
   const tfoot = card.querySelector('tfoot');
   assert.match(tfoot.textContent, /Total.*58/);
   const input = card.querySelector('.card-header input');
@@ -63,7 +73,7 @@ test('Gallery: Card With Table: search narrows it, totals add up', async () => {
 test('Gallery: Live: Play adds a line on top (NEW, +1), Pause stops the refresh', async () => {
   const w = gallery();
   await settle();
-  const card = w.document.getElementById('galleryLoadLive').closest('.card');
+  const card = cardOf(w, 'Card Loading');
   const play = card.querySelector('.ui-head-btn');
   const lines = () => card.querySelectorAll('.ui-feed-line').length;
   const before = lines();
@@ -74,7 +84,8 @@ test('Gallery: Live: Play adds a line on top (NEW, +1), Pause stops the refresh'
   const top = card.querySelector('.ui-feed-line');
   assert.match(top.className, /ui-new/);
   assert.ok(top.querySelector('.ui-new-pill'));
-  assert.strictEqual(card.querySelector('[data-bs-target="#galleryLoadLive"] .ui-tab-count').textContent, '+1', 'on the Live tab (not open)');
+  const liveTab = card.querySelectorAll('.nav-link').find(b => b.textContent.startsWith('Live'));
+  assert.strictEqual(liveTab.querySelector('.ui-tab-count').textContent, '+1', 'on the Live tab (not open)');
   play.click();
   assert.strictEqual(play.title, 'Play');
   assert.strictEqual(card.querySelectorAll('.ui-feed-latest').length, 0, 'paused: no blinking dot');
@@ -96,4 +107,20 @@ test('Gallery: the Form pop-up: Save checks it first, then the pop-up closes', a
   save.click();
   await new Promise(r => setTimeout(r, 700));
   assert.strictEqual(w.modals[w.modals.length - 1].shown, false, 'the pop-up closed');
+});
+
+test('Gallery: the Pagination footer: 3 rows a page, ‹ 1 2 3 ›, "Showing 4–6 of 8" on the second page', async () => {
+  const w = gallery();
+  await settle();
+  const card = cardOf(w, 'Pagination');
+  assert.strictEqual(card.querySelectorAll('tbody tr').length, 3);
+  const foot = card.querySelector('.card-footer');
+  assert.match(foot.textContent, /Showing 1–3 of 8/);
+  const pages = () => foot.querySelectorAll('.page-link').map(b => b.textContent);
+  assert.deepStrictEqual(pages(), ['‹', '1', '2', '3', '›']);
+  foot.querySelectorAll('.page-link').find(b => b.textContent === '2').click();
+  assert.match(foot.textContent, /Showing 4–6 of 8/);
+  assert.strictEqual(card.querySelector('tbody td').textContent, 'Cherries');
+  foot.querySelectorAll('.page-link').find(b => b.textContent === '›').click();
+  assert.match(foot.textContent, /Showing 7–8 of 8/);
 });

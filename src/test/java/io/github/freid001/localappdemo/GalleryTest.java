@@ -32,6 +32,9 @@ class GalleryTest {
         assertThat(page).contains("id=\"gallery\"").contains("/demo/gallery.js").contains("core/fragments :: navbar")
                 .contains("core/parts :: folderPickerModal").contains("/core/js/folder-picker.js");   // (Inputs › Folder Picker)
         assertThat(read("static/demo/gallery.js")).contains("UI.page('Gallery'");
+        // the card and footer templates: in the parent, on every page (so a child app's pages have them too)
+        assertThat(read("templates/core/fragments.html")).contains("/core/js/cards.js");
+        assertThat(read("static/core/js/cards.js")).contains("window.Cards").contains("window.Footers");
     }
 
     @Test

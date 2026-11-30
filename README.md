@@ -136,6 +136,9 @@ The app's script on Setup and Settings (in `pageEnd`) uses `window.Settings`. Fo
 - **Helpers:** `static/core/js/app.js`:
   - `App.el`, `App.getJson`, `App.sendJson`
   - `notify(text, type)`, `progress(id, text)`
+- **Card and footer templates:** `static/core/js/cards.js`: `Cards.basic`, `tabs`, `table`, `chart`, `inputs`,
+  `loading`, `grid`, and `Footers.updated`, `usage`, `zone` (Danger / Info Zone), `pagination`. Use one with your own
+  data (and any card takes a footer); they're on every page, and the Gallery shows each.
 - **UI kit:** `static/core/js/ui.js` (every piece listed at the top of the file). Run the template and open
   **Gallery** to see each one live:
   - **Cards:** `UI.card` with tabs, a search box, a picture, icons next to the title (`UI.headButton`), a loading bar,

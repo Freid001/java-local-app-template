@@ -36,7 +36,7 @@
 //               (a player, a team, an account, a workout...)
 //             UI.box(title, items, link)           a bordered box (pop-ups put them side by side): bold name, muted bullets
 //             UI.figures(title, rows)              a box of figures: [[label, value, badge]] (badge: [text, kind])
-// Tables      UI.table({columns, rows, search, totals, empty, sort, onRow, actions})   (.add(row): a new row on top,
+// Tables      UI.table({columns, rows, search, totals, empty, sort, onRow, actions, pageSize})   (.add(row): a new row on top,
 //               highlighted; onRow(row): the whole row opens it; actions: [[icon, title, onClick(row)]] e.g. edit, trash;
 //               .remove(row), .redraw())
 // Grids       UI.grid([UI.tile({title, note, kind, buttons}) or the same as an object], minRem)   tiles as many to a row
@@ -842,6 +842,7 @@ window.UI = (function () {
    */
   function table(opts) {
     var wrap = el('div', 'ui-table');
+    var page = 0, size = opts.pageSize || 0, drawn = [];   // (pageSize: that many rows a page; see Footers.pagination)
     var rows = opts.rows || [], query = '', sortKey = opts.sort ? opts.sort[0] : null, dir = opts.sort ? opts.sort[1] : 'asc';
     var t = el('table', 'table table-sm align-middle mb-0'), thead = el('thead'), tbody = el('tbody'), tfoot = el('tfoot');
     if (opts.search) {
@@ -885,7 +886,9 @@ window.UI = (function () {
       return list;
     }
     function draw() {
-      var list = shown();
+      var all = shown(), pages = size ? Math.max(1, Math.ceil(all.length / size)) : 1;
+      page = Math.min(page, pages - 1);
+      var list = size ? all.slice(page * size, page * size + size) : all;
       tbody.replaceChildren();
       list.forEach(function (r) {
         var tr = el('tr', r.__new ? 'ui-new' : null);
@@ -918,10 +921,10 @@ window.UI = (function () {
         th.classList.toggle('sorted-desc', c.key === sortKey && dir === 'desc');
       });
       tfoot.replaceChildren();
-      if (opts.totals && list.length) {
+      if (opts.totals && list.length) {   // (every page's rows: the total of all of them)
         var tr = el('tr', 'fw-semibold');
         opts.columns.forEach(function (c, i) {
-          var sum = c.total ? list.reduce(function (a, r) { return a + (Number(r[c.key]) || 0); }, 0) : null;
+          var sum = c.total ? all.reduce(function (a, r) { return a + (Number(r[c.key]) || 0); }, 0) : null;
           tr.appendChild(el('td', c.align === 'end' ? 'text-end' : null,
             i === 0 && !c.total ? 'Total' : sum == null ? '' : c.format ? c.format(sum, {}) : String(sum)));
         });
@@ -932,9 +935,14 @@ window.UI = (function () {
       t.classList.toggle('d-none', !list.length);
       if (!list.length) none.appendChild(query ? empty('No matches', 'Nothing matches "' + query + '".')
         : empty((opts.empty || ['Nothing here yet'])[0], (opts.empty || [])[1]));
+      drawn.forEach(function (fn) { fn(); });
     }
-    /** Shows only the rows matching some text (e.g. from a search box in the card's header). */
-    wrap.find = function (q) { query = (q || '').toLowerCase(); draw(); };
+    /** Shows only the rows matching some text (e.g. from a search box in the card's header): from the first page. */
+    wrap.find = function (q) { query = (q || '').toLowerCase(); page = 0; draw(); };
+    /** Pages (pageSize): which one's shown, how many there are and how many rows in all; goTo(n) shows another. */
+    wrap.paging = function () { var n = shown().length; return { page: page, pages: size ? Math.max(1, Math.ceil(n / size)) : 1, size: size, count: n }; };
+    wrap.goTo = function (n) { page = Math.max(0, n); draw(); };
+    wrap.onDraw = function (fn) { drawn.push(fn); fn(); };
     /** Takes a row away (e.g. once deleted); .redraw() after changing one (e.g. edited). */
     wrap.remove = function (r) { rows = rows.filter(function (x) { return x !== r; }); draw(); };
     wrap.redraw = function () { draw(); };

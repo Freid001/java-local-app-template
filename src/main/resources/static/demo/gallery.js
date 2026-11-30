@@ -271,138 +271,83 @@
      "UI.confirm({ title, block, boxes, ok, danger, typeToConfirm }).then(yes => …)  ·  UI.box(title, items, link), UI.boxes([...])  ·  " +
      "UI.details({ title, subtitle, image | initials, badges, facts, stats, sections | tabs: [[label, [{ title, rows: [[label, value, [badge, kind]]] }]]] })");
 
-  // ---------------------------------------------------------------- layout
-  section('Cards', null, [
-    (function () {
-      var r = el('div', 'row g-2');
-      var a = el('div', 'col-md-6'), b = el('div', 'col-md-6');
-      // a made-up picture (a drawing in the page, so it shows without the internet)
-      var picture = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">' +
-        '<rect width="150" height="150" fill="#dfe7ee"/><circle cx="110" cy="40" r="16" fill="#f2c14e"/>' +
-        '<path d="M0 150 L50 70 L90 125 L120 90 L150 150 Z" fill="#7a9e7e"/></svg>');
-      a.appendChild(UI.card({ title: 'Card', image: [picture, 'Hills and a sun'], body: [UI.heading('Sub-heading'), el('div', null, 'Its content.'),
-        UI.heading('Another Part'), el('div', null, 'More of its content.')] }));
-      b.appendChild(UI.card({ title: 'Card With Tabs', tabs: [
-        ['galleryTabA', 'First', [el('div', null, 'The first tab.')]],
-        ['galleryTabB', 'Second', [el('div', null, 'The second tab.')]]
-      ] }));
-      var cc = el('div', 'col-md-6'), d = el('div', 'col-md-6');
-      // a card with a table: sortable, with totals, and a search box in the header that narrows it as you type
-      var found = UI.table({ sort: ['name', 'asc'], totals: true, columns: [
-        { key: 'name', label: 'Name' }, { key: 'type', label: 'Type', render: function (v) { return UI.badge(v, 'muted'); } },
-        { key: 'count', label: 'Count', align: 'end', total: true }], rows: [
-        { name: 'Apples', type: 'Fruit', count: 12 }, { name: 'Carrots', type: 'Vegetable', count: 8 },
-        { name: 'Cherries', type: 'Fruit', count: 30 }, { name: 'Leeks', type: 'Vegetable', count: 3 },
-        { name: 'Oats', type: 'Grain', count: 5 }] });
-      cc.appendChild(UI.card({ title: 'Card With Table', search: ['Search', found.find], body: [found],
-        source: ['Example API', 'https://example.com'] }));
-      // a card loading: clicking a tab loads it, the bar sliding (not known how long) or filling (in steps); Live
-      // gets something new every few seconds, with the refresh bar filling until the next, until it's paused
-      var loadCard, loadingNow = false;
-      function load(steps) {
-        return function (pane) {
-          if (loadingNow) return;
-          loadingNow = true;
-          pane.textContent = 'Loading…';
-          loadCard.loading(steps ? [0, steps] : undefined);
-          var n = 0, t = setInterval(function () {
-            n++;
-            if (steps && n < steps) { loadCard.loading([n, steps]); return; }
-            if (!steps && n < 4) return;
-            clearInterval(t);
-            loadCard.loading(false);
-            loadingNow = false;
-            pane.textContent = steps ? 'Loaded in ' + steps + ' steps.' : 'Loaded.';
-            loadCard.updatedAt();
-          }, 500);
-        };
-      }
-      var EVERY = 6000, events = [
-        { text: 'Record added', detail: 'Kitchen', initials: 'KR', kind: 'success', flash: true },
-        { text: 'Reminder sent', detail: 'Weekly summary', kind: 'info' },
-        { text: 'Backup finished', kind: 'theme' }, { text: 'Note changed', detail: 'Alex', initials: 'AM' },
-        { text: 'Sync is slow', kind: 'warning' }, { text: 'Upload failed', detail: 'photo.jpg', kind: 'danger', flash: true }];
-      var clock = function () { return new Date().toTimeString().slice(0, 5); };
-      var feed = UI.timeline([{ time: '09:12', text: 'Backup finished', kind: 'theme' },
-        { time: '09:05', text: 'Record added', detail: 'Garden', initials: 'GD', kind: 'success' }], { live: true });
-      var liveTimer = null, sent = 0;
-      var playButton = UI.headButton('play', 'Play', function () { liveTimer ? stopLive() : startLive(); });   // (whichever tab is open)
-      function setPlay(on) { playButton.set(on ? 'pause' : 'play', on ? 'Pause' : 'Play'); }
-      function startLive() {
-        if (liveTimer) return;
-        setPlay(true);
-        feed.live(true);
-        loadCard.nextRefresh(EVERY, 'galleryLoadLive');
-        liveTimer = setInterval(function () {
-          var e = events[sent++ % events.length];
-          feed.add({ time: clock(), text: e.text, detail: e.detail, initials: e.initials, kind: e.kind, flash: e.flash });
-          loadCard.bump('galleryLoadLive').updatedAt().nextRefresh(EVERY, 'galleryLoadLive');
-          if (sent % 30 === 0) stopLive();   // (left running: pauses itself after a while)
-        }, EVERY);
-      }
-      function stopLive() {
-        clearInterval(liveTimer);
-        liveTimer = null;
-        setPlay(false);
-        feed.live(false);
-        loadCard.nextRefresh(false);
-      }
-      loadCard = UI.card({ title: 'Card Loading', updated: 'Updated 2 minutes ago', actions: [playButton], tabs: [
-        ['galleryLoadA', 'Once', [el('div', null, 'Click a tab to load it.')], load()],
-        ['galleryLoadB', 'Steps', [el('div', null, 'Click a tab to load it.')], load(5)],
-        ['galleryLoadLive', 'Live', [feed], function () { if (!sent) startLive(); }]
-      ] });
-      d.appendChild(loadCard);
-      var about = function (name) {
-        return function () { UI.modal({ title: name, body: UI.block('info', null, ['What it\'s for, its plans, and getting a key.']) }); };
-      };
-      // a card with settings: Settings-style rows (the name on the left; the control, its note under it), and in its
-      // footer the usage of the APIs they're about (each one's allowance, and what things cost)
-      var sCol = el('div', 'col-md-6');
-      sCol.appendChild(UI.card({ title: 'Card With Settings', body: [UI.rows([
-        ['Sounds', UI.onOff('gallerySetSounds', true, function () {}), 'Plays a sound when something happens.'],
-        ['Refresh', UI.toggle('gallerySetRefresh', [[1, '1 min'], [5, '5 min'], [15, '15 min'], [0, 'Off']], 5, function () {}), 'How often it updates.'],
-        ['Show', UI.multiToggle('gallerySetShow', [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live']), 'What the list shows: remembered next time.'],
-        ['Folder', (function () {
-          var input = el('input', 'form-control form-control-sm font-monospace');
-          input.readOnly = true;
-          input.value = 'C:\\Users\\you\\Documents\\App';
-          var group = el('div', 'input-group input-group-sm');
-          group.append(input, UI.button('Browse…', { kind: 'outline', size: 'sm', onClick: function () {
-            if (window.FolderPicker) window.FolderPicker.pick(input.value).then(function (p) { if (p) input.value = p; });
-          } }));
-          return group;
-        })(), 'Where it keeps its data.']])],
-        // its footer: what the settings above cost (as the betting app's Settings › APIs)
-        footer: [UI.usages([
-        { api: 'Example API Usage', info: about('Example API'), level: ['Low Usage', 'success', 'About 20 refreshes a day on your 100 calls'],
-          costs: [['2 calls per list refresh'], ['1 call per detail refresh'], ['5 calls per live refresh (about 40 a day)', true]],
-          used: 40, limit: 100, text: '40 of 100 calls used · 60 left · resets 00:00',
-          right: ['12 more refreshes today', 'About 20 refreshes a day at these settings'] },
-        { api: 'Other API Usage', info: about('Other API'), level: ['High Usage', 'danger', 'About 2 refreshes a month on your 10,000 credits'],
-          costs: [['20 credits per list refresh'], ['300 credits per full refresh (about 4,000 a month)', true]],
-          used: 9400, limit: 10000, text: '9,400 of 10,000 credits used · 600 left · resets on the 1st',
-          right: ['2 more refreshes this month', 'About 2 refreshes a month at these settings'] }])] }));
-      // a card with a grid: tiles as many to a row as fit, each with its name, a short status and its button
-      var gridCol = el('div', 'col-md-6');
-      var open = function (name) { return UI.button('Open', { kind: 'outline', size: 'sm', onClick: function () { notify('Opens ' + name + '.', 'info'); } }); };
-      gridCol.appendChild(UI.card({ title: 'Card With Grid', body: [UI.grid([
-        { title: 'Records', note: '128 saved', buttons: [open('Records')] },
-        { title: 'Reminders', note: '3 due today', kind: 'warning', buttons: [open('Reminders')] },
-        { title: 'Backups', note: 'Last one yesterday', buttons: [open('Backups')] },
-        { title: 'Imports', note: 'None yet', buttons: [open('Imports')] }], 9)] }));
-      var hCol = el('div', 'col-md-6');
-      // a chart: spending per month, as bars or the trend as a line
-      var months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], spent = [310, 280, 365, 240, 295, 230];
-      var money0 = function (v) { return '£' + Math.round(v); };
-      hCol.appendChild(UI.card({ title: 'Card With Chart', updated: 'Updated 2 minutes ago', tabs: [
-        ['galleryChartBars', 'Bars', [UI.chart({ type: 'bar', title: 'Spending per month', labels: months, values: spent, format: money0 })]],
-        ['galleryChartLine', 'Trend', [UI.chart({ type: 'line', title: 'Spending per month', labels: months, values: spent, format: money0 })]],
-        ['galleryChartPie', 'Pie', [UI.chart({ type: 'pie', title: 'November by category', labels: ['Home', 'Food', 'Work', 'Other'],
-          values: [120, 65, 30, 15], format: money0 })]]] }));
-      r.append(a, b, cc, hCol, sCol, d, gridCol);
-      return r;
-    })()
-  ]);
+  // ---------------------------------------------------------------- card templates (core/js/cards.js)
+  // each card is a template from the parent (Cards.*): an app uses the same one with its own data
+  var picture = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">' +
+    '<rect width="150" height="150" fill="#dfe7ee"/><circle cx="110" cy="40" r="16" fill="#f2c14e"/>' +
+    '<path d="M0 150 L50 70 L90 125 L120 90 L150 150 Z" fill="#7a9e7e"/></svg>');   // (a drawing: shows without the internet)
+  var money0 = function (v) { return '£' + Math.round(v); };
+  var months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], spent = [310, 280, 365, 240, 295, 230];
+  var about = function (name) {
+    return function () { UI.modal({ title: name, body: UI.block('info', null, ['What it\'s for, its plans, and getting a key.']) }); };
+  };
+  /** The same settings rows for the three Card With Inputs templates (names kept apart, so each is its own). */
+  function settingRows(n) {
+    return [
+      ['Sounds', UI.onOff('gallerySounds' + n, true, function () {}), 'Plays a sound when something happens.'],
+      ['Refresh', UI.toggle('galleryRefresh' + n, [[1, '1 min'], [5, '5 min'], [15, '15 min'], [0, 'Off']], 5, function () {}), 'How often it updates.'],
+      ['Show', UI.multiToggle('galleryShow' + n, [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live']),
+        'What the list shows: remembered next time.']];
+  }
+  var EVENTS = [
+    { text: 'Record added', detail: 'Kitchen', initials: 'KR', kind: 'success', flash: true },
+    { text: 'Reminder sent', detail: 'Weekly summary', kind: 'info' },
+    { text: 'Backup finished', kind: 'theme' }, { text: 'Note changed', detail: 'Alex', initials: 'AM' },
+    { text: 'Sync is slow', kind: 'warning' }, { text: 'Upload failed', detail: 'photo.jpg', kind: 'danger', flash: true }];
+  var cards = [
+    Cards.basic({ title: 'Card', image: [picture, 'Hills and a sun'],
+      parts: [['Sub-heading', 'Its content.'], ['Another Part', 'More of its content.']] }),
+    Cards.tabs({ title: 'Card With Tabs', tabs: [['First', 'The first tab.'], ['Second', 'The second tab.']] }),
+    Cards.table({ title: 'Card With Table', source: ['Example API', 'https://example.com'], sort: ['name', 'asc'], totals: true,
+      columns: [{ key: 'name', label: 'Name' }, { key: 'type', label: 'Type', render: function (v) { return UI.badge(v, 'muted'); } },
+        { key: 'count', label: 'Count', align: 'end', total: true }],
+      rows: [{ name: 'Apples', type: 'Fruit', count: 12 }, { name: 'Carrots', type: 'Vegetable', count: 8 },
+        { name: 'Cherries', type: 'Fruit', count: 30 }, { name: 'Leeks', type: 'Vegetable', count: 3 }, { name: 'Oats', type: 'Grain', count: 5 }] }),
+    Cards.chart({ title: 'Card With Chart', updated: 'Updated 2 minutes ago', views: [
+      { label: 'Bars', type: 'bar', title: 'Spending per month', labels: months, values: spent, format: money0 },
+      { label: 'Trend', type: 'line', title: 'Spending per month', labels: months, values: spent, format: money0 },
+      { label: 'Pie', type: 'pie', title: 'November by category', labels: ['Home', 'Food', 'Work', 'Other'], values: [120, 65, 30, 15], format: money0 }] }),
+    Cards.inputs({ title: 'Card With Inputs', rows: settingRows(1) }),
+    Cards.loading({ title: 'Card Loading', updated: 'Updated 2 minutes ago', tabs: [
+      { label: 'Once', load: function () { return work(2000).then(function () { return 'Loaded.'; }); } },
+      { label: 'Steps', steps: 5, step: function () { return work(500); }, done: 'Loaded in 5 steps.' },
+      { label: 'Live', live: { every: 6000, max: 30, items: [{ time: '09:12', text: 'Backup finished', kind: 'theme' },
+        { time: '09:05', text: 'Record added', detail: 'Garden', initials: 'GD', kind: 'success' }],
+        next: function (n) {
+          var e = EVENTS[n % EVENTS.length];
+          return { time: new Date().toTimeString().slice(0, 5), text: e.text, detail: e.detail, initials: e.initials, kind: e.kind, flash: e.flash };
+        } } }] }),
+    Cards.grid({ title: 'Card With Grid', tiles: [{ title: 'Records', note: '128 saved' }, { title: 'Reminders', note: '3 due today', kind: 'warning' },
+      { title: 'Backups', note: 'Last one yesterday' }, { title: 'Imports', note: 'None yet' }] })
+  ];
+  /** Cards two to a row, the same height. */
+  function pairs(list) {
+    var row = el('div', 'row g-2');
+    list.forEach(function (c) { var col = el('div', 'col-md-6'); c.classList.remove('mb-3'); c.classList.add('h-100'); col.appendChild(c); row.appendChild(col); });
+    return row;
+  }
+  section('Card Templates', null, [pairs(cards)]);
+
+  // ---------------------------------------------------------------- footer templates (Footers.* in core/js/cards.js)
+  // each under a small card, as an app would use it: footer: Footers.usage([...]) and so on
+  var sample = function (title, footer) { return Cards.basic({ title: title, body: [el('div', 'text-muted', 'The card\'s content.')], footer: footer }); };
+  section('Footer Templates', null, [pairs([
+    sample('Updated & Source', Footers.updated('Updated 2 minutes ago', ['Example API', 'https://example.com'])),
+    sample('Info Zone', Footers.zone('info', 'Info Zone', ['Good to know before changing the settings above.'])),
+    sample('Usage', Footers.usage([
+      { api: 'Example API Usage', info: about('Example API'), level: ['Low Usage', 'success', 'About 20 refreshes a day on your 100 calls'],
+        costs: [['2 calls per list refresh'], ['5 calls per live refresh (about 40 a day)', true]],
+        used: 40, limit: 100, text: '40 of 100 calls used · 60 left · resets 00:00', right: ['12 more refreshes today', 'About 20 a day'] },
+      { api: 'Other API Usage', info: about('Other API'), level: ['High Usage', 'danger', 'About 2 refreshes a month on your 10,000 credits'],
+        costs: [['20 credits per list refresh'], ['300 credits per full refresh', true]],
+        used: 9400, limit: 10000, text: '9,400 of 10,000 credits used · 600 left · resets on the 1st', right: ['2 more refreshes this month', 'About 2 a month'] }])),
+    Cards.table({ title: 'Pagination', search: false, pageSize: 3, columns: [{ key: 'name', label: 'Name' }, { key: 'count', label: 'Count', align: 'end' }],
+      rows: ['Apples', 'Bananas', 'Carrots', 'Cherries', 'Dates', 'Grapes', 'Leeks', 'Oats'].map(function (n, i) { return { name: n, count: (i * 7) % 13 + 2 }; }) }),
+    sample('Danger Zone', Footers.zone('danger', 'Danger Zone', ['Deletes every record', ['This can\'t be undone!', true]],
+      UI.button('Delete All Records', { kind: 'danger-block', size: 'sm', onClick: function () {
+        UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
+          ok: 'Delete All Records', typeToConfirm: 'DELETE' })
+          .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });
+      } })))])]);
 
 })();

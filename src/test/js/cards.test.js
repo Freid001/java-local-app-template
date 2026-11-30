@@ -1,0 +1,69 @@
+// The card and footer templates (core/js/cards.js): what an app gets from each, with its own data
+const test = require('node:test');
+const assert = require('node:assert');
+const { load } = require('./load-scripts');
+
+const kit = () => load(['ui.js', 'cards.js']);
+
+test('Cards.basic / tabs / inputs / grid: the title, the content, every card takes a footer', () => {
+  const { Cards, Footers, UI } = kit();
+  const basic = Cards.basic({ title: 'Notes', parts: [['Today', 'Two things.'], ['Later', 'One more.']], footer: Footers.updated('Updated just now') });
+  assert.deepStrictEqual(basic.querySelectorAll('.ui-heading').map(h => h.textContent), ['Today', 'Later']);
+  assert.match(basic.querySelector('.card-footer').textContent, /Updated just now/);
+  const tabs = Cards.tabs({ title: 'Views', tabs: [['First', 'One'], ['Second', 'Two']] });
+  assert.deepStrictEqual(tabs.querySelectorAll('.nav-link').map(b => b.textContent), ['First', 'Second']);
+  const inputs = Cards.inputs({ title: 'Settings', rows: [['Sounds', UI.onOff('s', true, () => {}), 'Plays a sound.']] });
+  assert.match(inputs.querySelector('table.ui-rows').textContent, /Sounds.*Plays a sound\./);
+  const grid = Cards.grid({ title: 'Overview', tiles: [{ title: 'Records', note: '12' }, { title: 'Due', note: '3', kind: 'warning' }] });
+  assert.strictEqual(grid.querySelectorAll('.ui-tile-box').length, 2);
+  assert.ok(!grid.querySelector('button'), 'tiles only: no buttons');
+});
+
+test('Cards.table: a search box in the header (unless search: false); pageSize adds the pagination footer', () => {
+  const { Cards } = kit();
+  const rows = ['a', 'b', 'c', 'd', 'e'].map(n => ({ n }));
+  const c = Cards.table({ title: 'Things', columns: [{ key: 'n', label: 'Name' }], rows, pageSize: 2 });
+  assert.ok(c.querySelector('.card-header input'), 'search');
+  assert.strictEqual(c.querySelectorAll('tbody tr').length, 2);
+  assert.match(c.querySelector('.card-footer').textContent, /Showing 1–2 of 5/);
+  c.table.goTo(2);
+  assert.match(c.querySelector('.card-footer').textContent, /Showing 5–5 of 5/);
+  const input = c.querySelector('.card-header input');
+  input.value = 'c';
+  input.dispatchEvent(new (load(['ui.js']).Event)('input'));
+  assert.match(c.querySelector('.card-footer').textContent, /Showing 1–1 of 1/, 'a search starts from the first page');
+  assert.ok(!Cards.table({ title: 'T', search: false, columns: [{ key: 'n', label: 'N' }], rows }).querySelector('.card-header input'));
+});
+
+test('Cards.chart: one view, no tabs; several, a tab each', () => {
+  const { Cards } = kit();
+  const one = Cards.chart({ title: 'Spending', type: 'bar', labels: ['a'], values: [1] });
+  assert.ok(!one.querySelector('.nav-link'));
+  assert.ok(one.querySelector('.ui-chart-bar'));
+  const many = Cards.chart({ title: 'Spending', views: [{ label: 'Bars', type: 'bar', labels: ['a'], values: [1] }, { label: 'Pie', type: 'pie', labels: ['a'], values: [1] }] });
+  assert.deepStrictEqual(many.querySelectorAll('.nav-link').map(b => b.textContent), ['Bars', 'Pie']);
+});
+
+test('Cards.loading: Live adds a line every few seconds (Play / Pause next to the title, +N on its tab)', () => {
+  const w = kit();
+  const c = w.Cards.loading({ title: 'Feed', tabs: [{ label: 'Once', load: () => 'x' }, { label: 'Live', live: { every: 1000, next: n => ({ time: '10:0' + n, text: 'Item ' + n }) } }] });
+  const play = c.querySelector('.card-header .ui-head-btn');
+  assert.strictEqual(play.title, 'Play');
+  c.play();
+  assert.strictEqual(play.title, 'Pause');
+  w.tick();
+  assert.strictEqual(c.timeline.querySelector('.ui-feed-line').textContent.replace('NEW', ''), '10:00Item 0');
+  assert.strictEqual(c.querySelectorAll('.nav-link').find(b => b.textContent.startsWith('Live')).querySelector('.ui-tab-count').textContent, '+1');
+  c.pause();
+  assert.strictEqual(play.title, 'Play');
+});
+
+test('Footers: updated & source, usage boxes, a danger or info zone, pagination', () => {
+  const { Footers, UI } = kit();
+  assert.match(Footers.updated('Updated 2 minutes ago', ['Example API', 'https://example.com']).textContent, /Updated 2 minutes agoSource: Example API/);
+  assert.strictEqual(Footers.usage([{ api: 'A', used: 1, limit: 10 }, { api: 'B' }]).querySelectorAll('.ui-usage').length, 2);
+  const danger = Footers.zone('danger', null, ['Deletes everything'], UI.button('Delete'));
+  assert.match(danger.className, /alert-danger/);
+  assert.strictEqual(danger.querySelector('.ui-title').textContent, 'Danger Zone');
+  assert.strictEqual(Footers.zone('info', null, ['Good to know']).querySelector('.ui-title').textContent, 'Info Zone');
+});

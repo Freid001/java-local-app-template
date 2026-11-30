@@ -234,3 +234,8 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 
 /* tiles in a grid (UI.grid): as many to a row as fit, the same height */
 .ui-grid { display:grid; gap:.5rem; }
+
+/* pages (Footers.pagination): the theme's colour, not Bootstrap blue */
+.pagination { --bs-pagination-color:var(--bs-body-color); --bs-pagination-hover-color:var(--bs-body-color);
+  --bs-pagination-active-bg:var(--theme); --bs-pagination-active-border-color:var(--theme); --bs-pagination-active-color:var(--theme-text);
+  --bs-pagination-focus-box-shadow:0 0 0 .2rem rgba(var(--theme-rgb),.25); }

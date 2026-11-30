@@ -1,0 +1,203 @@
+// Card templates: the cards every app is made of, each one ready to use with its own data, the way the demo app's
+// Gallery (/gallery) shows them. Built from the UI kit (ui.js), loaded on every page after it. Each takes an options
+// object and returns the card (an element to put on the page); anything a template doesn't cover, build with UI.card.
+//
+// Cards.basic({title, image, parts: [[heading, content]] or body, actions, updated, source})   Card
+// Cards.tabs({title, tabs: [[label, content, onOpen]], actions, updated, source})              Card With Tabs
+// Cards.table({title, columns, rows, sort, totals, search, empty, onRow, actions, pageSize, source, updated})
+//   Card With Table (search: a placeholder, or false for none; pageSize: pages, with Footers.pagination as its footer;
+//   card.table is the table: .add, .remove, .redraw, .refresh)
+// Cards.chart({title, views: [{label, type, labels, values, format, title}], updated, source})   Card With Chart
+//   (one view: no tabs; several: a tab each)
+// Cards.inputs({title, rows: [[name, control, note]]})                                         Card With Inputs
+// Cards.grid({title, tiles: [{title, note, kind}], minRem})                                     Card With Grid
+// Cards.loading({title, updated, tabs: [...]})                                                  Card Loading
+//   a tab: {label, load: () => promise of its content}  (the bar slides until it's there)
+//          {label, steps: n, step: i => promise, done: content}  (the bar fills a step at a time)
+//          {label, live: {every, items, next: () => item, max}}  (a timeline: something new every `every` ms, Play /
+//          Pause next to the title, +N on the tab, the refresh bar; starts when the tab's first opened)
+// Every card takes footer: one of the footer templates below (or anything else), under its content.
+//
+// Footer templates (Footers.*), for any card's footer:
+// Footers.updated(text, [name, url])      "Updated 2 minutes ago" on the left, "Source: Example API" on the right
+// Footers.usage([UI.usage options])       the APIs' usage boxes: what the settings above cost (as Settings › APIs)
+// Footers.zone('danger' | 'info', title, points, button)   a Danger Zone (e.g. deleting) or an Info Zone (good to know)
+// Footers.pagination(table)               a table's pages (pageSize): "Showing 1–5 of 12" and ‹ 1 2 3 ›
+window.Cards = (function () {
+  'use strict';
+  var el = UI.el;
+  var uid = function (p) { return p + Math.random().toString(36).slice(2, 8); };
+  var common = function (o) {
+    return { title: o.title, actions: o.actions, updated: o.updated, source: o.source, note: o.note, image: o.image, footer: o.footer };
+  };
+  var withOpts = function (o, extra) { var x = common(o); Object.keys(extra).forEach(function (k) { x[k] = extra[k]; }); return x; };
+
+  /** Card: a title, an optional picture (on the right), its content; parts: [[heading, content]] split it up. */
+  function basic(o) {
+    var body = o.body;
+    if (o.parts) {
+      body = [];
+      o.parts.forEach(function (p) { body.push(UI.heading(p[0])); body.push(typeof p[1] === 'string' ? el('div', null, p[1]) : p[1]); });
+    }
+    return UI.card(withOpts(o, { body: body }));
+  }
+
+  /** Card With Tabs: a tab each ([[label, content, onOpen(pane)]]), the tabs on the header's right. */
+  function tabs(o) {
+    return UI.card(withOpts(o, { tabs: o.tabs.map(function (t) {
+      return [uid('tab'), t[0], typeof t[1] === 'string' ? [el('div', null, t[1])] : [].concat(t[1]), t[2]];
+    }) }));
+  }
+
+  /** Card With Table: the table edge to edge, a search box in the header (unless search: false), its source below. */
+  function table(o) {
+    var t = UI.table({ columns: o.columns, rows: o.rows, sort: o.sort, totals: o.totals, empty: o.empty, onRow: o.onRow, actions: o.actions,
+      pageSize: o.pageSize });
+    var c = UI.card(withOpts(o, { body: [t], search: o.search === false ? null : [o.search || 'Search', t.find],
+      footer: o.footer || (o.pageSize ? Footers.pagination(t) : null) }));
+    c.table = t;
+    return c;
+  }
+
+  /** Card With Chart: one chart, or a tab for each view ({label, type: bar | line | pie, labels, values, format}). */
+  function chart(o) {
+    var views = o.views || [o];
+    if (views.length === 1) return UI.card(withOpts(o, { body: [UI.chart(views[0])] }));
+    return UI.card(withOpts(o, { tabs: views.map(function (v) { return [uid('chart'), v.label, [UI.chart(v)]]; }) }));
+  }
+
+  /** Card With Inputs: Settings-style rows ([[name, control, note]]: the name on the left, the control, its note under it). */
+  function inputs(o) {
+    return UI.card(withOpts(o, { body: [UI.rows(o.rows || [])] }));
+  }
+
+  /** Card With Grid: tiles ({title, note, kind}) as many to a row as fit: a glance at how things stand. */
+  function grid(o) {
+    return UI.card(withOpts(o, { body: [UI.grid(o.tiles.map(function (t) { return { title: t.title, note: t.note, kind: t.kind }; }), o.minRem || 9)] }));
+  }
+
+  /**
+   * Card Loading: a tab for each way of loading (see the top of this file). Once and Steps load when their tab's
+   * clicked; Live adds something new every few seconds, with Play / Pause next to the title (on every tab).
+   */
+  function loading(o) {
+    var card, busy = false, live = null;
+    var tabsList = o.tabs.map(function (t) {
+      var id = uid('load'), start = t.start || 'Click the tab to load it.';
+      if (t.live) {
+        live = t.live;
+        live.id = id;
+        live.feed = UI.timeline(live.items || [], { live: true });
+        return [id, t.label, [live.feed], function () { if (!live.sent) play(); }];
+      }
+      return [id, t.label, [el('div', null, start)], function (pane) {
+        if (busy) return;
+        busy = true;
+        pane.textContent = 'Loading…';
+        var finish = function (content) {
+          card.loading(false);
+          busy = false;
+          pane.replaceChildren();
+          if (content != null) pane.appendChild(typeof content === 'string' ? el('div', null, content) : content);
+          card.updatedAt();
+        };
+        if (t.steps) {
+          card.loading([0, t.steps]);
+          var i = 0, next = function () {
+            if (i >= t.steps) { finish(t.done || 'Loaded.'); return; }
+            Promise.resolve(t.step ? t.step(i) : null).then(function () { i++; card.loading([i, t.steps]); next(); });
+          };
+          next();
+        } else {
+          card.loading();
+          Promise.resolve(t.load ? t.load() : 'Loaded.').then(finish, function () { finish('Couldn\'t load it.'); });
+        }
+      }];
+    });
+    var timer = null, button = null;
+    function play() {
+      if (!live || timer) return;
+      live.sent = live.sent || 0;
+      button.set('pause', 'Pause');
+      live.feed.live(true);
+      card.nextRefresh(live.every, live.id);
+      timer = setInterval(function () {
+        live.feed.add(live.next(live.sent++));
+        card.bump(live.id).updatedAt().nextRefresh(live.every, live.id);
+        if (live.max && live.sent % live.max === 0) pause();   // (left running: pauses itself after a while)
+      }, live.every);
+    }
+    function pause() {
+      clearInterval(timer);
+      timer = null;
+      button.set('play', 'Play');
+      live.feed.live(false);
+      card.nextRefresh(false);
+    }
+    if (live) button = UI.headButton('play', 'Play', function () { timer ? pause() : play(); });
+    card = UI.card(withOpts(o, { actions: button ? [button].concat(o.actions || []) : o.actions, tabs: tabsList }));
+    card.play = play;
+    card.pause = pause;
+    if (live) card.timeline = live.feed;
+    return card;
+  }
+
+  return { basic: basic, tabs: tabs, table: table, chart: chart, inputs: inputs, grid: grid, loading: loading };
+})();
+
+/** Footer templates: what goes under a card's content (pass one as a card template's footer). */
+window.Footers = (function () {
+  'use strict';
+  var el = UI.el;
+  /** "Updated 2 minutes ago" on the left, "Source: Example API" (a link) on the right. */
+  function updated(text, source) {
+    var f = el('div', 'd-flex justify-content-between gap-2 text-muted ui-footer-updated');
+    f.appendChild(el('span', null, text || ''));
+    var src = el('span');
+    if (source) {
+      src.appendChild(document.createTextNode('Source: '));
+      src.appendChild(Array.isArray(source) ? UI.link(source[0], source[1], { external: true }) : document.createTextNode(source));
+    }
+    f.appendChild(src);
+    return f;
+  }
+  /** The APIs' usage boxes (UI.usages): each one's allowance, and what the settings above cost. */
+  function usage(list) {
+    var f = el('div', 'py-1 ui-footer-usage');
+    f.appendChild(UI.usages(list));
+    return f;
+  }
+  /** A Danger Zone (red: e.g. deleting everything) or an Info Zone (blue: good to know), its button inside. */
+  function zone(kind, title, points, button) {
+    var z = UI.block(kind || 'danger', title || (kind === 'info' ? 'Info Zone' : 'Danger Zone'), points, button);
+    z.classList.add('my-1', 'ui-footer-zone');
+    z.classList.remove('mb-2');
+    return z;
+  }
+  /** A table's pages (made with pageSize): "Showing 1–5 of 12" on the left, ‹ 1 2 3 › on the right; follows the table. */
+  function pagination(table) {
+    var f = el('div', 'd-flex justify-content-between align-items-center gap-2 text-muted ui-footer-pages');
+    var text = el('span'), nav = el('ul', 'pagination pagination-sm mb-0');
+    f.append(text, nav);
+    function item(label, to, active, disabled, title) {
+      var li = el('li', 'page-item' + (active ? ' active' : '') + (disabled ? ' disabled' : ''));
+      var b = el('button', 'page-link', label);
+      b.type = 'button';
+      if (title) { b.title = title; b.setAttribute('aria-label', title); }
+      if (!disabled && !active) b.addEventListener('click', function () { table.goTo(to); });
+      li.appendChild(b);
+      nav.appendChild(li);
+    }
+    table.onDraw(function () {
+      var p = table.paging(), from = p.count ? p.page * p.size + 1 : 0, to = Math.min(p.count, (p.page + 1) * p.size);
+      text.textContent = p.count ? 'Showing ' + from + '–' + to + ' of ' + p.count : 'Nothing to show';
+      nav.replaceChildren();
+      nav.classList.toggle('d-none', p.pages < 2);
+      item('‹', p.page - 1, false, p.page === 0, 'Previous page');
+      for (var i = 0; i < p.pages; i++) item(String(i + 1), i, i === p.page, false);
+      item('›', p.page + 1, false, p.page >= p.pages - 1, 'Next page');
+    });
+    return f;
+  }
+  return { updated: updated, usage: usage, zone: zone, pagination: pagination };
+})();
