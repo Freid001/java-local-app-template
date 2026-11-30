@@ -26,7 +26,7 @@ test('Gallery: the cards (titles without "A"), the theme picker and the pop-up k
   const w = gallery();
   await settle();
   const cards = titles(w, '#gallery .card .card .card-header .ui-title');
-  assert.deepStrictEqual(cards, ['Card', 'Card With Tabs', 'Card With Table', 'Card Loading', 'Card With Settings', 'Card With Chart']);
+  assert.deepStrictEqual(cards, ['Card', 'Card With Tabs', 'Card With Table', 'Card With Chart', 'Card With Settings', 'Card Loading']);
   assert.deepStrictEqual(w.document.querySelectorAll('#gallery input[name="galleryTheme"]').map(i => i.checked), [false, true], 'the theme in use is picked');
   const settings = w.document.querySelectorAll('#gallery .card .card').find(c => c.querySelector('.ui-title').textContent === 'Card With Settings');
   assert.strictEqual(settings.querySelectorAll('.card-footer .ui-usage').length, 2, 'the APIs\' usage in its footer, as in the betting app');

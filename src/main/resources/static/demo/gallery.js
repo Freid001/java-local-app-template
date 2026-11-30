@@ -386,7 +386,7 @@
         ['galleryChartLine', 'Trend', [UI.chart({ type: 'line', title: 'Spending per month', labels: months, values: spent, format: money0 })]],
         ['galleryChartPie', 'Pie', [UI.chart({ type: 'pie', title: 'November by category', labels: ['Home', 'Food', 'Work', 'Other'],
           values: [120, 65, 30, 15], format: money0 })]]] }));
-      r.append(a, b, cc, d, sCol, hCol);
+      r.append(a, b, cc, hCol, sCol, d);
       return r;
     })()
   ]);
