@@ -142,3 +142,6 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 
 /* a card's picture: a square on the right of its content, cropped to fit */
 .ui-card-img { width:7rem; height:7rem; object-fit:cover; flex-shrink:0; }
+
+/* settings-style rows: no extra space above the first one (the card already has its padding) */
+.ui-rows > tbody > tr:first-child > td { padding-top:0 !important; }

@@ -552,7 +552,7 @@ window.UI = (function () {
 
   /** Settings-style rows: [[label, control (an element or a list), note], ...]: a bold label, its control, a note under. */
   function rows(list) {
-    var t = el('table', 'table table-sm align-top mb-0'), tb = el('tbody');
+    var t = el('table', 'table table-sm align-top mb-0 ui-rows'), tb = el('tbody');
     list.forEach(function (r) {
       var tr = el('tr');
       tr.appendChild(el('td', 'text-nowrap fw-semibold pt-2', r[0]));
