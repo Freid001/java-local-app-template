@@ -18,7 +18,8 @@ public class DemoApplication {
     /** Its name, publisher (the GitHub user, as in the package: the registry's io.github.freid001\localapp), port,
      * and where it opens once set up: the Components page. */
     public static final Map<String, Object> SETTINGS = Map.of("local-app.name", "Local App",
-            "local-app.publisher", "io.github.freid001", "server.port", 8600, "local-app.home", "/components");
+            "local-app.publisher", "io.github.freid001", "server.port", 8600, "local-app.home", "/components",
+            "local-app.old-registry-node", "local-apps/localapp");   // (where it was kept before: moved across once)
 
     public static void main(String[] args) {
         LocalApp.run(DemoApplication.class, args, SETTINGS);

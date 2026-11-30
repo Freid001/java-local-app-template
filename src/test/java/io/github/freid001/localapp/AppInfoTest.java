@@ -41,6 +41,7 @@ class AppInfoTest {
         AppInfo a = AppInfo.of(io.github.freid001.localappdemo.DemoApplication.SETTINGS.entrySet().stream()
                 .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, e -> String.valueOf(e.getValue()))));
         assertThat(a.registryNode()).isEqualTo("io.github.freid001/localapp");
+        assertThat(a.oldRegistryNode()).as("the old default publisher's: moved across, then removed").isEqualTo("local-apps/localapp");
     }
 
     @Test
