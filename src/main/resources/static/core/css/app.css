@@ -243,3 +243,6 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 /* a template's code (the Gallery's Code tabs): small, on a light grey, scrolls if long */
 .ui-code { font-size:.75rem; background:var(--bs-tertiary-bg); border-radius:.375rem; padding:.5rem .75rem; margin:0;
   max-height:20rem; overflow:auto; white-space:pre; }
+/* its colours (as an editor shows code): strings, numbers, keywords, option names, what's called, comments */
+.ui-code-string { color:#0a3069; } .ui-code-number { color:#0550ae; } .ui-code-keyword { color:#cf222e; }
+.ui-code-key { color:#953800; } .ui-code-call { color:#8250df; } .ui-code-comment { color:#6e7781; font-style:italic; }

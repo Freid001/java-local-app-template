@@ -56,6 +56,7 @@
 //               value), UI.search(placeholder, onInput), UI.date(value)
 // Bits        UI.badge(text, kind), UI.chip(text, onRemove), UI.progressBar(used, limit, text, right), UI.stat(label,
 //             value, note, kind), UI.empty(title, text, button), UI.loading(text), UI.tooltip(element, text),
+//             UI.code(text)   a block of code, coloured (strings, keywords, option names, calls, comments)
 //             UI.plural(3, 'call') "3 calls"
 //             UI.usage({api, info, level, costs, used, limit, text, right}) an API's usage box (as Settings › APIs):
 //               name ⓘ, Low / Medium / High badge, what things cost, its usage bar; UI.usages([...]) two side by side
@@ -385,6 +386,25 @@ window.UI = (function () {
     g.style.gridTemplateColumns = 'repeat(auto-fill, minmax(' + (minRem || 12) + 'rem, 1fr))';
     tiles.forEach(function (t) { g.appendChild(t && t.nodeType ? t : tile(t)); });
     return g;
+  }
+
+  /**
+   * A block of code, coloured as an editor shows it: strings, numbers, keywords (function, return…), names before a
+   * colon (option names), what's called (Cards.table, UI.button…) and comments. Scrolls if long.
+   */
+  function code(src) {
+    var pre = el('pre', 'ui-code');
+    var re = /(\/\/[^\n]*)|('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")|\b(function|return|var|new|true|false|null|undefined|if|else)\b|\b(\d+(?:\.\d+)?)\b|([A-Za-z_$][\w$]*)(?=\s*:(?!:))|([A-Za-z_$][\w$.]*)(?=\s*\()/g;
+    var kinds = ['comment', 'string', 'keyword', 'number', 'key', 'call'], at = 0, m;
+    while ((m = re.exec(src))) {
+      if (m.index > at) pre.appendChild(document.createTextNode(src.slice(at, m.index)));
+      var k = 1;
+      while (!m[k]) k++;
+      pre.appendChild(el('span', 'ui-code-' + kinds[k - 1], m[0]));
+      at = m.index + m[0].length;
+    }
+    if (at < src.length) pre.appendChild(document.createTextNode(src.slice(at)));
+    return pre;
   }
 
   /** A small icon for a card's header (e.g. Pause / Play): no box, the header's colour, its title on hover. */
@@ -1256,6 +1276,6 @@ window.UI = (function () {
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
     modal: modal, confirm: confirm, table: table, rows: rows,
     toggle: toggle, multiToggle: multiToggle, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
-    date: date, heading: heading, headButton: headButton, tile: tile, grid: grid, form: form, chart: chart, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip
+    date: date, heading: heading, headButton: headButton, code: code, tile: tile, grid: grid, form: form, chart: chart, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip
   };
 })();

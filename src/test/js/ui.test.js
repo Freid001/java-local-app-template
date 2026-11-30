@@ -672,3 +672,17 @@ test('UI.grid and UI.tile: tiles as many to a row as fit; each its name, note an
   assert.match(a.lastElementChild.className, /mt-auto/, 'its buttons at the bottom');
   assert.match(b.className, /alert alert-warning/);
 });
+
+test('UI.code: the code as it is, coloured: calls, option names, strings, numbers, keywords, comments', () => {
+  const UI = load(['ui.js']).UI;
+  const src = "Cards.table({ title: 'Records', url: 'https://example.com', pageSize: 10, render: function (v) { return v; } }) // a table";
+  const pre = UI.code(src);
+  assert.strictEqual(pre.textContent, src, 'every character kept');
+  const kind = k => pre.querySelectorAll('.ui-code-' + k).map(s => s.textContent);
+  assert.deepStrictEqual(kind('call'), ['Cards.table']);
+  assert.deepStrictEqual(kind('key'), ['title', 'url', 'pageSize', 'render']);
+  assert.deepStrictEqual(kind('string'), ["'Records'", "'https://example.com'"], 'a // inside a string stays in it');
+  assert.deepStrictEqual(kind('number'), ['10']);
+  assert.deepStrictEqual(kind('keyword'), ['function', 'return']);
+  assert.deepStrictEqual(kind('comment'), ['// a table']);
+});

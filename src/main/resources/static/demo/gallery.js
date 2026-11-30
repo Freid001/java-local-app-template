@@ -342,7 +342,7 @@
   function templates(title, examples) {
     var code = examples.map(function (fn) {
       var src = codeOf(fn), name = (src.match(/title: '([^']+)'/) || [0, ''])[1];
-      return UI.card({ title: name, body: [el('pre', 'ui-code', src)] });
+      return UI.card({ title: name, body: [UI.code(src)] });
     });
     var id = 'gallery' + title.replace(/\W/g, '');
     root.appendChild(UI.card({ title: title, tabs: [[id + 'Visual', 'Visual', [pairs(examples.map(function (fn) { return fn(); }))]],
