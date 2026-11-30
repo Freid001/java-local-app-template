@@ -114,10 +114,9 @@
       var feed = UI.timeline([{ time: '09:12', text: 'Backup finished', kind: 'theme' },
         { time: '09:05', text: 'Record added', detail: 'Garden', initials: 'GD', kind: 'success' }], { live: true });
       var liveTimer = null, sent = 0;
-      var playButton = UI.button('Pause', { size: 'sm', kind: 'outline', icon: 'pause', onClick: function () { liveTimer ? stopLive() : startLive(); } });
-      function setPlay(on) {
-        playButton.replaceChildren(UI.icon(on ? 'pause' : 'play'), document.createTextNode(on ? ' Pause' : ' Play'));
-      }
+      var playButton = UI.headButton('pause', 'Pause', function () { liveTimer ? stopLive() : startLive(); });
+      playButton.classList.add('d-none');   // only while Load Live is open
+      function setPlay(on) { playButton.set(on ? 'pause' : 'play', on ? 'Pause' : 'Play'); }
       function startLive() {
         if (liveTimer) return;
         setPlay(true);
@@ -135,13 +134,17 @@
         setPlay(false);
         loadCard.nextRefresh(false);
       }
-      var liveTop = el('div', 'd-flex align-items-center gap-2 mb-2');
-      liveTop.append(playButton, el('span', 'small text-muted', 'Something new every 6 seconds.'));
-      loadCard = UI.card({ title: 'A Card Loading', updated: 'Updated 2 minutes ago', tabs: [
+      var liveTop = el('div', 'small text-muted mb-2', 'Something new every 6 seconds: pause or play it in the header.');
+      loadCard = UI.card({ title: 'A Card Loading', updated: 'Updated 2 minutes ago', actions: [playButton], tabs: [
         ['galleryLoadA', 'Load Once', [el('div', null, 'Click a tab to load it.')], load()],
         ['galleryLoadLive', 'Load Live', [liveTop, feed], function () { if (!sent) startLive(); }],
         ['galleryLoadB', 'Load Steps', [el('div', null, 'Click a tab to load it.')], load(5)]
       ] });
+      loadCard.querySelectorAll('[data-bs-toggle="tab"]').forEach(function (t) {
+        t.addEventListener('shown.bs.tab', function () {
+          playButton.classList.toggle('d-none', t.getAttribute('data-bs-target') !== '#galleryLoadLive');
+        });
+      });
       d.appendChild(loadCard);
       r.append(a, b, cc, d);
       return r;

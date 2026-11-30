@@ -11,6 +11,7 @@
 //               card.loading() shows a sliding bar under the header, card.loading(0.4 | [2, 5]) fills it, (false) hides it
 //               tabs: [[id, label, body, onOpen]]: onOpen(pane) runs each time a tab is clicked (e.g. to load it)
 //               image: url or [url, description] shows a square picture, in a border, on the right of the content
+//               actions: [UI.headButton(icon, title, onClick)] small buttons in the header (e.g. Pause / Play);
 //               live: card.bump(tabId) +N on a tab; card.updatedAt(date) "Updated 12 seconds ago", counting;
 //               card.nextRefresh(ms) fills the bar under the header until the next refresh
 //             UI.timeline(items, {live})           one thin line per thing that happened, newest on top (the betting app's
@@ -150,6 +151,18 @@ window.UI = (function () {
     return hours === 1 ? '1 hour ago' : hours + ' hours ago';
   }
 
+  /** A small button for a card's header (e.g. Pause / Play): an icon in the header's colours, its title on hover. */
+  function headButton(name, title, onClick) {
+    var b = el('button', 'btn btn-sm ui-head-btn');
+    b.type = 'button';
+    b.title = title;
+    b.setAttribute('aria-label', title);
+    b.appendChild(icon(name));
+    if (onClick) b.addEventListener('click', onClick);
+    b.set = function (n, t) { b.replaceChildren(icon(n)); b.title = t; b.setAttribute('aria-label', t); return b; };
+    return b;
+  }
+
   /** A sub-heading inside a card (or pop-up), splitting it into parts. */
   function heading(text) { return el('div', 'fw-semibold mt-3 mb-1 ui-title ui-heading', text); }
 
@@ -174,6 +187,7 @@ window.UI = (function () {
     var head = el('div', 'card-header py-2 d-flex align-items-center flex-wrap gap-2');
     head.appendChild(el('span', 'fw-semibold me-auto ui-title', opts.title));
     if (opts.note) head.appendChild(el('span', 'small text-muted', opts.note));
+    if (opts.actions) fill(head, opts.actions);   // small buttons in the header (UI.headButton), before any tabs
     if (opts.search) {
       var find = search(opts.search[0], opts.search[1]);
       find.classList.add('ui-card-search');
@@ -900,6 +914,6 @@ window.UI = (function () {
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
     modal: modal, confirm: confirm, table: table, rows: rows,
     toggle: toggle, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
-    date: date, heading: heading, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, stat: stat, empty: empty, loading: loading, tooltip: tooltip
+    date: date, heading: heading, headButton: headButton, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, stat: stat, empty: empty, loading: loading, tooltip: tooltip
   };
 })();

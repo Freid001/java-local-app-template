@@ -466,3 +466,17 @@ test('live updates: card.bump shows +N on a tab (adds up while it isn\'t open); 
   assert.strictEqual(UI.ago(60000), '1 minute ago');
   assert.strictEqual(UI.ago(3 * 3600000), '3 hours ago');
 });
+
+test('UI.headButton in a card header (actions): an icon with its title; .set swaps both', () => {
+  const UI = load(['ui.js']).UI;
+  let clicks = 0;
+  const b = UI.headButton('pause', 'Pause', () => clicks++);
+  const c = UI.card({ title: 'Live', actions: [b], body: 'x' });
+  assert.strictEqual(c.querySelector('.card-header .ui-head-btn'), b);
+  assert.strictEqual(b.title, 'Pause');
+  b.click();
+  assert.strictEqual(clicks, 1);
+  b.set('play', 'Play');
+  assert.strictEqual(b.title, 'Play');
+  assert.strictEqual(b.getAttribute('aria-label'), 'Play');
+});
