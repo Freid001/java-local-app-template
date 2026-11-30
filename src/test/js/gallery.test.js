@@ -26,7 +26,7 @@ test('Gallery: the cards (titles without "A"), the theme picker and the pop-up k
   const w = gallery();
   await settle();
   const cards = titles(w, '#gallery .card .card .card-header .ui-title');
-  assert.deepStrictEqual(cards, ['Card', 'Card With Tabs', 'Card With Table', 'Card Loading']);
+  assert.deepStrictEqual(cards, ['Card', 'Card With Tabs', 'Card With Table', 'Card Loading', 'Card With Usage']);
   assert.deepStrictEqual(w.document.querySelectorAll('#gallery input[name="galleryTheme"]').map(i => i.checked), [false, true], 'the theme in use is picked');
   const loading = w.document.getElementById('galleryLoadLive').closest('.card');
   assert.deepStrictEqual(loading.querySelectorAll('.nav-link').map(b => b.textContent), ['Once', 'Steps', 'Live']);
@@ -38,7 +38,7 @@ test('Gallery: the cards (titles without "A"), the theme picker and the pop-up k
   assert.deepStrictEqual(section('Pop-ups').querySelectorAll('button').map(b => b.textContent.trim()), ['Open Pop-up', 'Open Pop-up', 'Open Pop-up', 'Open Pop-up']);
   assert.ok(!titles(w, '#gallery .ui-title').some(t => /^A /.test(t) || t === 'Tables'), 'no "A ..." titles, no Tables section');
   for (const name of ['Inputs', 'Buttons', 'Pop-ups', 'Badges, Chips, Bars and More']) {
-    section(name).querySelectorAll('tbody tr').forEach(tr => {
+    section(name).querySelector('table.ui-rows').children[0].children.forEach(tr => {   // (its own rows, not tables inside)
       const cell = tr.children[1];
       assert.match(cell.children[0].className, /small text-muted/, name + ' › ' + tr.children[0].textContent + ': a short note above it');
     });

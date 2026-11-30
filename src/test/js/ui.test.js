@@ -556,3 +556,23 @@ test('UI.multiToggle: several on at once, remembered in this browser for next ti
   const again = w.UI.multiToggle('show', [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live']);
   assert.deepStrictEqual(again.querySelectorAll('input').map(b => b.checked), [false, true, true], 'remembered next time');
 });
+
+test('UI.usage: name and plan, a bar (amber past 75%, red past 90%) with the next refresh lighter, what\'s used and left', () => {
+  const UI = load(['ui.js']).UI;
+  const u = UI.usage({ api: 'Example API', plan: 'Free', used: 40, limit: 100, unit: 'calls', period: 'today', reset: '00:00', cost: 5, costText: '5 calls a refresh' });
+  assert.match(u.textContent, /Example APIFree plan/);
+  assert.match(u.textContent, /40 of 100 calls used today · 60 left · resets 00:00/);
+  assert.match(u.textContent, /5 calls a refresh/);
+  const bars = u.querySelectorAll('.progress-bar');
+  assert.strictEqual(bars[0].style.width, '40%');
+  assert.match(bars[0].className, /ui-usage-ok/);
+  assert.match(bars[1].className, /ui-usage-next/);
+  assert.strictEqual(bars[1].style.width, '5%');
+  assert.match(UI.usage({ api: 'A', used: 80, limit: 100 }).querySelector('.progress-bar').className, /bg-warning/);
+  const red = UI.usage({ api: 'A', used: 95, limit: 100, warning: 'Nearly used up' });
+  assert.match(red.querySelector('.progress-bar').className, /bg-danger/);
+  assert.match(red.querySelector('.text-danger').textContent, /Nearly used up/);
+  const unknown = UI.usage({ api: 'New API' });
+  assert.ok(!unknown.querySelector('.progress'), 'no bar before the first call');
+  assert.match(unknown.textContent, /Plan not checked yet.*Usage shows after the first call\./);
+});

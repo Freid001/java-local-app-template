@@ -160,7 +160,15 @@
         ['galleryLoadLive', 'Live', [feed], function () { if (!sent) startLive(); }]
       ] });
       d.appendChild(loadCard);
-      r.append(a, b, cc, d);
+      // a card with usage: what's left of each API's allowance (as the betting app's Settings), with a refresh
+      var e = el('div', 'col-md-6');
+      var usageCard = UI.card({ title: 'Card With Usage', updated: 'Updated 2 minutes ago', body: [
+        UI.usage({ api: 'Example API', plan: 'Free', used: 40, limit: 100, unit: 'calls', period: 'today', reset: '00:00', cost: 5, costText: '5 calls a refresh' }),
+        UI.usage({ api: 'Other API', plan: 'Starter', used: 9400, limit: 10000, unit: 'credits', period: 'this month', reset: '1 Dec',
+          warning: 'Nearly used up: refreshes stop when it runs out.' }),
+        UI.usage({ api: 'New API' })] });
+      e.appendChild(usageCard);
+      r.append(a, b, cc, d, e);
       return r;
     })()
   ]);

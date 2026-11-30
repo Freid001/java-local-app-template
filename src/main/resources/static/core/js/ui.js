@@ -49,6 +49,8 @@
 // Bits        UI.badge(text, kind), UI.chip(text, onRemove), UI.progressBar(used, limit, text, right), UI.stat(label,
 //             value, note, kind), UI.empty(title, text, button), UI.loading(text), UI.tooltip(element, text),
 //             UI.plural(3, 'call') "3 calls"
+//             UI.usage({api, plan, used, limit, unit, period, reset, cost, costText, warning})   an API's usage: name, plan,
+//               a bar (the next refresh's cost lighter on the end), "40 of 100 calls used today · 60 left · resets 00:00"
 // Loaded on every page (core/fragments.html's page head), after app.js and before the page's own scripts.
 window.UI = (function () {
   function el(tag, cls, text) {
@@ -923,6 +925,46 @@ window.UI = (function () {
     box.append(outer, under);
     return box;
   }
+  /**
+   * An API's usage (as the betting app's Settings): its name and plan, a thin bar of what's used (the theme's colour,
+   * amber past 75%, red past 90%) with what the next refresh costs as a lighter piece on the end, then "40 of 100 calls
+   * used today · 60 left · resets 00:00" and on the right what the next refresh costs.
+   * u: {api, plan, used, limit, unit ('calls'), period ('today'), reset, cost, costText, last, warning}.
+   */
+  function usage(u) {
+    var box = el('div', 'ui-usage');
+    var head = el('div', 'd-flex justify-content-between align-items-baseline gap-3 mb-1');
+    head.append(el('span', 'fw-semibold', u.api), el('span', 'small text-muted', u.plan ? u.plan + ' plan' : 'Plan not checked yet'));
+    box.appendChild(head);
+    var known = u.limit > 0 && u.used != null && !isNaN(u.used);
+    if (known) {
+      var pct = Math.max(0, Math.min(100, 100 * u.used / u.limit));
+      var extra = u.cost > 0 ? Math.max(0, Math.min(100 - pct, 100 * u.cost / u.limit)) : 0;
+      var outer = el('div', 'progress');
+      outer.style.height = '.4rem';
+      outer.setAttribute('role', 'progressbar');
+      outer.setAttribute('aria-valuenow', String(Math.round(pct)));
+      var now = el('div', 'progress-bar' + (pct > 90 ? ' bg-danger' : pct > 75 ? ' bg-warning' : ' ui-usage-ok'));
+      now.style.width = pct + '%';
+      outer.appendChild(now);
+      if (extra) {
+        var next = el('div', 'progress-bar ui-usage-next');
+        next.style.width = extra + '%';
+        next.title = 'The next refresh';
+        outer.appendChild(next);
+      }
+      box.appendChild(outer);
+    }
+    var fmt = function (n) { return Math.round(n).toLocaleString('en-GB'); };
+    var under = el('div', 'small text-muted mt-1 d-flex justify-content-between gap-3');
+    under.appendChild(el('span', '', known ? fmt(u.used) + ' of ' + fmt(u.limit) + ' ' + (u.unit || 'calls') + ' used ' + (u.period || 'today') +
+      ' · ' + fmt(u.limit - u.used) + ' left' + (u.reset ? ' · resets ' + u.reset : '') : 'Usage shows after the first call.'));
+    if (u.costText) under.appendChild(el('span', 'fw-semibold text-body text-nowrap', u.costText));
+    box.appendChild(under);
+    if (u.last) box.appendChild(el('div', 'small text-muted', 'Last refreshed ' + u.last));
+    if (u.warning) box.appendChild(el('div', 'small text-danger mt-1', u.warning));
+    return box;
+  }
   /** A stat tile: a big number, its label, a note (kind colours the number: success, danger...). */
   function stat(label, value, note, kind) {
     var d = el('div', 'ui-stat border rounded px-3 py-2 h-100');
@@ -960,6 +1002,6 @@ window.UI = (function () {
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
     modal: modal, confirm: confirm, table: table, rows: rows,
     toggle: toggle, multiToggle: multiToggle, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
-    date: date, heading: heading, headButton: headButton, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, stat: stat, empty: empty, loading: loading, tooltip: tooltip
+    date: date, heading: heading, headButton: headButton, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, stat: stat, empty: empty, loading: loading, tooltip: tooltip
   };
 })();
