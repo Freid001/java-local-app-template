@@ -38,12 +38,16 @@
   function listed(rows) {
     return UI.rows(rows.map(function (r) { return [r[0], r[1], NOTES[r[0]]]; }));
   }
-  /** Pieces as tiles in a grid (as Notifications): each a bordered box, its name, its note, its button at the bottom. */
+  /** Pieces as tiles in a grid (as Notifications): each a bordered box (a red one if it's dangerous), its name, its
+   *  note, its button at the bottom. */
   function grid(rows) {
     var g = el('div', 'row g-2');
     rows.forEach(function (r) {
-      var col = el('div', 'col-md-4'), tile = el('div', 'border rounded px-3 py-2 h-100 d-flex flex-column small gallery-tile');
-      tile.append(el('div', 'fw-semibold ui-title mb-1', r[0]), el('div', 'text-muted', NOTES[r[0]] || ''));
+      // the same size and spacing as Notifications' blocks; a dangerous one red, as its block would be
+      var danger = /^Danger/.test(r[0]);
+      var col = el('div', 'col-md-4'), tile = el('div', (danger ? 'alert alert-danger mb-0' : 'border rounded') +
+        ' px-3 py-2 h-100 d-flex flex-column gallery-tile');
+      tile.append(el('div', 'fw-semibold ui-title mb-1', r[0]), el('div', danger ? null : 'text-muted', NOTES[r[0]] || ''));
       var bottom = el('div', 'mt-auto pt-3');
       [].concat(r[1]).forEach(function (x) { bottom.appendChild(x); });
       tile.appendChild(bottom);
@@ -269,7 +273,7 @@
              boxes: [UI.box('Archives', ['Records before 2026']), UI.box('Keeps', ['This year\'s records', 'Your settings'])] })
              .then(function (yes) { notify(yes ? 'You said yes.' : 'Cancelled.', yes ? 'success' : 'info'); });
          } })]],
-      ['Danger Confirmation', [UI.button('Try It', { kind: 'danger', size: 'sm', onClick: function () {
+      ['Danger Confirmation', [UI.button('Try It', { kind: 'danger-block', size: 'sm', onClick: function () {
            UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
              ok: 'Delete All Records', typeToConfirm: 'DELETE' })
              .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });
