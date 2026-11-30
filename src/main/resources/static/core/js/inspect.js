@@ -1,16 +1,18 @@
 // Template Overlay (Settings → General): an overlay on every page, for building an app. Each of the template's
 // templates on the page (the Templates page's: cards, card footers, pop-ups, notifications) is outlined and named,
-// e.g. "Card With Table"; a card, pop-up or notification the app made itself (no template behind it) is outlined in
-// red, "Custom". The smaller pieces inside them (inputs, tables, toggles: Components) and plain Bootstrap aren't
+// e.g. "Card With Table" (green); a component (the Components page's: an input, a table, a toggle) the app put on the
+// page itself, outside any template, in blue (inside a template it's the template's, so only the template is named);
+// a card, pop-up or notification the app made itself (no template behind it) in red, "Custom". Plain Bootstrap isn't
 // labelled.
 // A count sits in the bottom-left corner; click it for the list (with each one's options). Remembered in this browser.
 //   Inspect.isOn()        is it on?
 //   Inspect.set(on)       turn it on or off (Settings' On | Off)
-//   Inspect.scan(root)    {template: [elements], own: [elements]}: what it outlines (the visible ones)
+//   Inspect.scan(root)    {template, component, own: [elements]}: what it outlines (the visible ones)
 window.Inspect = (function () {
   var KEY = 'ui.inspect';
   // the templates (as on the Templates page), and what an app might make by hand in their place
   var TEMPLATES = /^(Card|Footer|Pop-up|Notification)/;
+  var LAYOUT = /^(Inline)$/;   // a row of components: not one itself (its components are named)
   var KINDS = '.card, .modal, .toast';
   // two layers: the page's outlines go under the top bar and any pop-up (as the page does); those of the top bar, a
   // pop-up or a notification go over everything
@@ -30,6 +32,16 @@ window.Inspect = (function () {
   }
 
   function isTemplate(n) { return TEMPLATES.test(n.getAttribute('data-ui') || ''); }
+  /** A component on its own: not a template, and not in a template or another component (theirs, so not named). */
+  function isComponent(n) {
+    var name = n.getAttribute('data-ui') || '';
+    if (!name || TEMPLATES.test(name) || LAYOUT.test(name)) return false;
+    for (var p = n.parentNode; p && p.getAttribute; p = p.parentNode) {
+      var up = p.getAttribute('data-ui');
+      if (up && !LAYOUT.test(up)) return false;
+    }
+    return true;
+  }
 
   /**
    * A template's name as the Templates page has it: a card says what's in it (the kit's own card with tabs: Card With
@@ -53,6 +65,7 @@ window.Inspect = (function () {
   function scan(root) {
     return {
       template: list(root, '[data-ui]').filter(function (n) { return isTemplate(n) && visible(n); }),
+      component: list(root, '[data-ui]').filter(function (n) { return isComponent(n) && visible(n); }),
       own: list(root, KINDS).filter(function (n) { return visible(n) && !n.hasAttribute('data-ui'); })
     };
   }
@@ -98,28 +111,37 @@ window.Inspect = (function () {
       var opts = n.getAttribute('data-ui-opts');
       outline(n, nameOf(n), 'ui-inspect-tpl', opts ? 'Options: ' + opts : null);
     });
+    s.component.forEach(function (n) {
+      var opts = n.getAttribute('data-ui-opts');
+      outline(n, n.getAttribute('data-ui'), 'ui-inspect-cmp', 'A component' + (opts ? ' · options: ' + opts : ''));
+    });
     s.own.forEach(function (n) { outline(n, 'Custom', 'ui-inspect-own', 'Made by the app itself, not from a template'); });
-    pill.textContent = UI.plural(s.template.length, 'template') + ' · ' + s.own.length + ' custom';
+    pill.textContent = UI.plural(s.template.length, 'template') + ' · ' + UI.plural(s.component.length, 'component') +
+      ' · ' + s.own.length + ' custom';
   }
   /** Draws it again soon (once, however many changes come in a row). */
   function later() {
     if (!timer) timer = setTimeout(draw, 150);
   }
 
-  /** The list behind the count: each template on the page (how many, and the options used), then the app's own. */
+  /** The list behind the count: each template on the page (how many, and the options used), the components, the custom. */
   function details() {
-    var s = scan(), counts = {}, opts = {};
-    s.template.forEach(function (n) {
-      var name = nameOf(n);
-      counts[name] = (counts[name] || 0) + 1;
-      (n.getAttribute('data-ui-opts') || '').split(', ').filter(Boolean).forEach(function (o) {
-        opts[name] = opts[name] || {};
-        opts[name][o] = true;
+    var s = scan();
+    function tally(nodes, named) {
+      var counts = {}, opts = {};
+      nodes.forEach(function (n) {
+        var name = named(n);
+        counts[name] = (counts[name] || 0) + 1;
+        (n.getAttribute('data-ui-opts') || '').split(', ').filter(Boolean).forEach(function (o) {
+          opts[name] = opts[name] || {};
+          opts[name][o] = true;
+        });
       });
-    });
-    var rows = Object.keys(counts).sort().map(function (name) {
-      return { name: name, count: counts[name], opts: Object.keys(opts[name] || {}).join(', ') || '–' };
-    });
+      return Object.keys(counts).sort().map(function (name) {
+        return { name: name, count: counts[name], opts: Object.keys(opts[name] || {}).join(', ') || '–' };
+      });
+    }
+    var rows = tally(s.template, nameOf), parts = tally(s.component, function (n) { return n.getAttribute('data-ui'); });
     var own = {};
     s.own.forEach(function (n) {
       var what = n.matches('.card') ? 'Card' : n.matches('.modal') ? 'Pop-up' : 'Notification';
@@ -128,6 +150,11 @@ window.Inspect = (function () {
     UI.modal({ ui: 'Pop-up: Templates on This Page', title: 'Templates on This Page', size: 'lg', body: [
       UI.table({ columns: [{ key: 'name', label: 'Template' }, { key: 'count', label: 'On this page', align: 'end' },
         { key: 'opts', label: 'Options used', sort: false }], rows: rows }),
+      UI.heading('Components'),
+      parts.length
+        ? UI.table({ columns: [{ key: 'name', label: 'Component' }, { key: 'count', label: 'On this page', align: 'end' },
+            { key: 'opts', label: 'Options used', sort: false }], rows: parts })
+        : UI.empty('None', 'No components outside a template on this page.'),
       UI.heading('Custom'),
       Object.keys(own).length
         ? UI.table({ columns: [{ key: 'what', label: 'Made by the app' }, { key: 'count', label: 'On this page', align: 'end' }],

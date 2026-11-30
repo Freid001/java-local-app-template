@@ -36,8 +36,11 @@ test('the scan: only the templates (cards, footers, pop-ups, notifications), nam
   const box = document.createElement('div');
   box.className = 'd-none';
   box.appendChild(hidden);
-  document.body.append(tabs, plainWithTable, handCard, handTable, box, UI.select([['a', 'A']], 'a', () => {}));
+  const select = UI.select([['a', 'A']], 'a', () => {});
+  const toggle = UI.multiToggle('f', [['x', 'X']], [], () => {});
+  document.body.append(tabs, plainWithTable, handCard, handTable, box, UI.inline([select, toggle]));
   const s = Inspect.scan();
+  assert.deepStrictEqual(s.component, [select, toggle], 'components on their own (in a row: each named), not the ones in templates');
   assert.deepStrictEqual(s.own, [handCard], 'the hand-made card (not a table, not the hidden one)');
   assert.deepStrictEqual(s.template.map(n => n.getAttribute('data-ui')), ['Card With Tabs', 'Card', 'Footer: Updated & Source'],
     'no Table, Select...: those are Components');
@@ -56,7 +59,7 @@ test('On: the overlay outlines and names each part, counts them, and lists them;
   assert.deepStrictEqual(labels, ['Card With Table', 'Custom'], 'a card of a table: named as the Templates page has it');
   assert.ok(document.querySelector('.ui-inspect-own'), 'the app\'s own in red');
   const pill = document.querySelector('.ui-inspect-pill');
-  assert.strictEqual(pill.textContent, '1 template · 1 custom');
+  assert.strictEqual(pill.textContent, '1 template · 0 components · 1 custom', '(the table: in the card, so the card\'s)');
   pill.click();
   const list = document.querySelectorAll('.modal').pop();
   assert.strictEqual(list.querySelector('.modal-title').textContent, 'Templates on This Page');
