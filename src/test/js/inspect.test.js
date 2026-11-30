@@ -24,42 +24,44 @@ test('every piece of the kit names its template, with the options it was made wi
   assert.strictEqual(UI.mark(document.createElement('div'), 'My Piece').getAttribute('data-ui'), 'My Piece', 'an app can name its own');
 });
 
-test('the scan: template parts, and the app\'s own (a hand-made table in a card, a hand-made card); hidden ones left out', () => {
-  const { UI, Cards, Inspect, document } = kit();
-  const tabs = Cards.tabs({ title: 'Views', tabs: [['One', UI.table({ columns: [{ key: 'a', label: 'A' }], rows: [{ a: 1 }] })]] });
-  const own = document.createElement('table');   // the app's own table, in the template's card
-  tabs.querySelector('.tab-pane').appendChild(own);
+test('the scan: only the templates (cards, footers, pop-ups, notifications), named as on the Templates page; the app\'s own cards and pop-ups; nothing hidden', () => {
+  const { UI, Cards, Footers, Inspect, document } = kit();
+  const table = () => UI.table({ columns: [{ key: 'a', label: 'A' }], rows: [{ a: 1 }] });
+  const tabs = Cards.tabs({ title: 'Views', tabs: [['One', table()]] });
+  const plainWithTable = UI.card({ title: 'Records', body: table(), footer: Footers.updated('Just now') });
   const handCard = document.createElement('div');
   handCard.className = 'card';
-  const hidden = document.createElement('table');
+  const handTable = document.createElement('table');   // plain Bootstrap: not flagged
+  const hidden = UI.card({ title: 'Hidden' });
   const box = document.createElement('div');
   box.className = 'd-none';
   box.appendChild(hidden);
-  document.body.append(tabs, handCard, box);
+  document.body.append(tabs, plainWithTable, handCard, handTable, box, UI.select([['a', 'A']], 'a', () => {}));
   const s = Inspect.scan();
-  assert.deepStrictEqual(s.own, [own, handCard], 'the hand-made ones (not the hidden one)');
-  assert.deepStrictEqual(s.template.map(n => n.getAttribute('data-ui')), ['Card With Tabs', 'Table']);
-  assert.ok(!s.own.some(n => n.closest('.card-header')), 'the card\'s own tabs are the template\'s');
+  assert.deepStrictEqual(s.own, [handCard], 'the hand-made card (not a table, not the hidden one)');
+  assert.deepStrictEqual(s.template.map(n => n.getAttribute('data-ui')), ['Card With Tabs', 'Card', 'Footer: Updated & Source'],
+    'no Table, Select...: those are Components');
 });
 
 test('On: the overlay outlines and names each part, counts them, and lists them; Off: it\'s gone; remembered', async () => {
   const w = kit();
   const { UI, Inspect, document } = w;
-  document.body.append(UI.card({ title: 'Records', body: UI.table({ columns: [{ key: 'a', label: 'A' }], rows: [{ a: 1 }] }) }),
-    document.createElement('table'));
+  const hand = document.createElement('div');
+  hand.className = 'card';
+  document.body.append(UI.card({ title: 'Records', body: UI.table({ columns: [{ key: 'a', label: 'A' }], rows: [{ a: 1 }] }) }), hand);
   assert.strictEqual(Inspect.isOn(), false, 'off to start with');
   Inspect.set(true);
   assert.strictEqual(w.store['ui.inspect'], 'on');
   const labels = document.querySelectorAll('.ui-inspect-label').map(l => l.textContent);
-  assert.deepStrictEqual(labels, ['Card', 'Table', 'App\'s Own']);
+  assert.deepStrictEqual(labels, ['Card With Table', 'App\'s Own'], 'a card of a table: named as the Templates page has it');
   assert.ok(document.querySelector('.ui-inspect-own'), 'the app\'s own in red');
   const pill = document.querySelector('.ui-inspect-pill');
-  assert.strictEqual(pill.textContent, '2 templates · 1 app\'s own');
+  assert.strictEqual(pill.textContent, '1 template · 1 app\'s own');
   pill.click();
   const list = document.querySelectorAll('.modal').pop();
   assert.strictEqual(list.querySelector('.modal-title').textContent, 'Templates on This Page');
-  assert.match(list.textContent, /Card1title, body.*Table1columns, rows/);
-  assert.match(list.textContent, /Made by the app.*Table1/);
+  assert.match(list.textContent, /Card With Table1title, body/);
+  assert.match(list.textContent, /Made by the app.*Card1/);
   Inspect.set(false);
   assert.strictEqual(w.store['ui.inspect'], 'off');
   assert.ok(!document.querySelector('.ui-inspect') && !document.querySelector('.ui-inspect-pill'));

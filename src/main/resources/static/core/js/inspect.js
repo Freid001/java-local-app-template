@@ -1,18 +1,17 @@
-// Template Overlay (Settings → General): an overlay on every page, for building an app. Each part of the page made from
-// the template (its kit marks them: data-ui) is outlined and named, e.g. "Card With Table"; the parts the app made
-// itself (a card, table, pop-up, button group or note with no template behind it) are outlined in red, "App's Own".
+// Template Overlay (Settings → General): an overlay on every page, for building an app. Each of the template's
+// templates on the page (the Templates page's: cards, card footers, pop-ups, notifications) is outlined and named,
+// e.g. "Card With Table"; a card, pop-up or notification the app made itself (no template behind it) is outlined in
+// red, "App's Own". The smaller pieces inside them (inputs, tables, toggles: Components) and plain Bootstrap aren't
+// labelled.
 // A count sits in the bottom-left corner; click it for the list (with each one's options). Remembered in this browser.
 //   Inspect.isOn()        is it on?
 //   Inspect.set(on)       turn it on or off (Settings' On | Off)
 //   Inspect.scan(root)    {template: [elements], own: [elements]}: what it outlines (the visible ones)
 window.Inspect = (function () {
   var KEY = 'ui.inspect';
-  // what an app might make by hand, and so is checked for a template behind it
-  var KINDS = '.card, table, .modal, .btn-group, .alert, .toast, .list-group, .progress';
-  // templates that hold other things (a card's body, a pop-up's, a box's...): what's put in them isn't theirs, except
-  // their own header and footer (a card's tabs, a pop-up's buttons)
-  var HOLDERS = /^(Card|Pop-up|Page Title|Top Bar|Footer|Inline|Box|Block|Empty|Grid|Tile)/;
-  var CHROME = '.card-header, .card-footer, .modal-header, .modal-footer';
+  // the templates (as on the Templates page), and what an app might make by hand in their place
+  var TEMPLATES = /^(Card|Footer|Pop-up|Notification)/;
+  var KINDS = '.card, .modal, .toast';
   var layer = null, pill = null, timer = null, observer = null;
 
   function isOn() {
@@ -27,21 +26,31 @@ window.Inspect = (function () {
     return r.width > 0 && r.height > 0;
   }
 
-  /** Is this made from the template? Marked itself, or a part of a marked piece (a table's own table, a toggle's group). */
-  function fromTemplate(n) {
-    var owner = n.closest('[data-ui]');
-    if (!owner) return false;
-    if (owner === n || !HOLDERS.test(owner.getAttribute('data-ui'))) return true;
-    var chrome = n.closest(CHROME);   // a card's tabs, a pop-up's buttons: the holder's own
-    return !!chrome && chrome.closest('[data-ui]') === owner;
+  function isTemplate(n) { return TEMPLATES.test(n.getAttribute('data-ui') || ''); }
+
+  /**
+   * A template's name as the Templates page has it: a card says what's in it (the kit's own card with tabs: Card With
+   * Tabs; with only tables in its body: Card With Table), the rest as they named themselves.
+   */
+  function nameOf(n) {
+    var name = n.getAttribute('data-ui');
+    if (name !== 'Card') return name;
+    if (list(n, '.card-header .nav-link').length) return 'Card With Tabs';
+    var bodies = list(n, '.card-body');
+    var tables = bodies.length && bodies.every(function (b) {
+      return b.children.length && Array.prototype.every.call(b.children, function (c) {
+        return /^(Table|Compare)$/.test(c.getAttribute('data-ui') || '') || c.classList.contains('d-none') || !c.matches('div, table');
+      }) && list(b, '[data-ui]').some(function (t) { return /^(Table|Compare)$/.test(t.getAttribute('data-ui')); });
+    });
+    return tables ? 'Card With Table' : name;
   }
 
   function list(root, sel) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
   function scan(root) {
     return {
-      template: list(root, '[data-ui]').filter(visible),
-      own: list(root, KINDS).filter(function (n) { return visible(n) && !fromTemplate(n); })
+      template: list(root, '[data-ui]').filter(function (n) { return isTemplate(n) && visible(n); }),
+      own: list(root, KINDS).filter(function (n) { return visible(n) && !n.hasAttribute('data-ui'); })
     };
   }
 
@@ -70,7 +79,7 @@ window.Inspect = (function () {
     var s = scan();
     s.template.forEach(function (n) {
       var opts = n.getAttribute('data-ui-opts');
-      outline(n, n.getAttribute('data-ui'), 'ui-inspect-tpl', opts ? 'Options: ' + opts : null);
+      outline(n, nameOf(n), 'ui-inspect-tpl', opts ? 'Options: ' + opts : null);
     });
     s.own.forEach(function (n) { outline(n, 'App\'s Own', 'ui-inspect-own', 'Made by the app, not from a template'); });
     pill.textContent = UI.plural(s.template.length, 'template') + ' · ' + s.own.length + ' app\'s own';
@@ -84,7 +93,7 @@ window.Inspect = (function () {
   function details() {
     var s = scan(), counts = {}, opts = {};
     s.template.forEach(function (n) {
-      var name = n.getAttribute('data-ui');
+      var name = nameOf(n);
       counts[name] = (counts[name] || 0) + 1;
       (n.getAttribute('data-ui-opts') || '').split(', ').filter(Boolean).forEach(function (o) {
         opts[name] = opts[name] || {};
@@ -96,9 +105,7 @@ window.Inspect = (function () {
     });
     var own = {};
     s.own.forEach(function (n) {
-      var what = n.matches('.card') ? 'Card' : n.matches('table') ? 'Table' : n.matches('.modal') ? 'Pop-up'
-        : n.matches('.btn-group') ? 'Button group' : n.matches('.alert') ? 'Note' : n.matches('.toast') ? 'Notification'
-        : n.matches('.progress') ? 'Progress bar' : 'List';
+      var what = n.matches('.card') ? 'Card' : n.matches('.modal') ? 'Pop-up' : 'Notification';
       own[what] = (own[what] || 0) + 1;
     });
     UI.modal({ ui: 'Pop-up: Templates on This Page', title: 'Templates on This Page', size: 'lg', body: [
