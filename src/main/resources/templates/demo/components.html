@@ -4,12 +4,13 @@
 <body>
 <nav th:replace="~{core/fragments :: navbar}"></nav>
 <!--
-  Gallery (/gallery, the demo app only): every building block of the UI kit (/core/js/ui.js), live, in the theme
-  picked in Settings. Drawn by /demo/gallery.js.
+  Components (/components, the demo app only): the parent's small pieces (inputs, buttons, badges, chips, bars…), live
+  in the theme picked in Settings, each with its code. Templates (/templates) shows what's built from them. Drawn by
+  /demo/templates.js.
 -->
-<div class="container pb-5" id="gallery"></div>
+<div class="container pb-5" id="components"></div>
 <div th:replace="~{core/parts :: folderPickerModal}"></div>   <!-- the folder picker (Inputs › Folder Picker) -->
 <script src="/core/js/folder-picker.js"></script>
-<script src="/demo/gallery.js"></script>
+<script src="/demo/templates.js"></script>
 </body>
 </html>

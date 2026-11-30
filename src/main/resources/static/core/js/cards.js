@@ -1,5 +1,5 @@
 // Card templates: the cards every app is made of, each one ready to use with its own data, the way the demo app's
-// Gallery (/gallery) shows them. Built from the UI kit (ui.js), loaded on every page after it. Each takes an options
+// Templates page (/templates) shows them, with their code. Built from the UI kit (ui.js), loaded on every page after it. Each takes an options
 // object and returns the card (an element to put on the page); anything a template doesn't cover, build with UI.card.
 //
 // Cards.basic({title, image, parts: [[heading, content]] or body, actions, updated, source})   Card

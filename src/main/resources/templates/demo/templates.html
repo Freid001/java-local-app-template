@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{core/fragments :: pageHead}"></head>
+<body>
+<nav th:replace="~{core/fragments :: navbar}"></nav>
+<!--
+  Templates (/templates, the demo app only): what the parent builds from its components (notifications, pop-ups, cards
+  and card footers), live in the theme picked in Settings, each with its code. Components (/components) shows the
+  small pieces. Drawn by /demo/templates.js.
+-->
+<div class="container pb-5" id="templates"></div>
+<script src="/demo/templates.js"></script>
+</body>
+</html>

@@ -9,23 +9,29 @@ import io.github.freid001.localapp.LocalApp;
 import io.github.freid001.localapp.web.NavItem;
 
 /**
- * The template on its own (mvn spring-boot:run): Setup, Settings and Gallery (every building block). A new app copies
+ * The template on its own (mvn spring-boot:run): Setup, Settings, Components and Templates (every building block). A new app copies
  * this: its own main class, NavItem beans for its pages, and its own pieces (see the README).
  */
 @SpringBootApplication
 public class DemoApplication {
 
-    /** Its name, port, and where it opens once set up: the Gallery. */
+    /** Its name, port, and where it opens once set up: the Components page. */
     static final Map<String, Object> SETTINGS = Map.of("local-app.name", "Local App", "server.port", 8600,
-            "local-app.home", "/gallery");
+            "local-app.home", "/components");
 
     public static void main(String[] args) {
         LocalApp.run(DemoApplication.class, args, SETTINGS);
     }
 
-    /** Gallery: every building block of the UI kit, live (the demo app only). */
+    /** Components: the small pieces, live, with their code (the demo app only). */
     @Bean
-    NavItem galleryLink() {
-        return new NavItem("Gallery", "/gallery", 20);
+    NavItem componentsLink() {
+        return new NavItem("Components", "/components", 20);
+    }
+
+    /** Templates: what's built from them (notifications, pop-ups, cards, card footers), with their code. */
+    @Bean
+    NavItem templatesLink() {
+        return new NavItem("Templates", "/templates", 30);
     }
 }

@@ -1,25 +1,15 @@
-// Gallery (/gallery, templates/demo/gallery.html): every building block of the UI kit, live, in the theme picked. Each
-// section is a card: what they're for, then the pieces (the calls that make them are next to each section here). The examples are made up and generic
-// (records, items): the template knows nothing about any one app.
+// The demo app's two pages of what the parent gives every app, live in the theme picked, each section with a Code tab
+// showing the call that makes each one:
+//   Components (/components, templates/demo/components.html): the small pieces: inputs, buttons, badges, chips, bars…
+//   Templates (/templates, templates/demo/templates.html): what's built from them: notifications, pop-ups, cards and
+//   card footers.
+// The examples are made up and generic (records, items): the template knows nothing about any one app.
 (function () {
-  var el = UI.el, root = document.getElementById('gallery');
+  var el = UI.el, root = document.getElementById('templates') || document.getElementById('components');
   if (!root) return;
+  /** Whether this is that page (components or templates). */
+  var on = function (page) { return root.id === page; };
 
-  /** A section: a card with what it's for, then the pieces. */
-  function section(title, note, pieces, code) {
-    var body = [];
-    if (note) body.push(el('div', 'text-muted mb-2', note));
-    pieces.forEach(function (p) { body.push(p); });
-    root.appendChild(UI.card({ title: title, body: body }));   // (code: what makes it, for reading here, not shown)
-  }
-  /** Pieces side by side, wrapping. */
-  function row(list) {
-    var d = el('div', 'd-flex flex-wrap align-items-center gap-2 mb-2');
-    list.forEach(function (x) { d.appendChild(x); });
-    return d;
-  }
-  /** Pieces side by side, for a row of UI.rows. */
-  function line(list) { var d = row(list); d.classList.remove('mb-2'); return d; }
   /** What each row is for: a short line above it (as in Pop-ups). */
   var NOTES = {
     'Toggle': 'Pick one of a few, side by side.', 'Sticky Toggle': 'Pick several: remembered next time.', 'On | Off': 'Turn one thing on or off.',
@@ -34,18 +24,16 @@
     'Empty and Loading': 'Nothing there yet, or on its way.',
     'Basic': 'For most things.', 'Form': 'Add or edit a record.', 'Detailed': 'Everything about one record.', 'Confirmation': 'Asks before doing something.', 'Danger Confirmation': 'Asks before something that can\'t be undone.', 'Tooltip': 'A bit more, on hover.', 'Icons': 'The icons in the kit.'
   };
-  /** Rows as on the Settings page (UI.rows): the name on the left; the piece on the right, its note under it. */
-  function listed(rows) {
-    return UI.rows(rows.map(function (r) { return [r[0], r[1], NOTES[r[0]]]; }));
-  }
   /** Pieces as tiles in a grid (UI.grid), as Notifications: a dangerous one red, as its block would be. */
   function grid(rows) {
     return UI.grid(rows.map(function (r) {
       return { title: r[0], note: NOTES[r[0]], kind: /^Danger/.test(r[0]) ? 'danger' : null, buttons: r[1] };
     }), 14);
   }
-  /** A small heading inside a section. */
-  function sub(text) { return UI.heading(text); }
+  /** A section of rows (as Settings: the name, the piece, its note under it), and a Code tab with each one's call. */
+  function rowsSection(title, rows) {
+    tabbed(title, [UI.rows(rows.map(function (r) { return [r[0], r[1](), NOTES[r[0]]]; }))], rows);
+  }
   /** A link that opens a pop-up (e.g. "what's this?"), not another page. */
   function popupLink(inBlock) {
     return UI.link('Opens Widget', '#', { inBlock: inBlock, onClick: function () {
@@ -59,7 +47,7 @@
   var themeBar = el('div', 'btn-group btn-group-sm flex-wrap');
   themeBar.setAttribute('role', 'group');
   themeBar.setAttribute('aria-label', 'Theme');
-  root.appendChild(UI.page('Gallery', [themeBar]));
+  root.appendChild(UI.page(on('components') ? 'Components' : 'Templates', [themeBar]));
   App.getJson('/api/settings').then(function (s) {
     (s.themes || []).forEach(function (t) {
       var input = el('input', 'btn-check');
@@ -83,93 +71,99 @@
     });
   }).catch(function () { themeBar.remove(); });
 
-  // ---------------------------------------------------------------- inputs
-  var picked = el('span', 'text-muted small');
-  var shown = el('span', 'text-muted small');
-  section('Inputs', null, [
-    listed([
-      ['Toggle', UI.toggle('galleryPeriod', [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']], 'week', function () {})],
-      ['Sticky Toggle', line([UI.multiToggle('galleryShow', [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live'],
-        function (v) { shown.textContent = 'Showing: ' + (v.join(', ') || 'nothing'); }), shown])],
-      ['On | Off', UI.onOff('galleryOnOff', false, function () {})],
-      ['Tick tiles', line([UI.tiles('galleryExtras', [['a', 'Reminders', 'free'], ['b', 'Weekly summary', '1 call'], ['c', 'Backups']], ['a'],
-        function (v) { picked.textContent = 'Picked: ' + (v.join(', ') || 'none'); }), picked])],
-      ['Choices', [UI.choice('galleryPlace', 'a', 'Documents (recommended)', 'C:\\Users\\you\\Documents\\App\\app.db', true),
-        UI.choice('galleryPlace', 'b', 'OneDrive (synced)', 'C:\\Users\\you\\OneDrive\\Documents\\App\\app.db', false, 'Existing data found: it will be used')]],
-      ['Text', UI.text({ placeholder: 'Type something', buttons: [UI.button('Save', { size: 'sm' })] })],
-      ['Hidden', UI.text({ value: 'abcd1234secret', mask: true, buttons: [UI.button('Remove', { size: 'sm', kind: 'outline' })] })],
-      ['Money', UI.number({ value: 10, prefix: '£', min: 0, step: 1 })],
-      ['Folder Picker', (function () {   // the app's own folder browser, as in Settings › Storage
-        var input = el('input', 'form-control form-control-sm font-monospace');
-        input.placeholder = 'Press Browse… to pick a folder';
-        input.readOnly = true;
-        var browse = UI.button('Browse…', { kind: 'outline', size: 'sm', onClick: function () {
-          if (!window.FolderPicker) return;
-          window.FolderPicker.pick(input.value).then(function (p) { if (p) input.value = p; });
-        } });
-        var group = el('div', 'input-group input-group-sm');
-        group.append(input, browse);
-        return group;
-      })()],
-      ['Drop-down', UI.select([['a', 'Option A'], ['b', 'Option B']], 'a')],
-      ['Search', UI.search('Search records', function () {})],
-      ['Date', UI.date('2026-11-30')]
-    ])
-  ], "UI.toggle(name, [[value, label]], current, onPick)  ·  UI.onOff(name, on, onPick)  ·  UI.tiles(name, [[value, label, note]], picked, onChange)  ·  " +
-     "UI.choice(name, value, title, note, checked, badge)  ·  UI.text({ placeholder, mask, buttons })  ·  UI.number({ prefix: '£' })  ·  UI.select(options, value)  ·  " +
-     "UI.search(placeholder, onInput)  ·  UI.date(value)");
+  // ---------------------------------------------------------------- input templates
+  // each row: its name, and the call that makes it (the Visual tab draws it, the Code tab shows it)
+  if (on('components')) rowsSection('Inputs', [
+    ['Toggle', function () {
+      return UI.toggle('galleryPeriod', [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']], 'week', function (v) {});
+    }],
+    ['Sticky Toggle', function () {
+      var shown = UI.el('span', 'text-muted small');
+      return UI.inline([UI.multiToggle('galleryShow', [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live'],
+        function (v) { shown.textContent = 'Showing: ' + (v.join(', ') || 'nothing'); }), shown]);
+    }],
+    ['On | Off', function () { return UI.onOff('galleryOnOff', false, function (on) {}); }],
+    ['Tick tiles', function () {
+      var picked = UI.el('span', 'text-muted small');
+      return UI.inline([UI.tiles('galleryExtras', [['a', 'Reminders', 'free'], ['b', 'Weekly summary', '1 call'], ['c', 'Backups']], ['a'],
+        function (v) { picked.textContent = 'Picked: ' + (v.join(', ') || 'none'); }), picked]);
+    }],
+    ['Choices', function () {
+      return [UI.choice('galleryPlace', 'a', 'Documents (recommended)', 'C:\\Users\\you\\Documents\\App\\app.db', true),
+        UI.choice('galleryPlace', 'b', 'OneDrive (synced)', 'C:\\Users\\you\\OneDrive\\Documents\\App\\app.db', false, 'Existing data found: it will be used')];
+    }],
+    ['Text', function () { return UI.text({ placeholder: 'Type something', buttons: [UI.button('Save', { size: 'sm' })] }); }],
+    ['Hidden', function () { return UI.text({ value: 'abcd1234secret', mask: true, buttons: [UI.button('Remove', { size: 'sm', kind: 'outline' })] }); }],
+    ['Money', function () { return UI.number({ value: 10, prefix: '£', min: 0, step: 1 }); }],
+    ['Folder Picker', function () {   // the app's own folder browser, as in Settings › Storage
+      var input = UI.el('input', 'form-control form-control-sm font-monospace');
+      input.placeholder = 'Press Browse… to pick a folder';
+      input.readOnly = true;
+      var group = UI.el('div', 'input-group input-group-sm');
+      group.append(input, UI.button('Browse…', { kind: 'outline', size: 'sm', onClick: function () {
+        FolderPicker.pick(input.value).then(function (p) { if (p) input.value = p; });
+      } }));
+      return group;
+    }],
+    ['Drop-down', function () { return UI.select([['a', 'Option A'], ['b', 'Option B']], 'a'); }],
+    ['Search', function () { return UI.search('Search records', function (text) {}); }],
+    ['Date', function () { return UI.date('2026-11-30'); }]
+  ]);
 
-  // ---------------------------------------------------------------- buttons (and links)
-  section('Buttons', null, [
-    listed([
-      ['Styles', line([UI.button('Save'), UI.button('Edit', { kind: 'outline' }), UI.button('Cancel', { kind: 'secondary' }),
-         UI.button('Delete', { kind: 'danger' })])],
-      ['Small', line([UI.button('Refresh', { size: 'sm', icon: 'refresh', title: 'Click: busy for a moment',
-           onClick: function () { return work(2000).then(function () { notify('Refreshed.', 'success'); }); } }),
-         UI.button('Add', { size: 'sm', kind: 'outline', icon: 'plus' }),
-         UI.button('Turned off', { size: 'sm', disabled: true })])],
-      ['Icon Button', (function () {
-        var t = el('div', 'fw-semibold');
-        t.append(document.createTextNode('Usage'), UI.iconButton('info', 'What this is', function () {
-          UI.modal({ title: 'Usage', body: UI.block('info', null, 'A little more about it: opened from the ⓘ next to its title.') });
-        }));
-        return t;
-      })()],
-      ['Links', line([UI.link('Opens Page', '/gallery'), UI.link('Opens New Tab', 'https://github.com', { external: true }),
-         popupLink(false)])]
-    ])
-  ], "UI.button('Save', { kind: 'theme' | 'outline' | 'secondary' | 'danger', size: 'sm', icon, onClick: () => promise })  ·  " +
-     "UI.busy(button, promise)  ·  UI.iconButton('info', title, onClick)  ·  UI.link(text, href, { external })");
+  // ---------------------------------------------------------------- button templates (and links)
+  if (on('components')) rowsSection('Buttons', [
+    ['Styles', function () {
+      return UI.inline([UI.button('Save'), UI.button('Edit', { kind: 'outline' }), UI.button('Cancel', { kind: 'secondary' }),
+        UI.button('Delete', { kind: 'danger' })]);
+    }],
+    ['Small', function () {
+      return UI.inline([UI.button('Refresh', { size: 'sm', icon: 'refresh', title: 'Click: busy for a moment',
+          onClick: function () { return work(2000).then(function () { notify('Refreshed.', 'success'); }); } }),
+        UI.button('Add', { size: 'sm', kind: 'outline', icon: 'plus' }), UI.button('Turned off', { size: 'sm', disabled: true })]);
+    }],
+    ['Icon Button', function () {
+      var title = UI.el('div', 'fw-semibold', 'Usage');
+      title.appendChild(UI.iconButton('info', 'What this is', function () {
+        UI.modal({ title: 'Usage', body: UI.block('info', null, 'A little more about it: opened from the ⓘ next to its title.') });
+      }));
+      return title;
+    }],
+    ['Links', function () {
+      return UI.inline([UI.link('Opens Page', '/templates'), UI.link('Opens New Tab', 'https://github.com', { external: true }),
+        UI.link('Opens Widget', '#', { onClick: function () { UI.modal({ title: 'Pop-up', body: UI.block('info', null, 'Opened from a link.') }); } })]);
+    }]
+  ]);
 
-  // ---------------------------------------------------------------- bits
-  var stats = el('div', 'row g-2');
-  [['Records', '128', 'this month', null], ['Done', '96', 'of 128', 'success'],
-   ['Overdue', '2', 'need a look', 'danger']].forEach(function (s) {
-    var col = el('div', 'col-md-4');
-    col.appendChild(UI.stat(s[0], s[1], s[2], s[3]));
-    stats.appendChild(col);
-  });
-  section('Badges, Chips, Bars and More', null, [
-    listed([
-      ['Badges', line([UI.badge('Theme', 'theme'), UI.badge('Done', 'success'), UI.badge('Due soon', 'warning'), UI.badge('Overdue', 'danger'),
-         UI.badge('New', 'info'), UI.badge('Draft', 'muted')])],
-      ['Chips', line([UI.chip('Work', function () {}), UI.chip('Home', function () {}), UI.chip('Can\'t remove')])],
-      ['Progress Bars', [UI.progressBar(40, 100, '40 of 100 calls used · 60 left', ['About 3 a day', 'At this rate']),
-         UI.progressBar(80, 100, '80 of 100 used'), UI.progressBar(95, 100, '95 of 100 used')]],
-      ['Stat Tiles', stats],
-      ['Figures', UI.columns([UI.figures('This Month', [['Entries', 12], ['Per week', '3.0', ['Good', 'success']], ['Missed', 1]]),
-         UI.figures('This Year', [['Entries', 140], ['Per week', '2.9', ['Good', 'success']]])])],
-      ['Empty and Loading', line([UI.empty('No records yet', 'Add one to get started.', UI.button('Add Record', { size: 'sm', icon: 'plus' })), UI.loading()])],
-      ['Tooltip', UI.tooltip(UI.badge('Hover me', 'info'), 'A tooltip:\nsays a bit more on hover')],
-      ['Icons', line(['info', 'eye', 'eyeOff', 'x', 'plus', 'refresh', 'check', 'warning', 'search'].map(function (n) {
-        var sp = el('span', 'd-inline-flex align-items-center gap-1 small text-muted');
-        sp.append(UI.icon(n), document.createTextNode(n));
-        return sp;
-      }))]
-    ])
-  ], "UI.badge(text, kind)  ·  UI.chip(text, onRemove)  ·  UI.progressBar(used, limit, text, [right, tip])  ·  UI.stat(label, value, note, kind)  ·  " +
-     "UI.figures(title, [[label, value, [badge, kind]]])  ·  UI.columns([boxes])  ·  UI.empty(title, text, button)  ·  UI.loading(text)  ·  " +
-     "UI.tooltip(element, text)  ·  UI.icon(name)");
+  // ---------------------------------------------------------------- small templates (badges, chips, bars and more)
+  if (on('components')) rowsSection('Badges, Chips, Bars and More', [
+    ['Badges', function () {
+      return UI.inline([UI.badge('Theme', 'theme'), UI.badge('Done', 'success'), UI.badge('Due soon', 'warning'), UI.badge('Overdue', 'danger'),
+        UI.badge('New', 'info'), UI.badge('Draft', 'muted')]);
+    }],
+    ['Chips', function () { return UI.inline([UI.chip('Work', function () {}), UI.chip('Home', function () {}), UI.chip('Can\'t remove')]); }],
+    ['Progress Bars', function () {
+      return [UI.progressBar(40, 100, '40 of 100 calls used · 60 left', ['About 3 a day', 'At this rate']),
+        UI.progressBar(80, 100, '80 of 100 used'), UI.progressBar(95, 100, '95 of 100 used')];
+    }],
+    ['Stat Tiles', function () {
+      return UI.grid([UI.stat('Records', '128', 'this month'), UI.stat('Done', '96', 'of 128', 'success'), UI.stat('Overdue', '2', 'need a look', 'danger')], 9);
+    }],
+    ['Figures', function () {
+      return UI.columns([UI.figures('This Month', [['Entries', 12], ['Per week', '3.0', ['Good', 'success']], ['Missed', 1]]),
+        UI.figures('This Year', [['Entries', 140], ['Per week', '2.9', ['Good', 'success']]])]);
+    }],
+    ['Empty and Loading', function () {
+      return UI.inline([UI.empty('No records yet', 'Add one to get started.', UI.button('Add Record', { size: 'sm', icon: 'plus' })), UI.loading()]);
+    }],
+    ['Tooltip', function () { return UI.tooltip(UI.badge('Hover me', 'info'), 'A tooltip:\nsays a bit more on hover'); }],
+    ['Icons', function () {
+      return UI.inline(['info', 'eye', 'eyeOff', 'x', 'plus', 'refresh', 'check', 'warning', 'search', 'copy', 'edit', 'trash', 'play', 'pause'].map(function (n) {
+        var name = UI.el('span', 'd-inline-flex align-items-center gap-1 small text-muted');
+        name.append(UI.icon(n), document.createTextNode(n));
+        return name;
+      }));
+    }]
+  ]);
   // ---------------------------------------------------------------- notification templates
   // each kind once: its block says when to use it (as a block on the page), and its buttons show its notifications
   function buttonsRow(list) { var d = el('div', 'd-flex flex-wrap align-items-center gap-2'); list.forEach(function (x) { d.appendChild(x); }); return d; }
@@ -212,7 +206,7 @@
     var col = el('div', 'col-md-6');
     var buttons = buttonsRow(k[3]);
     // its links, in the block's colour, as the last point
-    var points = k[2].concat([{ text: 'Links:', points: [UI.link('Opens Page', '/gallery', { inBlock: true }),
+    var points = k[2].concat([{ text: 'Links:', points: [UI.link('Opens Page', '/templates', { inBlock: true }),
       UI.link('Opens New Tab', 'https://github.com', { inBlock: true, external: true }), popupLink(true)] }]);
     var blk = UI.block(k[0], k[1], points, buttons);
     // the buttons at the bottom of the block (blocks side by side are the same height), with room above them
@@ -227,7 +221,7 @@
     col.appendChild(blk);
     blocks.appendChild(col);
   });
-  tabbed('Notification Templates', [blocks], [
+  if (on('templates')) tabbed('Notifications', [blocks], [
     ['Info', [['Notify', notifyInfo], ['Progress', connecting], ['Steps', importing]]],
     ['Success', notifySuccess], ['Warning', notifyWarning], ['Danger', notifyDanger]]);
 
@@ -236,7 +230,7 @@
   var popupExamples = [
     ['Basic', function () {
       UI.modal({ title: 'Basic', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
-        UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/gallery'))])] });
+        UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/templates'))])] });
     }],
     ['Form', function () {
       var m = UI.modal({ title: 'Add Record', buttons: [], body: UI.form({
@@ -263,10 +257,10 @@
     ['Danger Confirmation', function () {
       UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
         ok: 'Delete All Records', typeToConfirm: 'DELETE' })
-        .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });
+        .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the templates page).' : 'Cancelled.', yes ? 'warning' : 'info'); });
     }]
   ];
-  tabbed('Pop-up Templates', [grid(popupExamples.map(function (x) {
+  if (on('templates')) tabbed('Pop-ups', [grid(popupExamples.map(function (x) {
     return [x[0], [UI.button('Try It', { kind: /^Danger/.test(x[0]) ? 'danger-block' : 'outline', size: 'sm', onClick: x[1] })]];
   }))], popupExamples);
 
@@ -346,7 +340,7 @@
       return Array.isArray(x[1]) ? Cards.tabs({ title: x[0], tabs: x[1].map(function (t) { return [t[0], [show(t[1])]]; }) })
         : UI.card({ title: x[0], body: [show(x[1])] });
     });
-    var id = 'gallery' + title.replace(/\W/g, '');
+    var id = 'templates' + title.replace(/\W/g, '');
     root.appendChild(UI.card({ title: title, tabs: [[id + 'Visual', 'Visual', visual], [id + 'Code', 'Code', [pairs(code)]]] }));
   }
   /** A templates section: each example drawn (two to a row) on Visual, its code in the same place on Code. */
@@ -355,11 +349,11 @@
       return [(codeOf(fn).match(/title: '([^']+)'/) || [0, ''])[1], fn];
     }));
   }
-  templates('Card Body Templates', cardExamples);
+  if (on('templates')) templates('Cards', cardExamples);
 
   // ---------------------------------------------------------------- footer templates (Footers.* in core/js/cards.js)
   // each under a small card, as an app would use it: footer: Footers.usage([...]) and so on
-  templates('Card Footer Templates', [
+  if (on('templates')) templates('Card Footers', [
     function () { return Cards.basic({ title: 'Updated & Source', body: 'The card\'s content.',
       footer: Footers.updated('Updated 2 minutes ago', ['Example API', 'https://example.com']) }); },
     function () { return Cards.basic({ title: 'Usage', body: 'The card\'s content.', footer: Footers.usage([
@@ -382,7 +376,7 @@
         UI.button('Delete All Records', { kind: 'danger-block', size: 'sm', onClick: function () {
           UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
             ok: 'Delete All Records', typeToConfirm: 'DELETE' })
-            .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });
+            .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the templates page).' : 'Cancelled.', yes ? 'warning' : 'info'); });
         } }))]) }); }
   ]);
 

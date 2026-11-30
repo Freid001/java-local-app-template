@@ -1,5 +1,5 @@
 // The UI kit: the building blocks every page is made of, so each looks the same wherever it's used (and in every app
-// built on the template). The demo app's Gallery page (/gallery) shows each one live, in the theme picked.
+// built on the template). The demo app's Templates page (/templates) shows each one live, in the theme picked.
 //
 // Rule        titles (page, card, pop-up, block, box, figures, empty state) show a capital for every word: "A Card With
 //               Search". The kit does it (class ui-title), so write them that way too.
@@ -17,6 +17,7 @@
 //             UI.timeline(items, {live})           one thin line per thing that happened, newest on top (the betting app's
 //               commentary): {time, text, detail, initials, kind, flash}; .add(item): slides in, glows, NEW; .live(false)
 //               when paused (no blinking dot)
+//             UI.inline([pieces])                  pieces side by side on a line (e.g. buttons, badges)
 //             UI.heading(text)                     a sub-heading inside a card, splitting it into parts (no space above the first)
 // Buttons     UI.button(label, {kind, size, icon, title, onClick})   kind: theme | outline | secondary | danger | info |
 //               success | warning | danger-block (the last four: filled with their block's colour, for inside a block).
@@ -527,6 +528,9 @@ window.UI = (function () {
     b.set = function (n, t) { b.replaceChildren(icon(n)); b.title = t; b.setAttribute('aria-label', t); return b; };
     return b;
   }
+
+  /** Pieces side by side on a line (wrapping if they need to), a little space between them. */
+  function inline(list) { return fill(el('div', 'd-flex flex-wrap align-items-center gap-2'), list); }
 
   /** A sub-heading inside a card (or pop-up), splitting it into parts. */
   function heading(text) { return el('div', 'fw-semibold mt-3 mb-1 ui-title ui-heading', text); }
@@ -1385,6 +1389,6 @@ window.UI = (function () {
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
     modal: modal, confirm: confirm, table: table, rows: rows,
     toggle: toggle, multiToggle: multiToggle, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
-    date: date, heading: heading, headButton: headButton, code: code, tile: tile, grid: grid, form: form, chart: chart, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip
+    date: date, heading: heading, inline: inline, headButton: headButton, code: code, tile: tile, grid: grid, form: form, chart: chart, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip
   };
 })();
