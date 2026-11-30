@@ -230,3 +230,4 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 /* settings-style rows: the same space above and below each row's contents (and so the first row starts about as far
    from the card's top as from its side) */
 .ui-rows > tbody > tr > td { padding-top:.375rem !important; padding-bottom:.375rem !important; }
+.ui-rows > tbody > tr > td > :last-child { margin-bottom:0 !important; }   /* (e.g. the last of several choices) */
