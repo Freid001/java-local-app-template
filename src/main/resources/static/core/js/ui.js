@@ -262,7 +262,7 @@ window.UI = (function () {
    * shows its label and value. opts: {type, labels, values, format (a value as text), title (what it's of)}.
    */
   function chart(opts) {
-    var NS = 'http://www.w3.org/2000/svg', W = 600, H = 220, L = 48, R = 8, T = 10, B = 26;
+    var NS = 'http://www.w3.org/2000/svg', W = 900, H = 220, L = 48, R = 8, T = 10, B = 26;
     var labels = opts.labels || [], values = opts.values || [], fmt = opts.format || function (v) { return String(v); };
     var wrap = el('div', 'ui-chart');
     var svg = document.createElementNS(NS, 'svg');
