@@ -70,12 +70,25 @@ window.Inspect = (function () {
     if (tip) label.title = tip;
     box.appendChild(label);
     layer.appendChild(box);
+    // one starting at the same corner as another (a footer and the zone in it): its name goes beside, not on top
+    if (!label.getBoundingClientRect) return;
+    for (var i = 0; i < 20; i++) {
+      var me = label.getBoundingClientRect();
+      var hit = placed.filter(function (p) {
+        return me.left < p.right && me.right > p.left && me.top < p.bottom && me.bottom > p.top;
+      })[0];
+      if (!hit) break;
+      label.style.left = (parseFloat(label.style.left || '-2') + hit.right - me.left + 2) + 'px';
+    }
+    placed.push(label.getBoundingClientRect());
   }
+  var placed = [];
 
   function draw() {
     timer = null;
     if (!layer) return;
     layer.replaceChildren();
+    placed = [];
     var s = scan();
     s.template.forEach(function (n) {
       var opts = n.getAttribute('data-ui-opts');
