@@ -83,18 +83,18 @@
     return work(2500).then(function () { progress('gallerySpin', null); notify('Connected.', 'success'); });
   };
   var kinds = [
-    ['info', 'Info', [{ text: 'Use this for', points: ['Something good to know', 'Something that takes a while (connecting, importing)'] },
-      { text: 'Progress bar along the bottom', points: ['Slides while it isn\'t known how long it\'ll take', 'Fills up once it\'s known how far it\'s got'] }, 'Notification goes after 5 seconds'],
+    ['info', 'Info', [{ text: 'Use this for:', points: ['something good to know', 'something that takes a while (connecting, importing)'] },
+      { text: 'Progress:', points: ['a bar along the bottom', 'sliding while it isn\'t known how long it\'ll take', 'filling up once it\'s known how far it\'s got'] }, { text: 'Notification:', points: ['goes after 5 seconds'] }],
       [UI.button('Show Notification', { kind: 'info', size: 'sm', onClick: function () { notify('3 new records since yesterday.', 'info'); } }),
        UI.button('Connect', { kind: 'info', size: 'sm', title: 'How long isn\'t known: the bar slides', onClick: connecting }),
        UI.button('Import', { kind: 'info', size: 'sm', title: 'How far it\'s got is known: the bar fills up', onClick: importing })]],
-    ['success', 'Success', [{ text: 'Use this for', points: ['Something that worked (saved, refreshed, imported)'] }, 'Notification goes after 5 seconds'],
+    ['success', 'Success', [{ text: 'Use this for:', points: ['something that worked (saved, refreshed, imported)'] }, { text: 'Notification:', points: ['goes after 5 seconds'] }],
       [UI.button('Show Notification', { kind: 'success', size: 'sm', onClick: function () { notify('Saved.', 'success'); } })]],
-    ['warning', 'Warning', [{ text: 'Use this for', points: ['Done, but with a problem worth knowing', 'Something coming up (an allowance nearly used)'] },
-      'Notification goes after 10 seconds'],
+    ['warning', 'Warning', [{ text: 'Use this for:', points: ['done, but with a problem worth knowing', 'something coming up (an allowance nearly used)'] },
+      { text: 'Notification:', points: ['goes after 10 seconds'] }],
       [UI.button('Show Notification', { kind: 'warning', size: 'sm', onClick: function () { notify('Done, but 2 records were skipped.', 'warning'); } })]],
-    ['danger', 'Danger', [{ text: 'Use this for', points: ['Something that failed (say what, and what to do)', 'Before something that can\'t be undone'] },
-      ['Notification stays until closed', true]],
+    ['danger', 'Danger', [{ text: 'Use this for:', points: ['something that failed (say what, and what to do)', 'before something that can\'t be undone'] },
+      { text: 'Notification:', points: ['stays until closed'] }],
       [UI.button('Show Notification', { kind: 'danger-block', size: 'sm', onClick: function () { notify('Couldn\'t reach the server. Check your connection and try again.', 'danger'); } })]]
   ];
   var blocks = el('div', 'row g-2 mb-2');
