@@ -11,8 +11,10 @@
 //               card.loading() shows a sliding bar under the header, card.loading(0.4 | [2, 5]) fills it, (false) hides it
 //               tabs: [[id, label, body, onOpen]]: onOpen(pane) runs each time a tab is clicked (e.g. to load it)
 //               image: url or [url, description] shows a square picture, in a border, on the right of the content
-//               card.bump(tabId) shows +1 (+2...) on a tab that isn't open, until it's clicked
-//             UI.timeline([{time, text, kind}])    what happened, newest first; .add(item) puts a new one on top, highlighted
+//               live: card.bump(tabId) +N on a tab; card.updatedAt(date) "Updated 12 seconds ago", counting;
+//               card.nextRefresh(ms) fills the bar under the header until the next refresh
+//             UI.timeline(items, {live})           one thin line per thing that happened, newest on top (the betting app's
+//               commentary): {time, text, detail, initials, kind, flash}; .add(item): slides in, glows, NEW
 //             UI.heading(text)                     a sub-heading inside a card, splitting it into parts (no space above the first)
 // Buttons     UI.button(label, {kind, size, icon, title, onClick})   kind: theme | outline | secondary | danger | info |
 //               success | warning | danger-block (the last four: filled with their block's colour, for inside a block).
@@ -82,6 +84,8 @@ window.UI = (function () {
     check: ['M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425z'],
     warning: ['M7.938 2.016A.13.13 0 0 1 8.002 2a.13.13 0 0 1 .063.016.15.15 0 0 1 .054.057l6.857 11.667c.036.06.035.124.002.183a.2.2 0 0 1-.054.06.1.1 0 0 1-.066.017H1.146a.1.1 0 0 1-.066-.017.2.2 0 0 1-.054-.06.18.18 0 0 1 .002-.183L7.884 2.073a.15.15 0 0 1 .054-.057m1.044-.45a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767z',
               'M7.002 12a1 1 0 1 1 2 0 1 1 0 0 1-2 0M7.1 5.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0z'],
+    pause: ['M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5m5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5'],
+    play: ['m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393'],
     search: ['M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0']
   };
   function icon(name) {
@@ -95,25 +99,55 @@ window.UI = (function () {
   // ---------------------------------------------------------------- layout
 
   /**
-   * A timeline: what happened, newest first ([{time, text, kind}]: kind colours its dot: success, warning, danger,
-   * info). .add(item) puts a new one on top, highlighted for a moment.
+   * A timeline (like the betting app's commentary): one thin line per thing that happened, newest on top, its left edge
+   * coloured by kind (success, info, warning, danger, theme, muted). Items: {time, text, detail, initials, kind, flash}.
+   * opts.live: the newest line has a blinking dot. .add(item) puts a new one on top: it slides in, glows in the
+   * theme's colour with a NEW label (and flashes three times with flash: true); in a tab that isn't open, that waits
+   * until it's opened. Returns the list.
    */
-  function timeline(items) {
-    var ul = el('ul', 'ui-timeline');
-    function item(it) {
-      var li = el('li', it.kind ? 'ui-dot-' + it.kind : null);
-      li.append(el('div', 'small text-muted', it.time), el('div', null, it.text));
-      return li;
+  function timeline(items, opts) {
+    opts = opts || {};
+    var list = el('div', 'ui-feed');
+    function line(it) {
+      var row = el('div', 'ui-feed-line' + (it.kind ? ' ui-feed-' + it.kind : ''));
+      row.appendChild(el('span', 'ui-feed-time', it.time || ''));
+      if (it.initials) row.appendChild(el('span', 'ui-feed-face', it.initials));
+      var what = el('span', 'ui-feed-text', it.text);
+      if (it.detail) { what.appendChild(el('span', 'ui-feed-detail', ' · ')); what.appendChild(el('span', 'ui-feed-detail', it.detail)); }
+      row.appendChild(what);
+      return row;
     }
-    (items || []).forEach(function (it) { ul.appendChild(item(it)); });
-    ul.add = function (it) {
-      var li = item(it);
-      li.classList.add('ui-new');
-      ul.prepend(li);
-      setTimeout(function () { li.classList.remove('ui-new'); }, 3000);
-      return li;
+    function latest() {
+      list.querySelectorAll('.ui-feed-latest').forEach(function (r) { r.classList.remove('ui-feed-latest'); });
+      if (opts.live && list.firstElementChild) list.firstElementChild.classList.add('ui-feed-latest');
+    }
+    (items || []).forEach(function (it) { list.appendChild(line(it)); });
+    latest();
+    list.add = function (it) {
+      var row = line(it);
+      row.classList.add('ui-new');
+      if (it.flash) row.classList.add('ui-flash');
+      row.appendChild(el('span', 'ui-new-pill', 'NEW'));
+      row.addEventListener('animationend', function (e) {   // done (it only runs once it's on screen)
+        if (e.animationName === 'uiGlow') { row.classList.remove('ui-new', 'ui-flash'); }
+        if (e.animationName === 'uiPill') { var p = row.querySelector('.ui-new-pill'); if (p) p.remove(); }
+      });
+      list.prepend(row);
+      latest();
+      return row;
     };
-    return ul;
+    return list;
+  }
+
+  /** "just now", "12 seconds ago", "3 minutes ago", "2 hours ago". */
+  function ago(ms) {
+    var secs = Math.max(0, Math.round(ms / 1000));
+    if (secs < 5) return 'just now';
+    if (secs < 60) return secs + ' seconds ago';
+    var mins = Math.floor(secs / 60);
+    if (mins < 60) return mins === 1 ? '1 minute ago' : mins + ' minutes ago';
+    var hours = Math.floor(mins / 60);
+    return hours === 1 ? '1 hour ago' : hours + ' hours ago';
   }
 
   /** A sub-heading inside a card (or pop-up), splitting it into parts. */
@@ -152,6 +186,9 @@ window.UI = (function () {
     var bar = el('div', 'ui-card-bar d-none'), fillBar = el('div', 'ui-card-bar-fill');
     bar.appendChild(fillBar);
     c.appendChild(bar);
+    var nextBar = el('div', 'ui-card-bar ui-card-bar-next d-none'), nextFill = el('div', 'ui-card-bar-fill');   // (nextRefresh)
+    nextBar.appendChild(nextFill);
+    c.appendChild(nextBar);
     c.loading = function (done) {
       bar.classList.toggle('d-none', done === false);
       var known = typeof done === 'number' || Array.isArray(done);
@@ -170,7 +207,10 @@ window.UI = (function () {
         b.setAttribute('data-bs-toggle', 'tab');
         b.setAttribute('data-bs-target', '#' + t[0]);
         if (t[3]) b.addEventListener('click', function () { t[3](pane); });   // on opening: e.g. load its content
-        b.addEventListener('click', function () { var n = b.querySelector('.ui-tab-count'); if (n) n.remove(); });
+        b.addEventListener('click', function () {   // opened: its +N goes 4 seconds later
+          var n = b.querySelector('.ui-tab-count');
+          if (n) { clearTimeout(n.timer); n.timer = setTimeout(function () { n.remove(); }, 4000); }
+        });
         tabButtons[t[0]] = b;
         li.appendChild(b);
         pills.appendChild(li);
@@ -181,14 +221,22 @@ window.UI = (function () {
       });
       head.appendChild(pills);
       c.appendChild(panes);
-      /** Something new in a tab: unless it's open, its label shows +1 (+2...) until it's clicked. */
+      /**
+       * Something new in a tab (the betting app's +N): on the open tab it shows for 4 seconds; on one that isn't, it
+       * adds up until the tab is opened, then goes 4 seconds later.
+       */
       c.bump = function (id, by) {
         var b = tabButtons[id];
-        if (!b || b.classList.contains('active')) return c;
-        var n = b.querySelector('.ui-tab-count');
-        if (!n) { n = el('span', 'badge rounded-pill ms-1 ui-tab-count'); n.count = 0; b.appendChild(n); }
+        if (!b) return c;
+        var n = b.querySelector('.ui-tab-count'), open = b.classList.contains('active');
+        if (!n || open) {
+          if (n) n.remove();
+          n = el('span', 'ui-tab-count ms-1'); n.count = 0; b.appendChild(n);
+        }
         n.count += by || 1;
         n.textContent = '+' + n.count;
+        clearTimeout(n.timer);
+        if (open) n.timer = setTimeout(function () { n.remove(); }, 4000);
         return c;
       };
     } else {
@@ -216,6 +264,35 @@ window.UI = (function () {
       c.appendChild(foot);
     }
     if (opts.footer) c.appendChild(fill(el('div', 'card-footer bg-transparent small'), opts.footer));
+    /** When it was last updated (a date, or now): the footer says "Updated 12 seconds ago", and keeps counting. */
+    c.updatedAt = function (when) {
+      var at = when ? new Date(when).getTime() : Date.now(), span = c.querySelector('.card-footer span');
+      if (!span) return c;
+      clearInterval(c._ago);
+      var tick = function () { span.textContent = 'Updated ' + ago(Date.now() - at); };
+      tick();
+      c._ago = setInterval(tick, 5000);
+      return c;
+    };
+    /**
+     * The refresh bar (the betting app's): its own bar under the header, filling up until the next refresh, everyMs
+     * from now; with tabId, only while that tab is open. nextRefresh(false) stops it and hides it.
+     */
+    c.nextRefresh = function (everyMs, tabId) {
+      clearInterval(c._next);
+      if (!everyMs) { nextBar.classList.add('d-none'); return c; }
+      var start = Date.now();
+      var tick = function () {
+        var shown = !tabId || !tabButtons || !tabButtons[tabId] || tabButtons[tabId].classList.contains('active');
+        var left = Math.max(0, start + everyMs - Date.now());
+        nextBar.classList.toggle('d-none', !shown);
+        nextFill.style.width = Math.round(100 * (1 - left / everyMs)) + '%';
+        nextBar.title = left > 0 ? 'Next refresh in ' + Math.ceil(left / 1000) + 's' : 'Refreshing…';
+      };
+      tick();
+      c._next = setInterval(tick, 500);
+      return c;
+    };
     return c;
   }
 
@@ -553,6 +630,7 @@ window.UI = (function () {
       tbody.replaceChildren();
       list.forEach(function (r) {
         var tr = el('tr', r.__new ? 'ui-new' : null);
+        if (r.__new) tr.addEventListener('animationend', function () { r.__new = false; tr.classList.remove('ui-new'); });
         opts.columns.forEach(function (c) {
           var v = c.render ? c.render(r[c.key], r) : text(c, r);
           tr.appendChild(fill(el('td', c.align === 'end' ? 'text-end' : null), v));
@@ -586,7 +664,6 @@ window.UI = (function () {
       r.__new = true;
       rows = [r].concat(rows);
       draw();
-      setTimeout(function () { r.__new = false; }, 3000);
     };
     wrap.refresh = function (r) { rows = r || []; draw(); };
     draw();
@@ -823,6 +900,6 @@ window.UI = (function () {
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
     modal: modal, confirm: confirm, table: table, rows: rows,
     toggle: toggle, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
-    date: date, heading: heading, timeline: timeline, badge: badge, chip: chip, progressBar: progressBar, stat: stat, empty: empty, loading: loading, tooltip: tooltip
+    date: date, heading: heading, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, stat: stat, empty: empty, loading: loading, tooltip: tooltip
   };
 })();

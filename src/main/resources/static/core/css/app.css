@@ -147,18 +147,40 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 .ui-rows > tbody > tr:first-child > td { padding-top:0 !important; }
 .ui-rows > tbody > tr:last-child > td { border-bottom:0; padding-bottom:0; }
 
-/* something new: a tab's count (+1), and a new row or timeline entry highlighted for a moment */
-.ui-tab-count { background:var(--bs-warning); color:#000; font-size:.7em; }
-.ui-new, tr.ui-new > td { animation:uiNew 3s ease-out; }
-@keyframes uiNew { from { background-color:rgba(var(--theme-rgb),.2); } to { background-color:transparent; } }
-@media (prefers-reduced-motion: reduce) { .ui-new, tr.ui-new > td { animation:none; } }
-/* a timeline: a line down the left, a dot for each entry */
-.ui-timeline { list-style:none; margin:0; padding:0; }
-.ui-timeline li { position:relative; margin-left:.4rem; padding:0 0 .6rem 1.1rem; border-left:2px solid var(--bs-border-color); }
-.ui-timeline li:last-child { padding-bottom:0; }
-.ui-timeline li::before { content:''; position:absolute; left:calc(-.35rem - 1px); top:.3rem; width:.7rem; height:.7rem;
-  border-radius:50%; background:var(--theme); border:2px solid var(--bs-body-bg); }
-.ui-timeline li.ui-dot-success::before { background:var(--bs-success); }
-.ui-timeline li.ui-dot-warning::before { background:var(--bs-warning); }
-.ui-timeline li.ui-dot-danger::before { background:var(--bs-danger); }
-.ui-timeline li.ui-dot-info::before { background:var(--bs-info); }
+/* live updates (as the betting app's commentary): a tab's +N, a timeline's thin lines, new ones sliding in and glowing */
+.ui-tab-count { font-size:.7rem; font-weight:600; padding:.05rem .45rem; border-radius:1rem; color:#fff;
+  background:color-mix(in srgb, var(--theme) 55%, #fff); animation:uiPop .4s ease-out both; }
+.ui-feed { max-height:22rem; overflow-y:auto; }
+.ui-feed-line { display:flex; align-items:center; gap:.5rem; padding:.2rem .4rem; border-left:3px solid transparent;
+  border-bottom:1px solid rgba(127,127,127,.12); line-height:1.25; white-space:nowrap; }
+.ui-feed-time { min-width:2.6rem; flex-shrink:0; text-align:right; font-variant-numeric:tabular-nums; color:var(--bs-secondary-color); }
+.ui-feed-face { width:20px; height:20px; border-radius:50%; flex-shrink:0; background:rgba(127,127,127,.18); font-size:.6rem;
+  font-weight:600; display:inline-flex; align-items:center; justify-content:center; }
+.ui-feed-text { overflow:hidden; text-overflow:ellipsis; }
+.ui-feed-detail { color:var(--bs-secondary-color); }
+.ui-feed-success { border-left-color:var(--bs-success); font-weight:600; background:rgba(var(--bs-success-rgb),.10); }
+.ui-feed-info { border-left-color:var(--bs-info); background:rgba(var(--bs-info-rgb),.07); }
+.ui-feed-warning { border-left-color:var(--bs-warning); background:rgba(var(--bs-warning-rgb),.10); }
+.ui-feed-danger { border-left-color:var(--bs-danger); font-weight:600; background:rgba(var(--bs-danger-rgb),.08); }
+.ui-feed-theme { border-left-color:var(--theme); font-weight:600; background:rgba(var(--theme-rgb),.06); }
+.ui-feed-muted { border-left-color:rgba(127,127,127,.35); color:var(--bs-secondary-color); }
+.ui-feed-latest .ui-feed-time::before { content:''; display:inline-block; width:6px; height:6px; border-radius:50%;
+  background:var(--bs-danger); margin-right:4px; vertical-align:middle; animation:uiBlink 1.2s ease-in-out infinite; }
+.ui-new-pill { margin-left:auto; flex-shrink:0; font-size:.6rem; font-weight:700; letter-spacing:.03em; padding:.05rem .4rem;
+  border-radius:1rem; background:var(--theme); color:var(--theme-text); animation:uiPill 12s ease-in forwards; }
+.ui-feed-line.ui-new { animation:uiIn .5s ease-out both, uiGlow 5s ease-out backwards; }
+.ui-feed-line.ui-new.ui-flash { animation:uiIn .5s ease-out both, uiFlash .7s ease-in-out .5s 3, uiGlow 5s ease-out backwards; }
+tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
+@keyframes uiIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:none; } }
+@keyframes uiGlow { 0%, 80% { background-color:color-mix(in srgb, var(--theme) 22%, transparent); } 100% { background-color:transparent; } }
+@keyframes uiFlash { 0%, 100% { background-color:transparent; } 50% { background-color:rgba(var(--bs-warning-rgb),.45); } }
+@keyframes uiPill { 0%, 75% { opacity:1; } 100% { opacity:0; } }
+@keyframes uiPop { from { transform:scale(.4); opacity:0; } to { transform:none; opacity:1; } }
+@keyframes uiBlink { 50% { opacity:.2; } }
+/* the refresh bar: a lighter shade of the theme, filling up until the next refresh */
+.ui-card-bar-next { background:rgba(var(--theme-rgb),.12); cursor:help; }
+.ui-card-bar-next .ui-card-bar-fill { background:color-mix(in srgb, var(--theme) 55%, #fff); opacity:1; transition:width .5s linear; }
+@media (prefers-reduced-motion: reduce) {
+  .ui-feed-line.ui-new, tr.ui-new > td, .ui-new-pill, .ui-tab-count, .ui-feed-latest .ui-feed-time::before { animation:none; }
+  .ui-feed-line.ui-new, tr.ui-new > td { background-color:color-mix(in srgb, var(--theme) 14%, transparent); }
+}

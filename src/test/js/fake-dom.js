@@ -43,6 +43,7 @@ class Element extends Node {
     this.disabled = false;
   }
   get children() { return this.childNodes.filter(n => n instanceof Element); }
+  get firstElementChild() { return this.children[0] || null; }
   get id() { return this.attributes.id || ''; }
   set id(v) { this.attributes.id = String(v); }
   get textContent() { return this.childNodes.map(n => n.textContent).join(''); }

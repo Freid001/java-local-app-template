@@ -435,28 +435,34 @@ test('UI.card image: a picture under the header, with its description', () => {
   assert.ok(!UI.card({ title: 'No picture', body: 'x' }).querySelector('img'));
 });
 
-test('live updates: card.bump shows +1 on a tab that isn\'t open (cleared on click); new rows and timeline entries are highlighted', () => {
+test('live updates: card.bump shows +N on a tab (adds up while it isn\'t open); a timeline line slides in, NEW; new rows highlighted', () => {
   const UI = load(['ui.js']).UI;
   const c = UI.card({ title: 'Live', tabs: [['la', 'Timeline', 'a'], ['lb', 'Table', 'b']] });
   const [open, closed] = c.querySelectorAll('.nav-link');
   c.bump('la').bump('lb').bump('lb');
-  assert.ok(!open.querySelector('.ui-tab-count'), 'nothing on the open tab');
-  assert.strictEqual(closed.querySelector('.ui-tab-count').textContent, '+2');
-  closed.click();
-  assert.ok(!closed.querySelector('.ui-tab-count'), 'cleared once opened');
+  assert.strictEqual(open.querySelector('.ui-tab-count').textContent, '+1', 'on the open tab: shown for a moment');
+  assert.strictEqual(closed.querySelector('.ui-tab-count').textContent, '+2', 'adds up while not open');
 
-  const feed = UI.timeline([{ time: '09:00', text: 'Old' }]);
-  const li = feed.add({ time: '09:05', text: 'New', kind: 'success' });
-  assert.strictEqual(feed.children[0], li, 'newest on top');
-  assert.match(li.className, /ui-new/);
-  assert.match(li.className, /ui-dot-success/);
-  assert.match(li.textContent, /09:05New/);
+  const feed = UI.timeline([{ time: '09:00', text: 'Old' }], { live: true });
+  assert.match(feed.firstElementChild.className, /ui-feed-latest/);
+  const row = feed.add({ time: '09:05', text: 'New', detail: 'Alex', initials: 'AM', kind: 'success', flash: true });
+  assert.strictEqual(feed.firstElementChild, row, 'newest on top');
+  assert.match(row.className, /ui-feed-success/);
+  assert.match(row.className, /ui-new/);
+  assert.match(row.className, /ui-flash/);
+  assert.match(row.className, /ui-feed-latest/, 'the newest has the live dot');
+  assert.doesNotMatch(feed.children[1].className, /ui-feed-latest/);
+  assert.match(row.textContent, /09:05AMNew · AlexNEW/);
 
   const t = UI.table({ rows: [{ n: 'Old' }], columns: [{ key: 'n', label: 'Name' }] });
   t.add({ n: 'New' });
   const trs = t.querySelectorAll('tbody tr');
-  assert.strictEqual(trs.length, 2);
   assert.strictEqual(trs[0].textContent, 'New');
   assert.match(trs[0].className, /ui-new/);
   assert.doesNotMatch(trs[1].className || '', /ui-new/);
+
+  assert.strictEqual(UI.ago(1000), 'just now');
+  assert.strictEqual(UI.ago(12000), '12 seconds ago');
+  assert.strictEqual(UI.ago(60000), '1 minute ago');
+  assert.strictEqual(UI.ago(3 * 3600000), '3 hours ago');
 });
