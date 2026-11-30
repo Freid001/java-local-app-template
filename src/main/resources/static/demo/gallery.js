@@ -29,7 +29,33 @@
   /** Something that takes a while (a refresh, a save...): done after ms. */
   function work(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms || 1500); }); }
 
-  root.appendChild(UI.page('Components'));
+  // the title, and on its right the themes: pick one to see every piece in it (saved, as in Settings)
+  var themeBar = el('div', 'btn-group btn-group-sm flex-wrap');
+  themeBar.setAttribute('role', 'group');
+  themeBar.setAttribute('aria-label', 'Theme');
+  root.appendChild(UI.page('Components', [themeBar]));
+  App.getJson('/api/settings').then(function (s) {
+    (s.themes || []).forEach(function (t) {
+      var input = el('input', 'btn-check');
+      input.type = 'radio'; input.name = 'componentsTheme'; input.id = 'componentsTheme-' + t.key; input.checked = t.key === s.theme;
+      input.addEventListener('change', function () {
+        App.sendJson('/api/settings/theme?key=' + encodeURIComponent(t.key)).then(function () {
+          var root = document.documentElement.style;   // the new colours straight away
+          root.setProperty('--theme', t.color); root.setProperty('--theme-hover', t.hover); root.setProperty('--theme-rgb', t.rgb);
+          root.setProperty('--theme-text', t.text); root.setProperty('--theme-text-rgb', t.textRgb); root.setProperty('--theme-ink', t.ink);
+          root.setProperty('--theme-accent', t.accent || '#ffffff');
+        }).catch(function (e) { notify(e.message, 'danger'); });
+      });
+      var label = el('label', 'btn btn-outline-theme text-nowrap d-inline-flex align-items-center gap-1');
+      label.htmlFor = input.id;
+      label.title = t.name;
+      var sw = el('span');
+      sw.style.cssText = 'display:inline-block;width:.75rem;height:.75rem;border-radius:.2rem;border:1px solid rgba(255,255,255,.6);' +
+        'box-shadow:0 0 0 1px rgba(0,0,0,.2);background:' + t.color;
+      label.append(sw, document.createTextNode(t.name));
+      themeBar.append(input, label);
+    });
+  }).catch(function () { themeBar.remove(); });
 
   // ---------------------------------------------------------------- layout
   section('Cards', null, [

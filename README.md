@@ -24,7 +24,8 @@ An app built on it gets these, ready made and kept up to date in one place:
 mvn spring-boot:run
 ```
 
-Then open http://localhost:8600. It's a blank app: Setup, Settings and a Home page.
+Then open http://localhost:8600. It's a blank app: Setup, Settings, and **Components**: every building block of
+the UI kit, live, with the themes to switch between at the top.
 
 ## Build an app on it
 
@@ -169,7 +170,3 @@ src/main/java/io/github/freid001/localapp/
 src/main/java/io/github/freid001/localappdemo/   the template on its own (mvn spring-boot:run)
 src/main/resources/templates/core/, static/core/  its pages, styles, scripts and Bootstrap
 ```
-
-## Licence
-
-MIT: see [LICENSE](LICENSE). Use it, change it, build your own apps on it.
