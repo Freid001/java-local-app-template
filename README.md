@@ -136,12 +136,22 @@ The app's script on Setup and Settings (in `pageEnd`) uses `window.Settings`. Fo
 - **Helpers:** `static/core/js/app.js`:
   - `App.el`, `App.getJson`, `App.sendJson`
   - `notify(text, type)`, `progress(id, text)`
-- **UI kit:** `static/core/js/ui.js`:
-  - `UI.block(kind, title, points, button)`: a blue or red block, its button inside
-  - `UI.box(title, items, link)`: a bordered box; pop-ups put these side by side
-  - `UI.toggle(name, options, current, onPick)`: theme-coloured buttons
-  - `UI.choice(...)`: a radio choice with an optional green badge
-  - `UI.plural(n, word)`
+- **UI kit:** `static/core/js/ui.js` (every piece listed at the top of the file). Run the template and open
+  **Gallery** to see each one live:
+  - **Cards:** `UI.card` with tabs, a search box, a picture, icons next to the title (`UI.headButton`), a loading bar,
+    and "Updated … ago" / source in the footer; `UI.heading` for parts inside a card
+  - **Tables:** `UI.table` (sort, search, totals, new rows highlighted, rows that open, Edit / Delete icons);
+    `UI.rows` for Settings-style rows
+  - **Inputs:** `UI.toggle`, `UI.multiToggle` (several on, remembered), `UI.onOff`, `UI.tiles`, `UI.choice`, `UI.text`,
+    `UI.number`, `UI.select`, `UI.search`, `UI.date`; `UI.form` for a whole record (checks before saving)
+  - **Buttons and links:** `UI.button` (main, outline, cancel, delete; small; busy while it works), `UI.iconButton`,
+    `UI.link`
+  - **Pop-ups:** `UI.modal` (Basic), `UI.details` (Detailed), `UI.confirm` (Confirmation, Danger Confirmation)
+  - **Notifications and blocks:** `notify`, `progress` (app.js), `UI.block`, `UI.box`
+  - **Live updates:** `UI.timeline` (newest on top, NEW, +N on the tab), `card.nextRefresh`, `card.updatedAt`
+  - **Charts and usage:** `UI.chart` (bar, line, pie), `UI.usage` / `UI.usages` (an API's allowance)
+  - **Bits:** `UI.badge`, `UI.chip`, `UI.progressBar`, `UI.stat`, `UI.figures`, `UI.empty`, `UI.loading`,
+    `UI.tooltip`, `UI.icon`, `UI.plural`
 - **Folder picker:** `static/core/js/folder-picker.js` (`FolderPicker.pick(start)`).
 
 Wording conventions:
@@ -149,6 +159,8 @@ Wording conventions:
 - Capitalise button labels ("Clear Data").
 - Pop-ups repeat the page's block, without its title.
 - Cost lines read with the number first ("12 credits per refresh", "(max)" rather than "up to").
+- Titles have a capital for every word ("Card With Table"); the kit does this for its titles.
+- A short line above each setting or choice says what it's for.
 
 ## Tests
 
