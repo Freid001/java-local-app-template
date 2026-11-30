@@ -24,6 +24,7 @@
 // Footers.zone('danger' | 'info', title, points, button)   a Danger Zone (e.g. deleting) or an Info Zone (good to know)
 // Footers.pagination(table)               a table's pages (pageSize): "Showing 1–5 of 12" and ‹ 1 2 3 ›
 // Footers.side([footer, footer])          footers side by side, the same height
+// Footers.steps({back, last, saves, on})  a step's Back and Next / Finish (Setup's steps)
 window.Cards = (function () {
   'use strict';
   var el = UI.el;
@@ -206,5 +207,27 @@ window.Footers = (function () {
     list.forEach(function (f) { var col = el('div', 'col-md-6'); f.classList.add('h-100'); col.appendChild(f); row.appendChild(col); });
     return row;
   }
-  return { updated: updated, usage: usage, zone: zone, pagination: pagination, side: side };
+  /**
+   * A step's buttons (e.g. Setup's): Back on the left (unless it's the first), on the right Next or Finish. opts: {back,
+   * last (Finish rather than Next), saves (it saves something first), on (Finish on from the start)}. The buttons carry
+   * data-back / data-next / id="setupFinish" (and data-save-storage) for the page's script to act on.
+   */
+  function steps(opts) {
+    opts = opts || {};
+    var f = el('div', 'd-flex gap-2 ' + (opts.back ? 'justify-content-between' : 'justify-content-end') + ' ui-footer-steps');
+    if (opts.back) {
+      var back = UI.button('Back', { kind: 'outline' });
+      back.setAttribute('data-back', '');
+      f.appendChild(back);
+    }
+    var go = UI.button(opts.last ? 'Finish' : 'Next', { disabled: !!opts.last && !opts.saves && !opts.on });
+    if (opts.last) go.id = 'setupFinish'; else go.setAttribute('data-next', '');
+    if (opts.saves) {
+      go.setAttribute('data-save-storage', '');
+      go.title = opts.last ? 'Saves where to keep your data, then you\'re set up' : 'Saves where to keep your data, then on to the next step';
+    }
+    f.appendChild(go);
+    return f;
+  }
+  return { updated: updated, usage: usage, zone: zone, pagination: pagination, side: side, steps: steps };
 })();

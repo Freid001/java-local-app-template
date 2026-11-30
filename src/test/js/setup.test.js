@@ -43,3 +43,20 @@ test('Setup: when Storage is the last step (no API keys), Finish saves it and th
   await settle();
   assert.strictEqual(w.location.href, '/home');
 });
+
+test('Setup: each step a card from the templates: its title, "Step n of N" on the right, Back and Next (or Finish) in its footer', () => {
+  const html = '<section class="setup-step" data-step="1" data-title="General" data-total="3"><p>Welcome</p></section>' +
+    '<section class="setup-step" data-step="2" data-title="Storage" data-total="3" data-saves><div id="storage"></div></section>' +
+    '<section class="setup-step" data-step="3" data-title="API Keys" data-total="3"><div id="keys"></div></section>';
+  const w = load(['ui.js', 'cards.js', 'setup.js'], { html });
+  const cards = w.document.querySelectorAll('.setup-step');
+  assert.deepStrictEqual(cards.map(c => c.querySelector('.card-header .ui-title').textContent), ['General', 'Storage', 'API Keys']);
+  assert.deepStrictEqual(cards.map(c => c.querySelector('.card-header .text-muted').textContent), ['Step 1 of 3', 'Step 2 of 3', 'Step 3 of 3']);
+  const buttons = c => c.querySelector('.card-footer').querySelectorAll('button').map(b => b.textContent.trim());
+  assert.deepStrictEqual(cards.map(buttons), [['Next'], ['Back', 'Next'], ['Back', 'Finish']]);
+  assert.ok(cards[1].querySelector('[data-save-storage]'), 'Storage\'s Next saves first');
+  assert.strictEqual(w.document.getElementById('setupFinish').disabled, true, 'Finish: on once set up');
+  assert.ok(cards[0].querySelector('.card-body p'), 'the server\'s content, inside');
+  assert.ok(w.document.getElementById('storage') && w.document.getElementById('keys'), 'settings.js still finds its boxes');
+  assert.deepStrictEqual(cards.map(c => c.classList.contains('d-none')), [false, true, true], 'one step at a time');
+});

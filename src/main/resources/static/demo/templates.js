@@ -95,16 +95,7 @@
     ['Text', function () { return UI.text({ placeholder: 'Type something', buttons: [UI.button('Save', { size: 'sm' })] }); }],
     ['Hidden', function () { return UI.text({ value: 'abcd1234secret', mask: true, buttons: [UI.button('Remove', { size: 'sm', kind: 'outline' })] }); }],
     ['Money', function () { return UI.number({ value: 10, prefix: '£', min: 0, step: 1 }); }],
-    ['Folder Picker', function () {   // the app's own folder browser, as in Settings › Storage
-      var input = UI.el('input', 'form-control form-control-sm font-monospace');
-      input.placeholder = 'Press Browse… to pick a folder';
-      input.readOnly = true;
-      var group = UI.el('div', 'input-group input-group-sm');
-      group.append(input, UI.button('Browse…', { kind: 'outline', size: 'sm', onClick: function () {
-        FolderPicker.pick(input.value).then(function (p) { if (p) input.value = p; });
-      } }));
-      return group;
-    }],
+    ['Folder Picker', function () { return UI.pathPicker({ placeholder: 'Press Browse… to pick a folder' }); }],   // (as Settings › Storage)
     ['Drop-down', function () { return UI.select([['a', 'Option A'], ['b', 'Option B']], 'a'); }],
     ['Search', function () { return UI.search('Search records', function (text) {}); }],
     ['Date', function () { return UI.date('2026-11-30'); }]

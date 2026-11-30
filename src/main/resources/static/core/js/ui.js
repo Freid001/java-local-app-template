@@ -50,6 +50,7 @@
 //             UI.rows([[label, control, note]])    Settings-style rows: a bold label, its control, a muted note under it
 // Inputs      UI.toggle(name, options, current, onPick)   theme-coloured buttons, one picked ([[value, label], ...])
 //             UI.multiToggle(name, options, picked, onChange)   the same, several on, remembered next time (sticky)
+//             UI.pathPicker({value, placeholder, start, buttons, onPick})   a path box with Browse… (the folder browser)
 //             UI.onOff(name, on, onPick)           the On | Off toggle
 //             UI.tiles(name, options, picked, onChange)   tick tiles: several picked ([[value, label, note], ...])
 //             UI.choice(name, value, title, note, checked, badge)   a bordered radio choice: title (+ a green badge), note
@@ -1220,6 +1221,29 @@ window.UI = (function () {
     group.input = input;
     return group;
   }
+  /**
+   * A path box with Browse… in it (the app's own folder browser, core/js/folder-picker.js): pick a folder, or an existing
+   * .db file. opts: {value, placeholder, start (where Browse… opens if the box is empty), buttons (more in the box, e.g.
+   * Save), onPick(path)}. Returns the group; its .input is the box.
+   */
+  function pathPicker(opts) {
+    opts = opts || {};
+    var browse = button('Browse…', { kind: 'outline', size: 'sm', title: 'Pick a folder (or an existing .db file)' });
+    var group = text({ value: opts.value, placeholder: opts.placeholder, mono: true, buttons: [browse].concat(opts.buttons || []) });
+    var input = group.input;
+    input.spellcheck = false;
+    browse.addEventListener('click', function () {
+      if (!window.FolderPicker) return;
+      window.FolderPicker.pick(input.value.trim() || opts.start || '').then(function (p) {
+        if (!p) return;
+        input.value = p;
+        input.dispatchEvent(new Event('input'));
+        if (opts.onPick) opts.onPick(p);
+      });
+    });
+    group.browse = browse;
+    return group;
+  }
   /** A number box. opts: {value, prefix (e.g. '£'), suffix, min, max, step}. Returns the group; .input is the box. */
   function number(opts) {
     opts = opts || {};
@@ -1389,7 +1413,7 @@ window.UI = (function () {
     el: el, plural: plural, icon: icon, page: page, card: card, button: button, iconButton: iconButton, link: link,
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
     modal: modal, confirm: confirm, table: table, rows: rows,
-    toggle: toggle, multiToggle: multiToggle, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
+    toggle: toggle, multiToggle: multiToggle, pathPicker: pathPicker, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
     date: date, heading: heading, inline: inline, headButton: headButton, code: code, tile: tile, grid: grid, form: form, chart: chart, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip
   };
 })();

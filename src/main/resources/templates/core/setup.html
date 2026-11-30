@@ -10,66 +10,40 @@
 -->
 <div class="container pb-5" th:with="keySteps=${hasKeys ? 1 : 0}, appSteps=${@slots.in('setupSteps')}, total=${2 + (hasKeys ? 1 : 0) + #lists.size(@slots.in('setupSteps'))}">
     <h1 class="h3 mb-3">Setup</h1>
+    <!-- each step's content (from the server: the app's words and steps); setup.js makes each a card from the templates
+         (Cards.basic: its title, "Step n of N" on the right; Footers.steps: Back, Next or Finish) and shows one at a time.
+         data-saves: Next (or Finish) saves where to keep the data first -->
 
-    <div class="card shadow-sm mb-3 setup-step" data-step="1">
-        <div class="card-header py-2 d-flex align-items-center"><span class="fw-semibold me-auto">General</span><span class="small text-muted" th:text="|Step 1 of ${total}|">Step 1 of 2</span></div>
-        <div class="card-body small">
-            <!-- the welcome: what the app is (local-app.description) and where to read more (local-app.about) -->
-            <div class="alert alert-info px-3 py-2 mb-2">
-                <div class="fw-semibold mb-1">Welcome!</div>
-                <div th:classappend="${app.about != null} ? 'mb-3'" th:text="${app.description}"></div>
-                <div th:if="${app.about != null}"><a th:href="${app.about}" target="_blank" rel="noopener noreferrer" class="alert-link">Read more</a></div>
-            </div>
-            <table class="table table-sm align-top mb-0 ui-rows"><tbody>
-                <th:block th:replace="~{core/parts :: generalRows}"></th:block>
-            </tbody></table>
+    <section class="setup-step" data-step="1" data-title="General" th:attr="data-total=${total}">
+        <!-- the welcome: what the app is (local-app.description) and where to read more (local-app.about) -->
+        <div class="alert alert-info px-3 py-2 mb-2">
+            <div class="fw-semibold mb-1">Welcome!</div>
+            <div th:classappend="${app.about != null} ? 'mb-3'" th:text="${app.description}"></div>
+            <div th:if="${app.about != null}"><a th:href="${app.about}" target="_blank" rel="noopener noreferrer" class="alert-link">Read more</a></div>
         </div>
-        <div class="card-footer bg-transparent d-flex justify-content-end gap-2">
-            <button type="button" class="btn btn-theme" data-next>Next</button>
-        </div>
-    </div>
+        <table class="table table-sm align-top mb-0 ui-rows"><tbody>
+            <th:block th:replace="~{core/parts :: generalRows}"></th:block>
+        </tbody></table>
+    </section>
 
-    <div class="card shadow-sm mb-3 setup-step d-none" data-step="2">
-        <div class="card-header py-2 d-flex align-items-center"><span class="fw-semibold me-auto">Storage</span><span class="small text-muted" th:text="|Step 2 of ${total}|">Step 2 of 2</span></div>
-        <div class="card-body small" id="storage"><span class="text-muted">Loading…</span></div>
-        <div class="card-footer bg-transparent d-flex justify-content-between gap-2">
-            <button type="button" class="btn btn-outline-theme" data-back>Back</button>
-            <!-- the last step: Finish (on once set up); else Next, which saves the place picked first -->
-            <button type="button" class="btn btn-theme" data-next data-save-storage th:if="${total > 2}"
-                    title="Saves where to keep your data, then on to the next step">Next</button>
-            <button type="button" class="btn btn-theme" id="setupFinish" th:if="${total == 2}" data-save-storage
-                    title="Saves where to keep your data, then you're set up">Finish</button>
-        </div>
-    </div>
+    <section class="setup-step" data-step="2" data-title="Storage" data-saves th:attr="data-total=${total}">
+        <div id="storage"><span class="text-muted">Loading…</span></div>
+    </section>
 
-    <div class="card shadow-sm mb-3 setup-step d-none" data-step="3" th:if="${hasKeys}">
-        <div class="card-header py-2 d-flex align-items-center"><span class="fw-semibold me-auto">API Keys</span><span class="small text-muted" th:text="|Step 3 of ${total}|">Step 3</span></div>
-        <div class="card-body small">
-            <!-- what the keys are for (UiSlot "keysIntro"), else a word on the ⓘ -->
-            <th:block th:each="p : ${@slots.in('keysIntro')}"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></th:block>
-            <div class="alert alert-info px-3 py-2 mb-2" th:unless="${@slots.has('keysIntro')}">
-                <div class="fw-semibold mb-1">Which API keys does the app need?</div>
-                <div>Click <span class="fw-semibold">ⓘ</span> by each to see what it's for and how to get a key.</div>
-            </div>
-            <div id="keys"><span class="text-muted">Loading…</span></div>
+    <section class="setup-step" data-step="3" data-title="API Keys" th:if="${hasKeys}" th:attr="data-total=${total}">
+        <!-- what the keys are for (UiSlot "keysIntro"), else a word on the ⓘ -->
+        <th:block th:each="p : ${@slots.in('keysIntro')}"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></th:block>
+        <div class="alert alert-info px-3 py-2 mb-2" th:unless="${@slots.has('keysIntro')}">
+            <div class="fw-semibold mb-1">Which API keys does the app need?</div>
+            <div>Click <span class="fw-semibold">ⓘ</span> by each to see what it's for and how to get a key.</div>
         </div>
-        <div class="card-footer bg-transparent d-flex justify-content-between gap-2">
-            <button type="button" class="btn btn-outline-theme" data-back>Back</button>
-            <button type="button" class="btn btn-theme" data-next th:if="${total > 3}">Next</button>
-            <button type="button" class="btn btn-theme" id="setupFinish" disabled th:if="${total == 3}">Finish</button>
-        </div>
-    </div>
+        <div id="keys"><span class="text-muted">Loading…</span></div>
+    </section>
 
-    <!-- the app's own steps: its fragment is the card's body -->
-    <div class="card shadow-sm mb-3 setup-step d-none" th:each="p, i : ${appSteps}" th:with="n=${3 + keySteps + i.index}" th:attr="data-step=${n}">
-        <div class="card-header py-2 d-flex align-items-center"><span class="fw-semibold me-auto" th:text="${p.title}">Step</span><span class="small text-muted" th:text="|Step ${n} of ${total}|">Step</span></div>
-        <div class="card-body small"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></div>
-        <div class="card-footer bg-transparent d-flex justify-content-between gap-2">
-            <button type="button" class="btn btn-outline-theme" data-back>Back</button>
-            <button type="button" class="btn btn-theme" data-next th:if="${n < total}">Next</button>
-            <button type="button" class="btn btn-theme" id="setupFinish" disabled th:if="${n == total}">Finish</button>
-        </div>
-    </div>
+    <!-- the app's own steps: its fragment is the card's content -->
+    <section class="setup-step" th:each="p, i : ${appSteps}" th:attr="data-step=${3 + keySteps + i.index}, data-title=${p.title}, data-total=${total}">
+        <th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block>
+    </section>
 </div>
 
 <div th:replace="~{core/parts :: folderPickerModal}"></div>

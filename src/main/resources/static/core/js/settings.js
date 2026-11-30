@@ -246,41 +246,22 @@ window.Settings = (function () {
       if (dbRow) dbRow.classList.toggle('d-none', !(p && p.value === 'other'));
     }
     var dbRow = null;
-    var t = el('table', 'table table-sm align-top mb-0'), tb = el('tbody'), tr = el('tr');
     // Registry: where the location is remembered, its key in a box that can't be edited; nothing yet: red "Not registered"
-    var reg = el('tr');
-    reg.appendChild(el('td', 'text-nowrap fw-semibold pt-2', st.registry || 'Registry'));
-    var regTd = el('td', 'w-100 pt-2');
-    var keyBox = el('input', 'form-control form-control-sm font-monospace storage-state' + (st.chosen ? '' : ' is-invalid'));
-    keyBox.type = 'text'; keyBox.disabled = true;
-    keyBox.value = st.chosen && st.registryKey ? st.registryKey : '';
-    keyBox.placeholder = 'Not registered';
-    keyBox.title = st.registryKey || '';
-    regTd.appendChild(keyBox);
-    reg.appendChild(regTd);
-    reg.appendChild(el('td'));
-    if (st.chosen || !SETUP) tb.appendChild(reg);   // (Setup: only once saved, not an empty red box at first)
-    tr.appendChild(el('td', 'text-nowrap fw-semibold pt-2', 'Database'));
-    if (choices) { dbRow = tr; tr.classList.add('d-none'); }   // (Setup: shown with Somewhere else…)
-    var input = el('input', 'form-control form-control-sm font-monospace');
-    input.type = 'text'; input.spellcheck = false; input.autocomplete = 'off';
-    input.placeholder = st.chosen ? 'Full path of the .db file' : 'Press Browse… to pick where to keep your data';
-    input.value = st.chosen ? (st.next || st.file) : '';   // nothing saved yet: empty
-    var tdIn = el('td', 'w-100');
-    var browse = el('button', 'btn btn-sm btn-outline-theme', 'Browse…');
-    browse.type = 'button';
-    browse.title = 'Pick a folder (or an existing .db file)';
-    browse.onclick = function () {
-      window.FolderPicker.pick(input.value.trim() || st.suggested).then(function (p) {   // the app's own folder browser
-        if (p) { input.value = p; input.dispatchEvent(new Event('input')); }
-      });
-    };
-    var pathGroup = el('div', 'input-group input-group-sm');   // Browse… is part of the box (like a key's Show button)
-    pathGroup.append(input, browse);
-    tdIn.appendChild(pathGroup);
+    var keyBox = UI.text({ value: st.chosen && st.registryKey ? st.registryKey : '', placeholder: 'Not registered', mono: true });
+    keyBox.input.classList.add('storage-state');
+    if (!st.chosen) keyBox.input.classList.add('is-invalid');
+    keyBox.input.disabled = true;
+    keyBox.input.title = st.registryKey || '';
+    // Database: the .db file's path, Browse… (the app's own folder browser) and Save in the box (UI.pathPicker)
+    var save = UI.button('Save', { size: 'sm', title: 'Keep everything in this file: a new file gets a copy of your data (the old one is kept), ' +
+      'an existing one is used as it is' });
+    var path = UI.pathPicker({ value: st.chosen ? (st.next || st.file) : '', start: st.suggested, buttons: SETUP ? [] : [save],   // (Setup: its Next saves)
+      placeholder: st.chosen ? 'Full path of the .db file' : 'Press Browse… to pick where to keep your data' });
+    var input = path.input;
+    var cell = [path];
     var mb = st.size >= 0 ? (st.size / 1048576).toFixed(1) + ' MB' : '';
     var when = st.modified ? new Date(st.modified).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-    if (!(SETUP && !st.file)) tdIn.appendChild(el('div', 'text-muted small mt-1', !st.file ? 'Not saved to a file yet: the app keeps everything ' +
+    if (!(SETUP && !st.file)) cell.push(el('div', 'text-muted small mt-1', !st.file ? 'Not saved to a file yet: the app keeps everything ' +
       'in memory until you press Save.' : (st.chosen ? '' : 'Now at ' + st.file + ' · ') +
       [mb, when ? 'last saved ' + when : ''].filter(Boolean).join(' · ')));
     if (st.next) {
@@ -288,18 +269,14 @@ window.Settings = (function () {
       warn.appendChild(document.createTextNode('Restart the app to load this database. Until then it keeps saving to '));
       warn.appendChild(el('code', 'text-break', st.file));
       warn.appendChild(document.createTextNode('.'));
-      tdIn.appendChild(warn);
+      cell.push(warn);
     }
-    tr.appendChild(tdIn);
-    var save = el('button', 'btn btn-sm btn-theme ms-1', 'Save');
-    save.type = 'button';
-    save.title = 'Keep everything in this file: a new file gets a copy of your data (the old one is kept), an existing one is used as it is';
-    var tdB = el('td', 'text-nowrap');
-    if (!SETUP) tdB.appendChild(save);   // (Setup: its Next saves)
-    tr.appendChild(tdB);
-    tb.appendChild(tr);
-    t.appendChild(tb);
-    box.appendChild(t);
+    var rows = [];
+    if (st.chosen || !SETUP) rows.push([st.registry || 'Registry', keyBox]);   // (Setup: only once saved, not an empty red box at first)
+    rows.push(['Database', cell]);
+    var table = UI.rows(rows);
+    box.appendChild(table);
+    if (choices) { var trs = table.querySelectorAll('tr'); dbRow = trs[trs.length - 1]; dbRow.classList.add('d-none'); }   // (Setup: shown with Somewhere else…)
 
     // Setup's Next: saves the place picked (or the path typed), then goes on; already saved and unchanged: just goes on
     window.setupSaveStorage = function () {

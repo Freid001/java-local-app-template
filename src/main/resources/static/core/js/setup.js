@@ -1,10 +1,24 @@
 // The Setup page (templates/core/setup.html): its steps, one at a time (General, Storage, API Keys if the app needs
-// any, then the app's own). settings.js draws the template's steps and calls window.setupState({chosen, ready}) when
+// any, then the app's own), each a card from the templates (Cards.basic with Footers.steps). settings.js draws the template's steps and calls window.setupState({chosen, ready}) when
 // the storage or keys change; Finish is on once the app's set up, and goes to the app's home.
 (function () {
   var step = 1, state = { chosen: false, ready: false };
   var $ = function (id) { return document.getElementById(id); };
   var count = document.querySelectorAll('.setup-step').length;
+
+  // each step's content (from the server) as a card from the templates: Cards.basic (its title, "Step n of N" on the
+  // right) with Footers.steps (Back, then Next or Finish; data-saves: it saves where to keep the data first)
+  if (window.Cards) {
+    Array.prototype.slice.call(document.querySelectorAll('section.setup-step')).forEach(function (sec) {
+      var n = +sec.getAttribute('data-step'), total = +sec.getAttribute('data-total') || count, saves = sec.hasAttribute('data-saves');
+      var body = Array.prototype.slice.call(sec.childNodes);
+      var card = Cards.basic({ title: sec.getAttribute('data-title'), note: 'Step ' + n + ' of ' + total, body: body,
+        footer: Footers.steps({ back: n > 1, last: n === total, saves: saves }) });
+      card.classList.add('setup-step');
+      card.setAttribute('data-step', String(n));
+      sec.replaceWith(card);
+    });
+  }
 
   /** Shows step n's card (each says "Step n of N" in its header). */
   function show(n) {

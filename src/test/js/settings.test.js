@@ -288,3 +288,24 @@ test('Settings: the ⓘ pop-up\'s Used for and Plans are boxes side by side; Sto
   local.click();
   assert.doesNotMatch(w.document.getElementById('storageActions').className, /d-none/);
 });
+
+test('Storage rows (both pages): System Registry, its key in a fixed box (none yet: red, "Not registered"), then Database: the kit\'s path box with Browse… and Save', async () => {
+  const w = page({ routes: { '/api/settings/storage': Object.assign({}, STORAGE, { chosen: false, registryKey: null }) } });
+  await settle();
+  const st = w.document.getElementById('storage');
+  const names = st.querySelectorAll('table.ui-rows td.fw-semibold').map(td => td.textContent);
+  assert.deepStrictEqual(names, ['System Registry', 'Database']);
+  const reg = st.querySelector('.storage-state');
+  assert.strictEqual(reg.disabled, true);
+  assert.strictEqual(reg.placeholder, 'Not registered');
+  assert.match(reg.className, /is-invalid/);
+  const db = st.querySelectorAll('.input-group')[1];
+  assert.deepStrictEqual(db.querySelectorAll('button').map(b => b.textContent), ['Browse…', 'Save'], 'Browse… and Save in the box (UI.pathPicker)');
+  assert.strictEqual(db.querySelector('input').value, '', 'nothing saved yet: empty');
+  // Browse… opens the app's own folder browser where it's suggested, and puts what's picked in the box
+  let from = null;
+  w.FolderPicker = { pick: start => { from = start; return Promise.resolve('/home/me/Notes/notes.db'); } };
+  db.querySelectorAll('button')[0].click();
+  await settle();
+  assert.strictEqual(db.querySelector('input').value, '/home/me/Notes/notes.db');
+});

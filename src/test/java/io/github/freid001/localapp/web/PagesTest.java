@@ -112,8 +112,10 @@ class PagesTest {
         assertThat(get("/notes").headers().firstValue("Location").orElse("")).as("the app's page waits").endsWith("/setup");
         assertThat(get("/settings").headers().firstValue("Location").orElse("")).endsWith("/setup");
         String page = get("/setup").body();
-        assertThat(page).contains("<title>Notes App</title>").contains("Step 1 of 4").contains("Step 4 of 4")
-                .contains("API Keys").contains(">Profile<").contains("id=\"appProfile\"")      // the app's step
+        // each step's content, for setup.js to make a card (Cards.basic: its title, "Step n of N"; Footers.steps)
+        assertThat(page).contains("<title>Notes App</title>").contains("data-step=\"1\"").contains("data-step=\"4\"")
+                .contains("data-total=\"4\"").contains("data-title=\"API Keys\"")
+                .contains("data-title=\"Profile\"").contains("id=\"appProfile\"")      // the app's step
                 .contains("id=\"appSounds\"")                                                  // its General row
                 .contains("https://example.com/notes")                                         // Read more
                 .contains("id=\"appNavEnd\"").contains("/js/app-settings.js")                  // navEnd, pageEnd

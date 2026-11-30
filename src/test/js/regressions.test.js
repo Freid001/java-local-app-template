@@ -58,16 +58,6 @@ test('Settings: Delete Local Storage also clears this browser\'s remembered bits
   assert.match(js.slice(i, i + 400), /localStorage\.clear\(\)/);
 });
 
-test('Settings: Storage\'s first row is System Registry: its key in a fixed box (none: "Not registered", red)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'settings.js'), 'utf8');
-  assert.match(js, /el\('td', 'text-nowrap fw-semibold pt-2', st\.registry \|\| 'Registry'\)/);
-  assert.match(js, /keyBox\.type = 'text'; keyBox\.disabled = true;/);
-  assert.match(js, /keyBox\.placeholder = 'Not registered';/);
-  assert.match(js, /\(st\.chosen \? '' : ' is-invalid'\)/);
-  assert.doesNotMatch(js, /function storageState/);   // no tick any more
-  assert.ok(js.indexOf("st.registry || 'Registry'") < js.indexOf("'Database'"));
-});
-
 test('Settings: the block buttons are filled with their block\'s text colour (Bootstrap\'s info / danger text emphasis)', () => {
   const frag = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'fragments.html'), 'utf8') +
     fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'css', 'app.css'), 'utf8');   // (the styles)
@@ -83,12 +73,6 @@ test('Settings: the block buttons turn a little lighter on hover (not near-black
   assert.doesNotMatch(frag, /#03343e|#3a0e12/);
 });
 
-test('Settings: the System Registry box is as wide as the Database box (the Save column left empty)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'settings.js'), 'utf8');
-  assert.match(js, /var regTd = el\('td', 'w-100 pt-2'\);/);
-  assert.match(js, /reg\.appendChild\(regTd\);\s*reg\.appendChild\(el\('td'\)\);/);
-});
-
 test('Settings: an API key row shows Save or Remove, not both (saved and unchanged: Remove; else Save)', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'settings.js'), 'utf8');
   const src = js.slice(js.indexOf('function keyButton'), js.indexOf('function keyRow'));
@@ -97,27 +81,6 @@ test('Settings: an API key row shows Save or Remove, not both (saved and unchang
   assert.strictEqual(keyButton(true, 'abc', 'abc'), false);       // saved, unchanged: Remove
   assert.strictEqual(keyButton(true, 'abc', 'abcd'), true);       // changed: Save
   assert.match(js, /remove\.classList\.toggle\('d-none', showSave\)/);
-});
-
-test('Setup: its steps (General, Storage, then API Keys and the app\'s), with Next / Back / Finish, using Settings\' controls', () => {
-  const html = read('templates/core/setup.html') + read('templates/core/parts.html');
-  assert.match(html, /<h1 class="h3 mb-3">Setup<\/h1>/);
-  assert.match(html, /<div class="container pb-5"/);   // as wide as Settings (no narrower max-width)
-  // each card's header: its name, and "Step n of N" on the right (no numbered pills)
-  const at = function (t) { return html.indexOf('<span class="fw-semibold me-auto">' + t + '</span>'); };
-  assert.ok(at('General') > 0 && at('General') < at('Storage') && at('Storage') < at('API Keys'));
-  assert.match(html, /th:text="\|Step 1 of \$\{total\}\|"/);
-  assert.doesNotMatch(html, /setup-pill/);
-  ['id="themes"', 'id="storage"', 'id="keys"', 'id="setupFinish"', "@slots.in('setupSteps')"]
-    .forEach(function (id) { assert.ok(html.indexOf(id) >= 0, id); });
-  assert.match(html, /window\.SETUP = true/);
-  assert.match(html, /\/core\/js\/setup\.js/);
-  const js = read('static/core/js/settings.js');
-  // Settings-only parts are skipped on Setup (no Clear / Delete, no reload: Finish instead)
-  assert.match(js, /if \(!footer \|\| SETUP\) return;/);
-  assert.match(js, /r\.ready && !wasReady && !SETUP/);
-  const nav = read('templates/core/fragments.html');
-  assert.match(nav, /\$\{ready != false\} \? 'Settings' : 'Setup'/);
 });
 
 test('Setup page script: Next on Storage saves it first; Finish once set up, then the app\'s home', () => {
@@ -135,23 +98,6 @@ test('Setup: the guidance on each step is in a blue info block (the welcome is t
   assert.match(html, /class="alert-link">Read more<\/a><\/div>/);
   assert.match(html, /<div class="fw-semibold mb-1">Which API keys does the app need\?<\/div>/);
   assert.doesNotMatch(html, /<p class="text-muted mb-2">/);
-});
-
-test('Storage: Setup offers Documents (recommended), OneDrive and Somewhere else…; Browse… is the app\'s own folder browser', () => {
-  const js = read('static/core/js/settings.js');
-  assert.match(js, /F\.getJson\('\/api\/settings\/storage\/places'\)/);
-  assert.match(js, /placeChoice\('other', 'Somewhere else…'/);
-  assert.match(js, /\(i === 0 \? ' \(recommended\)'/);
-  assert.match(js, /var v = picked && picked\.value !== 'other' \? picked\.value : input\.value\.trim\(\);/);
-  assert.match(js, /window\.FolderPicker\.pick\(input\.value\.trim\(\) \|\| st\.suggested\)/);   // no Windows pop-up
-  assert.match(read('static/core/js/folder-picker.js'), /\/api\/settings\/storage\/folders\?dir=/);
-  ['settings.html', 'setup.html'].forEach(function (t) {
-    const html = read('templates/core/' + t);
-    assert.ok(html.indexOf('~{core/parts :: folderPickerModal}') >= 0, t);
-  });
-  // nothing typed in the box until saved; Setup: no Save (its Next saves)
-  assert.match(js, /input\.value = st\.chosen \? \(st\.next \|\| st\.file\) : '';/);
-  assert.match(js, /if \(!SETUP\) tdB\.appendChild\(save\);/);
 });
 
 test('Storage: the guidance says it saves into a .db file; choose a location below, or an existing .db file', () => {
@@ -197,4 +143,17 @@ test('Templates: Setup and Settings share their General rows, folder picker and 
   ['removeKeyModal', 'apiInfoModal', 'resetModal', 'clearModal', 'deleteModal'].forEach(function (f) { assert.ok(parts.indexOf(f) < 0, f + ' is gone'); });
   // an app's own boxes for those pop-ups are still taken in, kept for settings.js to put under the pop-up's block
   ["@slots.in('resetBoxes')", "@slots.in('clearBoxes')", "@slots.in('deleteBoxes')"].forEach(function (x) { assert.ok(parts.indexOf(x) >= 0, x); });
+});
+
+test('Setup page: each step\'s content from the server, made a card by setup.js (the templates); the scripts and the menu\'s Setup link', () => {
+  const html = read('templates/core/setup.html');
+  assert.match(html, /<h1 class="h3 mb-3">Setup<\/h1>/);
+  assert.match(html, /<div class="container pb-5"/);   // as wide as Settings (no narrower max-width)
+  const at = t => html.indexOf('data-title="' + t + '"');
+  assert.ok(at('General') > 0 && at('General') < at('Storage') && at('Storage') < at('API Keys'), 'General, Storage, then API Keys');
+  ['id="themes"', 'id="storage"', 'id="keys"', "@slots.in('setupSteps')", 'data-saves'].forEach(id => assert.ok((html + read('templates/core/parts.html')).indexOf(id) >= 0, id));
+  assert.ok(html.indexOf('class="card') < 0, 'no hand-made cards: setup.js makes them');
+  assert.match(html, /window\.SETUP = true/);
+  assert.match(html, /\/core\/js\/setup\.js/);
+  assert.match(read('templates/core/fragments.html'), /\$\{ready != false\} \? 'Settings' : 'Setup'/);
 });
