@@ -58,45 +58,55 @@
      "UI.busy(button, promise)  ·  UI.iconButton('info', title, onClick)  ·  UI.link(text, href, { external })");
 
   // ---------------------------------------------------------------- messages
-  // each kind once: its block on the page, and its button shows the same kind of pop-up message (top right)
+  // each kind once: its block says when to use it (as a block on the page), and its buttons show its pop-up messages
+  function buttonsRow(list) { var d = el('div', 'd-flex flex-wrap gap-2'); list.forEach(function (x) { d.appendChild(x); }); return d; }
+  var importing = function () {
+    var steps = 5, n = 0;
+    progress('galleryBar', 'Importing… 0 of ' + steps, [0, steps]);
+    return new Promise(function (resolve) {
+      var timer = setInterval(function () {
+        n++;
+        progress('galleryBar', 'Importing… ' + n + ' of ' + steps, [n, steps]);
+        if (n === steps) { clearInterval(timer); setTimeout(resolve, 400); }
+      }, 700);
+    }).then(function () { progress('galleryBar', null); notify('Imported 5 files.', 'success'); });
+  };
+  var connecting = function () {
+    progress('gallerySpin', 'Connecting…');
+    return work(2500).then(function () { progress('gallerySpin', null); notify('Connected.', 'success'); });
+  };
+  var kinds = [
+    ['info', 'Info: good to know', ['Something neutral worth knowing', 'Work that\'s running: a bar along the bottom, filling up when ' +
+      'it\'s known how far it\'s got, sliding when it isn\'t', 'Pop-up: goes after 5 seconds'],
+      [UI.button('Show Pop-up', { kind: 'info', size: 'sm', onClick: function () { notify('3 new records since yesterday.', 'info'); } }),
+       UI.button('Import', { kind: 'info', size: 'sm', title: 'How far it\'s got is known: the bar fills up', onClick: importing }),
+       UI.button('Connect', { kind: 'info', size: 'sm', title: 'How long isn\'t known: the bar slides', onClick: connecting })]],
+    ['success', 'Success: it worked', ['Something finished: saved, refreshed, imported', 'Pop-up: goes after 5 seconds'],
+      [UI.button('Show Pop-up', { kind: 'success', size: 'sm', onClick: function () { notify('Saved.', 'success'); } })]],
+    ['warning', 'Warning: worth a look', ['Done, but with a problem worth knowing', 'Something coming up: an allowance nearly used',
+      'Pop-up: goes after 10 seconds'],
+      [UI.button('Show Pop-up', { kind: 'warning', size: 'sm', onClick: function () { notify('Done, but 2 records were skipped.', 'warning'); } })]],
+    ['danger', 'Danger: it failed, or careful', ['Something went wrong (say what, and what to do)', 'Before something that can\'t be undone',
+      ['Pop-up: stays until closed', true]],
+      [UI.button('Show Pop-up', { kind: 'danger-block', size: 'sm', onClick: function () { notify('Couldn\'t reach the server. Check your connection and try again.', 'danger'); } })]]
+  ];
   var blocks = el('div', 'row g-2 mb-2');
-  [['info', 'Good to know', ['Something worth knowing', 'Kept short'], '3 new records since yesterday.', 'info'],
-   ['success', 'All done', ['Your changes are saved'], 'Saved.', 'success'],
-   ['warning', 'Worth a look', ['You\'ve used most of this month\'s allowance'], 'Done, but 2 records were skipped.', 'warning'],
-   ['danger', 'Careful', ['Something went wrong', ['Nothing was saved', true]], 'Couldn\'t reach the server.', 'danger-block']].forEach(function (b) {
+  kinds.forEach(function (k) {
     var col = el('div', 'col-md-6');
-    var blk = UI.block(b[0], b[1], b[2], UI.button('Show Pop-up', { kind: b[4], size: 'sm', title: 'Shows the ' + b[0] + ' pop-up message',
-      onClick: function () { notify(b[3], b[0]); } }));
+    var blk = UI.block(k[0], k[1], k[2], buttonsRow(k[3]));
     blk.classList.add('h-100', 'mb-0');
     col.appendChild(blk);
     blocks.appendChild(col);
   });
   var linkBlock = UI.block('info', 'With a link', el('div'));
   linkBlock.lastChild.append(document.createTextNode('Links inside a block take its colour: '), UI.link('Read more', '#', { inBlock: true }));
-  section('Messages', 'Info, success, warning and danger, each in two forms: a block that stays on the page (a bold ' +
-    'title, short points, the button inside, filled with its colour as in Settings), and a pop-up message that comes and ' +
-    'goes top right: each block\'s button shows its own. Work in progress has a pop-up of its own, with a bar along its ' +
-    'bottom like the others: filling up when it\'s known how far it\'s got (Import), sliding when it isn\'t (Connect).', [
-    blocks, linkBlock,
-    sub('Work in progress'),
-    row([UI.button('Import', { size: 'sm', kind: 'outline', title: 'How far it\'s got is known: the bar fills up', onClick: function () {
-           var steps = 5, n = 0;
-           progress('galleryBar', 'Importing… 0 of ' + steps, [0, steps]);
-           return new Promise(function (resolve) {
-             var timer = setInterval(function () {
-               n++;
-               progress('galleryBar', 'Importing… ' + n + ' of ' + steps, [n, steps]);
-               if (n === steps) { clearInterval(timer); setTimeout(resolve, 400); }
-             }, 700);
-           }).then(function () { progress('galleryBar', null); notify('Imported 5 files.', 'success'); });
-         } }),
-         UI.button('Connect', { size: 'sm', kind: 'outline', title: 'How long isn\'t known: the bar slides', onClick: function () {
-           progress('gallerySpin', 'Connecting…');
-           return work(2500).then(function () { progress('gallerySpin', null); notify('Connected.', 'success'); });
-         } })])
+  section('Messages', 'Four kinds, each in two forms: a block that stays on the page (a bold title, short points, its ' +
+    'buttons inside, filled with its colour as in Settings), and a pop-up message that comes and goes top right. Each ' +
+    'block says when to use it, and its buttons show its pop-ups.', [
+    blocks, linkBlock
   ], "UI.block('info' | 'success' | 'warning' | 'danger', title, points, button)  ·  notify(text, 'info' | 'success' | 'warning' | 'danger')  ·  " +
-     "button kinds inside a block: 'info' | 'success' | 'warning' | 'danger-block'  ·  UI.link(text, href, { inBlock: true })  ·  " +
-     "progress(id, text, [n, of]) … progress(id, null)");
+     "progress(id, text, [n, of]) … progress(id, null)  ·  button kinds inside a block: 'info' | 'success' | 'warning' | 'danger-block'  ·  " +
+     "UI.link(text, href, { inBlock: true })");
 
   // ---------------------------------------------------------------- pop-ups
   var lines = [];
