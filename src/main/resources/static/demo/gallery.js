@@ -96,7 +96,7 @@
     var blk = UI.block(k[0], k[1], k[2], buttonsRow(k[3]));
     // and a link, in the block's colour, on its own line under the buttons
     var more = el('div', 'mt-2');
-    more.appendChild(UI.link('Read more', '#', { inBlock: true }));
+    more.appendChild(UI.link('Link Text', '#', { inBlock: true, onClick: function () {} }));
     blk.appendChild(more);
     blk.classList.add('h-100', 'mb-0');
     col.appendChild(blk);
