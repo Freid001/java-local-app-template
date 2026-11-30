@@ -1,16 +1,16 @@
 // The UI Gallery (templates/demo/gallery.html): every building block of the UI kit, live, in the theme picked. Each
-// section is a card: the pieces, then (muted, in code) the calls that make them. The examples are made up and generic
+// section is a card: what they're for, then the pieces (the calls that make them are next to each section here). The examples are made up and generic
 // (notes, records, spending): the template knows nothing about any one app.
 (function () {
   var el = UI.el, root = document.getElementById('gallery');
   if (!root) return;
 
-  /** A section: a card with the pieces, and the code under them. */
+  /** A section: a card with what it's for, then the pieces. */
   function section(title, note, pieces, code) {
     var body = [];
     if (note) body.push(el('div', 'text-muted mb-2', note));
     pieces.forEach(function (p) { body.push(p); });
-    root.appendChild(UI.card({ title: title, body: body, footer: code ? el('code', 'd-block text-muted', code) : null }));
+    root.appendChild(UI.card({ title: title, body: body }));   // (code: what makes it, for reading here, not shown)
   }
   /** Pieces side by side, wrapping. */
   function row(list) {
@@ -27,7 +27,7 @@
     UI.button('Settings', { kind: 'outline', onClick: function () { location.href = '/settings'; } })
   ]));
   root.appendChild(UI.block('info', 'The building blocks of every app', 'Each piece below is the real thing, in the theme ' +
-    'picked in Settings (change it there and come back). Under each section: the call that makes it.'));
+    'picked in Settings (change it there and come back).'));
 
   // ---------------------------------------------------------------- layout
   section('Page and Card', 'A page starts with its title and its buttons (UI.page). Everything else sits in cards: a ' +
@@ -120,7 +120,7 @@
          } }),
          UI.button('Normal', { kind: 'outline', onClick: function () {
            UI.modal({ title: 'Normal', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
-             UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Read more', '#'))])] });
+             UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Link Text', '#', { onClick: function () {} }))])] });
          } }),
          UI.button('Large', { kind: 'outline', onClick: function () { UI.modal({ title: 'Large', size: 'lg', body: lines }); } }),
          UI.button('Ask First', { kind: 'outline', onClick: function () {
