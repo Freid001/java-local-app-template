@@ -80,8 +80,7 @@
       'when it\'s known how far it\'s got, sliding when it isn\'t', 'Pop-up: goes after 5 seconds'],
       [UI.button('Show Pop-up', { kind: 'info', size: 'sm', onClick: function () { notify('3 new records since yesterday.', 'info'); } }),
        UI.button('Import', { kind: 'info', size: 'sm', title: 'How far it\'s got is known: the bar fills up', onClick: importing }),
-       UI.button('Connect', { kind: 'info', size: 'sm', title: 'How long isn\'t known: the bar slides', onClick: connecting }),
-       UI.link('Read more', '#', { inBlock: true })]],   // a link in a block takes its colour
+       UI.button('Connect', { kind: 'info', size: 'sm', title: 'How long isn\'t known: the bar slides', onClick: connecting })]],
     ['success', 'Success', ['Use for: something that worked (saved, refreshed, imported)', 'Pop-up: goes after 5 seconds'],
       [UI.button('Show Pop-up', { kind: 'success', size: 'sm', onClick: function () { notify('Saved.', 'success'); } })]],
     ['warning', 'Warning', ['Use for: done, but with a problem worth knowing, or something coming up (an allowance nearly used)',
@@ -95,6 +94,8 @@
   kinds.forEach(function (k) {
     var col = el('div', 'col-md-6');
     var blk = UI.block(k[0], k[1], k[2], buttonsRow(k[3]));
+    // and a link, in the block's colour (each block's own: its buttons, then the link)
+    blk.lastChild.appendChild(UI.link('Read more', '#', { inBlock: true }));
     blk.classList.add('h-100', 'mb-0');
     col.appendChild(blk);
     blocks.appendChild(col);
