@@ -782,10 +782,13 @@ window.UI = (function () {
 
   // ---------------------------------------------------------------- pop-ups
 
-  /** A bordered box (the pop-ups' boxes, side by side): its name, then muted bullets. */
-  function box(title, items, link) {
+  /** A bordered box (the pop-ups' boxes, side by side): its name (a muted note beside it, e.g. a cost), then muted bullets. */
+  function box(title, items, link, note) {
     var d = el('div', 'border rounded px-2 py-1 h-100 small');
-    d.appendChild(el('div', 'fw-semibold text-body ui-title', title));
+    var name = el('div', 'fw-semibold text-body');
+    name.appendChild(el('span', 'ui-title', title));
+    if (note) name.appendChild(el('span', 'text-muted small fw-normal ms-1 ui-box-note', note));
+    d.appendChild(name);
     var ul = el('ul', 'mb-1 ps-3 text-muted');
     (items || []).forEach(function (t) { ul.appendChild(el('li', null, t)); });
     if (link) { var li = el('li'); li.appendChild(link); ul.appendChild(li); }
@@ -895,7 +898,7 @@ window.UI = (function () {
   /**
    * A pop-up made on the spot (and removed once closed): title, body (an element, text or a list; a long one scrolls
    * inside) and buttons ([{label, kind, onClick (return false to keep it open)}]; Close if
-   * none). Returns {el, close}.
+   * none). note: muted text (or a link) on the footer's left. size: 'lg' for a wide one. Returns {el, body, close, buttons}.
    */
   function modal(opts) {
     var m = el('div', 'modal fade');
@@ -912,6 +915,7 @@ window.UI = (function () {
     head.appendChild(x);
     var body = fill(el('div', 'modal-body small'), opts.body);
     var foot = el('div', 'modal-footer');
+    if (opts.note) foot.appendChild(fill(el('span', 'small text-muted me-auto ui-modal-note'), opts.note));
     content.append(head, body);
     if (!opts.buttons || opts.buttons.length) content.appendChild(foot);   // (buttons: []: none, e.g. a form's own Save)
     dialog.appendChild(content);
@@ -919,6 +923,7 @@ window.UI = (function () {
     document.body.appendChild(m);
     var bs = bootstrap.Modal.getOrCreateInstance(m);
     function close() { bs.hide(); }
+    var made = [];
     (opts.buttons || [{ label: 'Close', kind: 'secondary' }]).forEach(function (b) {
       var btn = button(b.label, { kind: b.kind || 'theme', disabled: b.disabled });
       btn.addEventListener('click', function () {
@@ -927,24 +932,28 @@ window.UI = (function () {
       });
       if (b.id) btn.id = b.id;
       foot.appendChild(btn);
+      made.push(btn);
     });
     m.addEventListener('hidden.bs.modal', function () {
       if (opts.onClose) opts.onClose();
       m.remove();
     });
     bs.show();
-    return { el: m, body: body, close: close };
+    return { el: m, body: body, close: close, buttons: made };
   }
 
   /**
-   * Asks first, in a pop-up: its block (kind info, or danger: {points or text}), boxes side by side (UI.box), Cancel and
-   * the OK button (labelled as the page's button). typeToConfirm: a word to type before OK works (e.g. DELETE).
+   * Asks first, in a pop-up: what it uses on top (top: e.g. an API's UI.usage box), its block (kind info, or danger:
+   * {points or text}), boxes side by side (UI.box), Cancel and the OK button (labelled as the page's button).
+   * typeToConfirm: a word to type before OK works (e.g. DELETE). ready: a promise: OK is off until it resolves true
+   * (e.g. once the cost is known and there's something to do). note: muted text or a link on the footer's left.
    * Resolves true once OK is pressed, false if it's closed.
    */
   function confirm(opts) {
     return new Promise(function (resolve) {
       var done = false;
       var parts = [];
+      if (opts.top) parts.push(opts.top);
       if (opts.block) parts.push(block(opts.danger ? 'danger' : 'info', null, opts.block));
       if (opts.boxes) parts.push(boxes(opts.boxes));
       if (opts.extra) parts.push(opts.extra);   // anything else under them (e.g. an app's own boxes)
@@ -957,21 +966,23 @@ window.UI = (function () {
         parts.push(label, typed);
       }
       var okButton = null;
-      var m = modal({ title: opts.title, body: parts, onClose: function () { if (!done) resolve(false); }, buttons: [
+      var m = modal({ title: opts.title, size: opts.size, note: opts.note, body: parts, onClose: function () { if (!done) resolve(false); }, buttons: [
         { label: 'Cancel', kind: 'secondary' },
-        { label: opts.ok || 'OK', kind: opts.danger ? 'danger' : 'theme', disabled: !!typed,
+        { label: opts.ok || 'OK', kind: opts.danger ? 'danger' : 'theme', disabled: !!typed || !!opts.ready,
           onClick: function () { done = true; resolve(true); } }
       ] });
-      okButton = m.el.querySelectorAll('.modal-footer button')[1];
+      okButton = m.buttons[1];
       if (typed) typed.addEventListener('input', function () { okButton.disabled = typed.value.trim() !== opts.typeToConfirm; });
+      if (opts.ready) opts.ready.then(function (yes) { okButton.disabled = !yes; }, function () { okButton.disabled = true; });
     });
   }
 
   // ---------------------------------------------------------------- tables
 
   /**
-   * A data table. opts: {columns: [{key, label, align ('end' for numbers), format(value, row), sort (false: not
-   * sortable), total (true: summed in the totals row)}], rows: [{...}], search (a search box over every column),
+   * A data table. opts: {columns: [{key, label, align ('end' for numbers, 'center'), width (e.g. '5rem': the same
+   * widths in every table, so tables one under another line up), format(value, row), render(value, row) (an element),
+   * sort (false: not sortable), total (true: summed in the totals row)}], rows: [{...}], search (a search box over every column),
    * totals (a totals row), empty ([title, text]: what to say with no rows), sort ([key, 'asc' | 'desc'])}.
    * Click a heading to sort by it (again: the other way). Returns the element (its .refresh(rows) draws new rows).
    */
@@ -979,7 +990,17 @@ window.UI = (function () {
     var wrap = el('div', 'ui-table');
     var page = 0, size = opts.pageSize || 0, drawn = [];   // (pageSize: that many rows a page; see Footers.pagination)
     var rows = opts.rows || [], query = '', sortKey = opts.sort ? opts.sort[0] : null, dir = opts.sort ? opts.sort[1] : 'asc';
-    var t = el('table', 'table table-sm align-middle mb-0'), thead = el('thead'), tbody = el('tbody'), tfoot = el('tfoot');
+    var t = el('table', 'table table-sm align-middle mb-0' + (opts.className ? ' ' + opts.className : '')),
+      thead = el('thead'), tbody = el('tbody'), tfoot = el('tfoot');
+    var ALIGN = { end: 'text-end', center: 'text-center' };
+    function alignOf(c) { return ALIGN[c.align] || null; }
+    if (opts.columns.some(function (c) { return c.width; })) {   // set widths: fixed layout, so every table's columns match
+      var cols = el('colgroup');
+      opts.columns.forEach(function (c) { var col = el('col'); if (c.width) col.style.width = c.width; cols.appendChild(col); });
+      if (opts.actions) cols.appendChild(el('col'));
+      t.appendChild(cols);
+      t.classList.add('ui-table-fixed');
+    }
     if (opts.search) {
       var s = search(opts.search === true ? 'Search' : opts.search, function (q) { query = q.toLowerCase(); draw(); });
       s.classList.add('mb-2');
@@ -987,7 +1008,7 @@ window.UI = (function () {
     }
     var hr = el('tr');
     opts.columns.forEach(function (c) {
-      var th = el('th', (c.align === 'end' ? 'text-end' : '') + (c.sort === false ? '' : ' sortable'), c.label);
+      var th = el('th', (alignOf(c) || '') + (c.sort === false ? '' : ' sortable'), c.label);
       th.setAttribute('scope', 'col');
       if (c.sort !== false) {
         th.title = 'Sort by ' + c.label;
@@ -1030,7 +1051,10 @@ window.UI = (function () {
         if (r.__new) tr.addEventListener('animationend', function () { r.__new = false; tr.classList.remove('ui-new'); });
         opts.columns.forEach(function (c) {
           var v = c.render ? c.render(r[c.key], r) : text(c, r);
-          tr.appendChild(fill(el('td', c.align === 'end' ? 'text-end' : null), v));
+          var td = fill(el('td', alignOf(c)), v);
+          if (c.cellClass) td.className = (td.className ? td.className + ' ' : '') + c.cellClass;
+          if (c.cellTitle) { var tip = c.cellTitle(r[c.key], r); if (tip) td.title = tip; }
+          tr.appendChild(td);
         });
         if (opts.actions) {   // small icons at the end of the row ([[icon, title, onClick(row)]]): not a click on the row
           var cell = el('td', 'text-end text-nowrap');
@@ -1060,7 +1084,7 @@ window.UI = (function () {
         var tr = el('tr', 'fw-semibold');
         opts.columns.forEach(function (c, i) {
           var sum = c.total ? all.reduce(function (a, r) { return a + (Number(r[c.key]) || 0); }, 0) : null;
-          tr.appendChild(el('td', c.align === 'end' ? 'text-end' : null,
+          tr.appendChild(el('td', alignOf(c),
             i === 0 && !c.total ? 'Total' : sum == null ? '' : c.format ? c.format(sum, {}) : String(sum)));
         });
         if (opts.actions) tr.appendChild(el('td'));
@@ -1311,8 +1335,11 @@ window.UI = (function () {
     }
     return c;
   }
-  /** A progress (usage) bar: green, yellow from 75%, red from 90% (as budget alerts are); text under it, right: [text, tip]. */
-  function progressBar(used, limit, text, right) {
+  /**
+   * A progress (usage) bar: green, yellow from 75%, red from 90% (as budget alerts are); text under it, right: [text, tip].
+   * next: what's about to be used (e.g. a refresh's cost), a lighter piece on the end of the bar.
+   */
+  function progressBar(used, limit, text, right, next) {
     var box = el('div', 'ui-progress');
     if (!(limit > 0) || used == null || isNaN(used)) {
       box.appendChild(el('div', 'small text-muted', text || 'Nothing used yet.'));
@@ -1326,6 +1353,13 @@ window.UI = (function () {
     var inner = el('div', 'progress-bar ' + (pct >= 90 ? 'bg-danger' : pct >= 75 ? 'bg-warning' : 'bg-success'));
     inner.style.width = pct + '%';
     outer.appendChild(inner);
+    var more = next > 0 ? Math.max(0, Math.min(100 - pct, 100 * next / limit)) : 0;
+    if (more) {
+      var piece = el('div', 'progress-bar ui-progress-next');
+      piece.style.width = more + '%';
+      piece.title = 'This one';
+      outer.appendChild(piece);
+    }
     var under = el('div', 'small text-muted mt-1 d-flex justify-content-between gap-3');
     under.appendChild(el('span', '', text));
     if (right) {
@@ -1340,7 +1374,8 @@ window.UI = (function () {
    * An API's usage box (as the betting app's Settings › APIs): a bordered box with the API's name (and an ⓘ for more
    * about it), a Low / Medium / High Usage badge on the right, what each thing costs (one line each, [text, bold]), and
    * at the bottom its usage bar ("40 of 100 calls used · 60 left · resets 00:00", what that leaves on the right).
-   * u: {api, info: onClick for the ⓘ, level: [label, kind, tip], costs: [[text, bold]], used, limit, text, right: [text, tip]}.
+   * u: {api, info: onClick for the ⓘ, level: [label, kind, tip], costs: [[text, bold]], used, limit, text, right: [text, tip],
+   * next (what's about to be used: a lighter piece on the bar), notes (muted lines under it)}.
    * Put two side by side with UI.usages([...]).
    */
   function usage(u) {
@@ -1367,7 +1402,8 @@ window.UI = (function () {
       d.appendChild(t);
     }
     var bar = el('div', 'mt-auto pt-2');
-    bar.appendChild(progressBar(u.used, u.limit, u.text || 'Usage shows after the first call.', u.right));
+    bar.appendChild(progressBar(u.used, u.limit, u.text || 'Usage shows after the first call.', u.right, u.next));
+    (u.notes || []).forEach(function (n) { if (n) bar.appendChild(el('div', 'small text-muted', n)); });
     d.appendChild(bar);
     return d;
   }

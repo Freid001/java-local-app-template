@@ -188,6 +188,54 @@ test('UI.confirm: true once OK is pressed, false if closed; a word to type befor
   assert.strictEqual(await no, false);
 });
 
+test('UI.confirm: what it uses on top, a note by the buttons, and OK off until ready says yes', async () => {
+  const w = load(['ui.js']);
+  const top = w.UI.usage({ api: 'Example API', used: 40, limit: 100, text: '40 of 100 calls used', next: 10 });
+  let go;
+  const ready = new Promise(r => { go = r; });
+  w.UI.confirm({ title: 'Refresh', top, boxes: [w.UI.box('Records', ['Fetches each record.'], null, '3 calls')],
+    note: w.UI.link('Change these in Settings', '/settings'), ok: 'Refresh', ready });
+  const m = w.document.querySelectorAll('.modal').pop();
+  assert.strictEqual(m.querySelector('.modal-body').children[0], top, 'the usage box first');
+  assert.strictEqual(m.querySelector('.ui-box-note').textContent, '3 calls', "a box's note beside its name");
+  assert.strictEqual(m.querySelector('.ui-modal-note').textContent, 'Change these in Settings');
+  const ok = m.querySelectorAll('.modal-footer button')[1];
+  assert.strictEqual(ok.disabled, true, 'off until ready');
+  go(false); await new Promise(r => setTimeout(r, 0));
+  assert.strictEqual(ok.disabled, true, 'nothing to do: stays off');
+  const again = w.UI.confirm({ title: 'Refresh', ok: 'Refresh', ready: Promise.resolve(true) });
+  await new Promise(r => setTimeout(r, 0));
+  assert.strictEqual(w.document.querySelectorAll('.modal').pop().querySelectorAll('.modal-footer button')[1].disabled, false);
+  void again;
+});
+
+test('UI.usage: what is about to be used is a lighter piece on the end of the bar', () => {
+  const w = load(['ui.js']);
+  const u = w.UI.usage({ api: 'Example API', used: 40, limit: 100, text: 'x', next: 10, notes: ['Last refreshed just now'] });
+  const pieces = u.querySelectorAll('.progress-bar');
+  assert.strictEqual(pieces.length, 2);
+  assert.strictEqual(pieces[1].style.width, '10%');
+  assert.ok(pieces[1].classList.contains('ui-progress-next'));
+  assert.match(u.textContent, /Last refreshed just now/);
+  assert.strictEqual(w.UI.usage({ api: 'A', used: 40, limit: 100 }).querySelectorAll('.progress-bar').length, 1, 'no next: one piece');
+});
+
+test('UI.table: set widths line tables up (fixed layout, a col each); centred columns; a cell title', () => {
+  const w = load(['ui.js']);
+  const t = w.UI.table({ rows: [{ a: 'x', b: 'y' }], columns: [{ key: 'a', label: 'A', width: '5rem' },
+    { key: 'b', label: 'B', align: 'center', cellTitle: v => 'is ' + v }] });
+  const table = t.querySelector('table');
+  assert.ok(table.classList.contains('ui-table-fixed'));
+  const cols = t.querySelectorAll('col');
+  assert.strictEqual(cols.length, 2);
+  assert.strictEqual(cols[0].style.width, '5rem');
+  assert.ok(t.querySelectorAll('th')[1].classList.contains('text-center'));
+  const td = t.querySelectorAll('td')[1];
+  assert.ok(td.classList.contains('text-center'));
+  assert.strictEqual(td.title, 'is y');
+  assert.ok(!w.UI.table({ rows: [], columns: [{ key: 'a', label: 'A' }] }).querySelector('col'), 'no widths: no cols');
+});
+
 test('UI.table: sorts by a heading (again: the other way), searches, adds up totals, says when it is empty', () => {
   const w = load(['ui.js']);
   const rows = [{ item: 'Cinema', amount: 12 }, { item: 'Groceries', amount: 54.5 }, { item: 'Bus', amount: 3 }];
@@ -398,7 +446,7 @@ test('titles get a capital for every word (class ui-title) on pages, cards, pop-
   assert.match(UI.page('my page').querySelector('h1').className, /ui-title/);
   assert.match(UI.card({ title: 'a card', body: 'x' }).querySelector('.card-header span').className, /ui-title/);
   assert.match(UI.block('info', 'good to know', 'x').querySelector('.fw-semibold').className, /ui-title/);
-  assert.match(UI.box('kept', ['x']).querySelector('.fw-semibold').className, /ui-title/);
+  assert.strictEqual(UI.box('kept', ['x']).querySelector('.fw-semibold .ui-title').textContent, 'kept');
   assert.match(UI.figures('this month', [['a', 1]]).querySelector('.fw-semibold').className, /ui-title/);
   assert.match(UI.empty('nothing yet').querySelector('.fw-semibold').className, /ui-title/);
 });
