@@ -1,5 +1,8 @@
-// Loads the page scripts (src/main/resources/static/js) into a sandbox with a small fake browser,
-// so they can be tested with Node alone:  node --test "src/test/js/*.test.js"
+// Loads page scripts into a sandbox with a small fake browser, so they can be tested with Node alone:
+//   node --test "src/test/js/*.test.js"
+// The template's scripts (src/main/resources/static/core/js) by default. An app's tests use it too, from the template's
+// folder (see the README): load(files, { dir: the app's static/js, kit: ['app.js', 'ui.js', 'cards.js'] }) loads the
+// template's kit first, then the app's own scripts.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -29,7 +32,11 @@ function fakeFetch(routes, calls) {
   };
 }
 
-/** options: { routes, storage, html } (html: the page's elements, e.g. football.html's ids). */
+/**
+ * options: { routes, storage, html, dir, kit, before(window) }. html: the page's elements, before its scripts run. dir:
+ * where files are (default: the template's core/js). kit: the template's scripts to load first (their notify and
+ * progress are then stood in for again, so a test sees what was shown). before: run after the kit, before files.
+ */
 function load(files, options) {
   options = options || {};
   const store = Object.assign({}, options.storage || {});
@@ -38,15 +45,16 @@ function load(files, options) {
   const calls = [];
   const modals = [];
   const intervals = [];
-  const progressed = {};   // progress(key, text): the latest text per key (null once done)   // setInterval callbacks, run by hand with tick(): nothing repeats on its own
+  const progressed = {};   // progress(key, text, done): the latest text per key (null once done)
+  const progressedDone = {};   // ... and how far it's got (the Steps pop-up's bar)
+  // (setInterval callbacks are kept, and run by hand with tick(): nothing repeats on its own)
   const sandbox = {
     console, Math, Date, JSON, Promise, Number, String, Array, Object, isNaN, parseInt, parseFloat, Node, Event,
     setTimeout, clearTimeout, setInterval: (fn) => intervals.push(fn), clearInterval: (id) => { intervals[id - 1] = null; },
     document,
     localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
     notify: (message, type) => notes.push({ message, type }),
-    // (fragments.html's page-wide helpers: the blue progress pop-up and the error pop-up)
-    progress: (key, text) => { progressed[key] = text; },
+    progress: (key, text, done) => { progressed[key] = text; progressedDone[key] = done; },
     showError: (message) => notes.push({ message, type: 'danger' }),
     bootstrap: {
       // (hide: as Bootstrap does once it's gone, 'hidden.bs.modal', so the kit's pop-ups remove themselves)
@@ -66,13 +74,21 @@ function load(files, options) {
   sandbox.removeEventListener = (type, fn) => { winListeners[type] = (winListeners[type] || []).filter(f => f !== fn); };
   vm.createContext(sandbox);
   if (options.html) document.body.innerHTML = options.html;   // the page's elements, before its scripts run
-  for (const f of [].concat(files)) {
-    vm.runInContext(fs.readFileSync(path.join(JS, f), 'utf8'), sandbox, { filename: path.join(JS, f) });
+  const run = (dir, f) => vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), sandbox, { filename: path.join(dir, f) });
+  if (options.kit) {
+    const stand = { notify: sandbox.notify, progress: sandbox.progress, showError: sandbox.showError };
+    options.kit.forEach(f => run(JS, f));
+    Object.assign(sandbox, stand);   // (app.js's own would draw them)
   }
+  if (options.before) options.before(sandbox);   // e.g. a stand-in for a page script (window.Settings)
+  for (const f of [].concat(files)) run(options.dir || JS, f);
+  /** The pop-up showing now (the kit's, made on the spot), or null. */
+  sandbox.popUp = () => { const open = modals.filter(m => m.shown); return open.length ? open[open.length - 1].el : null; };
   sandbox.notes = notes;
   sandbox.calls = calls;
   sandbox.modals = modals;
   sandbox.progressed = progressed;
+  sandbox.progressedDone = progressedDone;
   sandbox.tick = () => intervals.forEach(fn => fn && fn());   // one round of every interval still set
   sandbox.store = store;
   sandbox.routes = options.routes || {};

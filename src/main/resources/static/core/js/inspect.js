@@ -70,13 +70,12 @@ window.Inspect = (function () {
   }
 
   /**
-   * A template's name as the Templates page has it: a card says what's in it (the kit's own card with tabs: Card With
-   * Tabs; with only tables in its body: Card With Table), the rest as they named themselves.
+   * A template's name as the Templates page has it: a card says what's in it (with only tables in its body: Card With
+   * Table; tabs or not, a Card), the rest as they named themselves.
    */
   function nameOf(n) {
     var name = n.getAttribute('data-ui');
     if (name !== 'Card') return name;
-    if (list(n, '.card-header .nav-link').length) return 'Card With Tabs';
     var bodies = list(n, '.card-body');
     var tables = bodies.length && bodies.every(function (b) {
       return b.children.length && Array.prototype.every.call(b.children, function (c) {

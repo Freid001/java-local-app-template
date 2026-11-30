@@ -3,7 +3,7 @@
 // object and returns the card (an element to put on the page); anything a template doesn't cover, build with UI.card.
 //
 // Cards.basic({title, image, parts: [[heading, content]] or body, actions, updated, source})   Card
-// Cards.tabs({title, tabs: [[label, content, onOpen]], actions, updated, source})              Card With Tabs
+// Cards.basic({title, tabs: [[label, content, onOpen]], ...}) a Card with tabs (Cards.tabs: the same)  Card
 // Cards.table({title, columns, rows, sort, totals, search, empty, onRow, actions, pageSize, source, updated})
 //   Card With Table (search: a placeholder, or false for none; headers: false for no heading row; pageSize: pages, with Footers.pagination as its footer;
 //   card.table is the table: .add, .remove, .redraw, .refresh)
@@ -42,7 +42,19 @@ window.Cards = (function () {
     return d;
   }
 
+  /** Card: its content (body, or parts: [[sub-heading, content]]), or tabs ([[label, content, onOpen]]: none, none shown). */
+  /** A tab's content: text, nodes, or parts ([[sub-heading, content], ...]). */
+  function partsOf(c) {
+    if (typeof c === 'string') return [textPart(c)];
+    if (Array.isArray(c) && c.length && Array.isArray(c[0]) && typeof c[0][0] === 'string') {
+      var out = [];
+      c.forEach(function (p) { out.push(UI.heading(p[0])); out.push(typeof p[1] === 'string' ? textPart(p[1]) : p[1]); });
+      return out;
+    }
+    return [].concat(c);
+  }
   function basic(o) {
+    if (o.tabs) return tabs(o);
     var body = o.body;
     if (o.parts) {
       body = [];
@@ -51,10 +63,10 @@ window.Cards = (function () {
     return UI.card(withOpts(o, { body: body }));
   }
 
-  /** Card With Tabs: a tab each ([[label, content, onOpen(pane)]]), the tabs on the header's right. */
+  /** A Card's tabs: a tab each ([[label, content, onOpen(pane)]]), on the header's right (Cards.basic with tabs). */
   function tabs(o) {
     return UI.card(withOpts(o, { tabs: o.tabs.map(function (t) {
-      return [uid('tab'), t[0], typeof t[1] === 'string' ? [textPart(t[1])] : [].concat(t[1]), t[2]];
+      return [uid('tab'), t[0], partsOf(t[1]), t[2]];
     }) }));
   }
 
@@ -153,7 +165,7 @@ window.Cards = (function () {
 
   // each card says which template it is (Template Overlay), and the options it was made with
   var api = { basic: basic, tabs: tabs, table: table, chart: chart, inputs: inputs, grid: grid, loading: loading };
-  var NAMES = { basic: 'Card', tabs: 'Card With Tabs', table: 'Card With Table', chart: 'Card With Chart',
+  var NAMES = { basic: 'Card', tabs: 'Card', table: 'Card With Table', chart: 'Card With Chart',
     inputs: 'Card With Inputs', grid: 'Card With Grid', loading: 'Card Loading' };
   Object.keys(NAMES).forEach(function (k) {
     var make = api[k];

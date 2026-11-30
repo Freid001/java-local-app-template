@@ -18,7 +18,7 @@ const sectionOf = (w, name) => rootOf(w).children.find(c => c.querySelector && c
   c.querySelector('.card-header .ui-title').textContent === name);
 /** The cards in a section (Card Templates, Footer Templates): their titles, or one of them. */
 const cardsIn = (w, name) => sectionOf(w, name).querySelector('.tab-pane').querySelectorAll('.card');   // (the Visual tab's)
-const cardOf = (w, title) => w.document.querySelectorAll('#templates .card .card').find(c => c.querySelector('.ui-title').textContent === title);
+const cardOf = (w, title) => w.document.querySelectorAll('#templates .card .card').find(c => (c.querySelector('.ui-title') || {}).textContent === title);
 
 test('Templates page: every section, in order, with no error', async () => {
   const w = page();
@@ -54,18 +54,18 @@ test('Templates page: the cards (titles without "A"), the theme picker and the p
   const w = page();
   await settle();
   const cards = cardsIn(w, 'Cards').map(c => c.querySelector('.card-header .ui-title').textContent);
-  assert.deepStrictEqual(cards, ['Card', 'Card With Tabs', 'Card With Table', 'Card With Chart', 'Card With Inputs', 'Card Loading', 'Card With Grid']);
-  const footers = cardsIn(w, 'Card Footers').map(c => c.querySelector('.card-header .ui-title').textContent);
+  assert.deepStrictEqual(cards, ['Card', 'Card With Table', 'Card With Chart', 'Card With Inputs', 'Card Loading', 'Card With Grid']);
+  const footers = sectionOf(w, 'Card Footers').querySelectorAll('pre.ui-code').map(p => p.closest('.card').querySelector('.ui-title').textContent);
   assert.deepStrictEqual(footers, ['Updated & Source', 'Usage', 'Pagination', 'Info & Danger Zones']);
   assert.ok(!cardOf(w, 'Card With Grid').querySelector('button'), 'the grid\'s tiles have no buttons');
   assert.deepStrictEqual(cardOf(w, 'Card With Grid').querySelectorAll('.ui-tile-box').map(b => (b.className.match(/alert-(\w+)/) || [0, 'clear'])[1]),
     ['clear', 'info', 'success', 'warning', 'danger'], 'every kind of tile');
-  assert.strictEqual(cardOf(w, 'Usage').querySelectorAll('.card-footer .ui-usage').length, 2, 'the APIs\' usage in a footer, as in the betting app');
-  assert.deepStrictEqual(cardOf(w, 'Info & Danger Zones').querySelectorAll('.card-footer .alert').map(a => a.className.match(/alert-(info|danger)/)[1]),
+  assert.strictEqual(w.document.getElementById('ex-usage').querySelectorAll('.card-footer .ui-usage').length, 2, 'the APIs\' usage in a footer, as in the betting app');
+  assert.deepStrictEqual(w.document.getElementById('ex-info-danger-zones').querySelectorAll('.card-footer .alert').map(a => a.className.match(/alert-(info|danger)/)[1]),
     ['info', 'danger'], 'side by side');
-  assert.deepStrictEqual(cardOf(w, 'Info & Danger Zones').querySelectorAll('.card-footer .alert button').map(b => b.textContent), ['Learn More', 'Delete All Records'],
+  assert.deepStrictEqual(w.document.getElementById('ex-info-danger-zones').querySelectorAll('.card-footer .alert button').map(b => b.textContent), ['Learn More', 'Delete All Records'],
     'each zone has its button');
-  assert.match(cardOf(w, 'Updated & Source').querySelector('.card-footer').textContent, /Updated 2 minutes agoSource: Example API/);
+  assert.match(w.document.getElementById('ex-updated-source').querySelector('.card-footer').textContent, /Updated 2 minutes agoSource: Example API/);
   const loading = cardOf(w, 'Card Loading');
   assert.deepStrictEqual(loading.querySelectorAll('.nav-link').map(b => b.textContent), ['Once', 'Steps', 'Stream']);
   assert.strictEqual(loading.querySelector('.card-header .ui-head-btn').title, 'Play', 'Play / Pause next to the title, on every tab');
@@ -128,18 +128,23 @@ test('Templates page: the Form pop-up: Save checks it first, then the pop-up clo
   assert.strictEqual(w.modals[w.modals.length - 1].shown, false, 'the pop-up closed');
 });
 
-test('Templates page: the Pagination footer: 3 rows a page, ‹ 1 2 3 ›, "Showing 4–6 of 8" on the second page', async () => {
+test('Templates page: the footers on their own (no title or content); Pagination: ‹ 1 2 3 ›, "Showing 4–6 of 8" on the second page', async () => {
   const w = page();
   await settle();
-  const card = cardOf(w, 'Pagination');
-  assert.strictEqual(card.querySelectorAll('tbody tr').length, 3);
-  const foot = card.querySelector('.card-footer');
+  const sec = sectionOf(w, 'Card Footers');
+  ['ex-updated-source', 'ex-usage', 'ex-pagination', 'ex-info-danger-zones'].forEach(id => {
+    const shell = w.document.getElementById(id);
+    assert.ok(shell && sec.contains(shell), id);
+    assert.strictEqual(shell.querySelector('.card-header'), null, id + ': no title');
+    assert.strictEqual(shell.querySelector('.card-body'), null, id + ': no content');
+    assert.ok(shell.querySelector('.card-footer'), id);
+  });
+  const foot = w.document.getElementById('ex-pagination').querySelector('.card-footer');
   assert.match(foot.textContent, /Showing 1–3 of 8/);
   const pages = () => foot.querySelectorAll('.page-link').map(b => b.textContent);
   assert.deepStrictEqual(pages(), ['‹', '1', '2', '3', '›']);
   foot.querySelectorAll('.page-link').find(b => b.textContent === '2').click();
   assert.match(foot.textContent, /Showing 4–6 of 8/);
-  assert.strictEqual(card.querySelector('tbody td').textContent, 'Record 4');
   foot.querySelectorAll('.page-link').find(b => b.textContent === '›').click();
   assert.match(foot.textContent, /Showing 7–8 of 8/);
 });
@@ -147,7 +152,7 @@ test('Templates page: the Pagination footer: 3 rows a page, ‹ 1 2 3 ›, "Show
 test('Templates page: each templates section has Visual and Code tabs; Code shows each example\'s own code, under its title', async () => {
   const w = page();
   await settle();
-  for (const [name, count, first] of [['Cards', 7, /^Cards\.basic\(\{\s+title: 'Card',/], ['Card Footers', 4, /^Cards\.basic\(\{\s+title: 'Updated & Source'/]]) {
+  for (const [name, count, first] of [['Cards', 6, /^Cards\.basic\(\{\s+title: 'Card',\s+tabs: \[/], ['Card Footers', 4, /^Footers\.updated\(\s+'Updated 2 minutes ago'/]]) {
     const sec = sectionOf(w, name);
     assert.deepStrictEqual(sec.children[0].querySelectorAll('.nav-link').map(b => b.textContent), ['Visual', 'Code'], name);
     const code = sec.querySelectorAll('pre.ui-code');
@@ -159,7 +164,7 @@ test('Templates page: each templates section has Visual and Code tabs; Code show
   }
   const table = sectionOf(w, 'Cards').querySelectorAll('pre.ui-code').find(p => /Card With Table/.test(p.textContent));
   assert.match(table.textContent, /Cards\.table\(\{\n  title: 'Card With Table',.*\n  columns: \[\n/s, 'the real code, laid out neatly');
-  assert.match(sectionOf(w, 'Card Footers').textContent, /footer: Footers\.usage\(\[/);
+  assert.match(sectionOf(w, 'Card Footers').textContent, /Footers\.usage\(\[/);
 });
 
 test('Templates page: Pop-up and Notification Templates have Visual and Code tabs: each pop-up\'s and notification\'s own code', async () => {
@@ -189,7 +194,7 @@ test('every template and component the overlay names has its example on these pa
       assert.ok(w.document.getElementById(link.split('#')[1]), name + ' → #' + link.split('#')[1] + ' is on the ' + which + ' page');
     });
   };
-  await check('templates', ['Card', 'Card With Tabs', 'Card With Table', 'Card With Chart', 'Card With Inputs', 'Card Loading',
+  await check('templates', ['Card', 'Card With Table', 'Card With Chart', 'Card With Inputs', 'Card Loading',
     'Card With Grid', 'Footer: Updated & Source', 'Footer: Usage', 'Footer: Pagination', 'Footer: Zone', 'Footer: Side by Side',
     'Footer: Steps', 'Pop-up', 'Pop-up: Detailed', 'Pop-up: Confirmation', 'Pop-up: Danger Confirmation', 'Pop-up: Folder Picker',
     'Notification', 'Notification: Steps']);

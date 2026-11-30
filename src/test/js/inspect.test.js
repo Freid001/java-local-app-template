@@ -44,8 +44,8 @@ test('the scan: only the templates (cards, footers, pop-ups, notifications), nam
   const s = Inspect.scan();
   assert.deepStrictEqual(s.component, [select, toggle], 'components on their own (in a row: each named), not the ones in templates');
   assert.deepStrictEqual([...s.own], [handCard], 'the hand-made card (not a table, not the hidden one)');
-  assert.deepStrictEqual(s.template.map(n => n.getAttribute('data-ui')), ['Card With Tabs', 'Card', 'Footer: Updated & Source'],
-    'no Table, Select...: those are Components');
+  assert.deepStrictEqual(s.template.map(n => n.getAttribute('data-ui')), ['Card', 'Card', 'Footer: Updated & Source'],
+    'a card with tabs is a Card too; no Table, Select...: those are Components');
 });
 
 test('On: the overlay outlines and names each part, counts them, and lists them; Off: it\'s gone; remembered', async () => {
@@ -119,8 +119,8 @@ test('a template\'s or component\'s label is a link to its example (a new tab); 
   Inspect.set(true);
   const labels = document.querySelectorAll('.ui-inspect-label');
   const by = t => labels.find(l => l.textContent === t);
-  assert.strictEqual(by('Card With Tabs').href, '/ui/templates#ex-card-with-tabs');
-  assert.strictEqual(by('Card With Tabs').target, '_blank');
+  assert.strictEqual(by('Card').href, '/ui/templates#ex-card', 'with tabs: a Card');
+  assert.strictEqual(by('Card').target, '_blank');
   assert.strictEqual(by('Page Title').tagName, 'A');
   assert.strictEqual(by('Custom').tagName, 'SPAN', 'nothing to open');
   Inspect.set(false);

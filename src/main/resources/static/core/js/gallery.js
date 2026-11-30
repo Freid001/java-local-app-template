@@ -289,9 +289,8 @@
     { text: 'Backup finished', kind: 'theme' }, { text: 'Note changed', detail: 'Alex', initials: 'AM' },
     { text: 'Sync is slow', kind: 'warning' }, { text: 'Upload failed', detail: 'photo.jpg', kind: 'danger', flash: true }];
   var cardExamples = [
-    function () { return Cards.basic({ title: 'Card', image: [picture, 'Hills and a sun'],
-      parts: [['Sub-heading', 'Its content.'], ['Another Part', 'More of its content.']] }); },
-    function () { return Cards.tabs({ title: 'Card With Tabs', tabs: [['First', 'The first tab.'], ['Second', 'The second tab.']] }); },
+    function () { return Cards.basic({ title: 'Card', tabs: [   // tabs: optional (left out, the card has none)
+      ['First', [['Sub-heading', 'Its content.'], ['Another Part', 'More of its content.']]], ['Second', 'The second tab.']] }); },
     function () { return Cards.table({ title: 'Card With Table', source: ['Example API', 'https://example.com'], sort: ['name', 'asc'], totals: true,
       columns: [{ key: 'name', label: 'Name' }, { key: 'type', label: 'Type', render: function (v) { return UI.badge(v, 'muted'); } },
         { key: 'count', label: 'Count', align: 'end', total: true }],
@@ -354,22 +353,20 @@
   if (on('templates')) templates('Cards', cardExamples);
 
   // ---------------------------------------------------------------- footer templates (Footers.* in core/js/cards.js)
-  // each under a small card, as an app would use it: footer: Footers.usage([...]) and so on
-  if (on('templates')) templates('Card Footers', [
-    function () { return Cards.basic({ title: 'Updated & Source', body: 'The card\'s content.',
-      footer: Footers.updated('Updated 2 minutes ago', ['Example API', 'https://example.com']) }); },
-    function () { return Cards.basic({ title: 'Usage', body: 'The card\'s content.', footer: Footers.usage([
+  // the footer on its own (an app passes it as a card's footer: footer: Footers.usage([...]) and so on)
+  var footerExamples = [
+    ['Updated & Source', function () { return Footers.updated('Updated 2 minutes ago', ['Example API', 'https://example.com']); }],
+    ['Usage', function () { return Footers.usage([
       { api: 'Example API Usage', info: about('Example API'), level: ['Low Usage', 'success', 'About 20 refreshes a day on your 100 calls'],
         costs: [['2 calls per list refresh'], ['5 calls per live refresh (about 40 a day)', true]],
         used: 40, limit: 100, text: '40 of 100 calls used · 60 left · resets 00:00', right: ['12 more refreshes today', 'About 20 a day'] },
       { api: 'Other API Usage', info: about('Other API'), level: ['High Usage', 'danger', 'About 2 refreshes a month on your 10,000 credits'],
         costs: [['20 credits per list refresh'], ['300 credits per full refresh', true]],
         used: 9400, limit: 10000, text: '9,400 of 10,000 credits used · 600 left · resets on the 1st',
-        right: ['2 more refreshes this month', 'About 2 a month'] }]) }); },
-    function () { return Cards.table({ title: 'Pagination', search: false, pageSize: 3,
-      columns: [{ key: 'name', label: 'Name' }, { key: 'count', label: 'Count', align: 'end' }],
-      rows: [1, 2, 3, 4, 5, 6, 7, 8].map(function (n) { return { name: 'Record ' + n, count: (n * 7) % 13 + 2 }; }) }); },
-    function () { return Cards.basic({ title: 'Info & Danger Zones', body: 'The card\'s content.', footer: Footers.side([
+        right: ['2 more refreshes this month', 'About 2 a month'] }]); }],
+    ['Pagination', function () { return Footers.pagination(UI.table({ pageSize: 3,   // (Cards.table's pageSize adds it itself)
+      columns: [{ key: 'name', label: 'Name' }], rows: [1, 2, 3, 4, 5, 6, 7, 8].map(function (n) { return { name: 'Record ' + n }; }) })); }],
+    ['Info & Danger Zones', function () { return Footers.side([
       Footers.zone('info', 'Info Zone', ['Good to know before changing the settings above.'],
         UI.button('Learn More', { kind: 'info', size: 'sm', onClick: function () {
           UI.modal({ title: 'Learn More', body: UI.block('info', null, ['A little more about these settings, and what they change.']) });
@@ -379,8 +376,17 @@
           UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
             ok: 'Delete All Records', typeToConfirm: 'DELETE' })
             .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the templates page).' : 'Cancelled.', yes ? 'warning' : 'info'); });
-        } }))]) }); }
-  ]);
+        } }))]); }]
+  ];
+  /** A footer as it sits under a card (just the footer: no title or content). */
+  function footerOnly(x) {
+    var card = el('div', 'card'), foot = el('div', 'card-footer bg-transparent small');
+    foot.appendChild(x[1]());
+    card.appendChild(foot);
+    card.id = exId(x[0]);
+    return card;
+  }
+  if (on('templates')) tabbed('Card Footers', [pairs(footerExamples.map(footerOnly))], footerExamples);
 
   // ---------------------------------------------------------------- the example a link names (#ex-card-with-table)
   // brought into view and outlined for a moment (as the Template Overlay's labels open it)

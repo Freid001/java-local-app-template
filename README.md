@@ -196,7 +196,8 @@ Wording conventions:
 
 ```
 mvn test                       # Java, including PagesTest: a whole app with pieces of its own
-node --test src/test/js/       # the scripts, in a small fake browser (no npm install needed)
+node --test src/test/js/       # the scripts, in a small fake browser (no npm install needed); an app's tests
+                              # use the same loader (src/test/js/load-scripts.js: dir, kit) from this folder
 ```
 
 ## Layout
