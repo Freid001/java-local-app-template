@@ -128,3 +128,6 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 .ui-card-bar-fill { height:100%; width:0; background:currentColor; opacity:.6; transition:width .4s ease; }
 .ui-card-bar-unknown .ui-card-bar-fill { width:30%; transition:none; animation:toastSlide 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ui-card-bar-unknown .ui-card-bar-fill { animation:none; width:100%; } }
+
+/* titles (page, card, pop-up, block, box, figures): a capital for every word, whatever's passed in */
+.ui-title { text-transform:capitalize; }

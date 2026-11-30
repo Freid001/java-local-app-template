@@ -391,3 +391,13 @@ test('UI.table.find: a card search box narrows the table, and says when nothing 
   input.dispatchEvent(new w.Event('input'));
   assert.strictEqual(t.querySelectorAll('tbody tr').length, 2);
 });
+
+test('titles get a capital for every word (class ui-title) on pages, cards, pop-ups, blocks, boxes, figures, empty states', () => {
+  const UI = load(['ui.js']).UI;
+  assert.match(UI.page('my page').querySelector('h1').className, /ui-title/);
+  assert.match(UI.card({ title: 'a card', body: 'x' }).querySelector('.card-header span').className, /ui-title/);
+  assert.match(UI.block('info', 'good to know', 'x').querySelector('.fw-semibold').className, /ui-title/);
+  assert.match(UI.box('kept', ['x']).querySelector('.fw-semibold').className, /ui-title/);
+  assert.match(UI.figures('this month', [['a', 1]]).querySelector('.fw-semibold').className, /ui-title/);
+  assert.match(UI.empty('nothing yet').querySelector('.fw-semibold').className, /ui-title/);
+});

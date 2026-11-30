@@ -1,6 +1,9 @@
 // The UI kit: the building blocks every page is made of, so each looks the same wherever it's used (and in every app
 // built on the template). The demo app's Gallery page (/gallery) shows each one live, in the theme picked.
 //
+// Rule        titles (page, card, pop-up, block, box, figures, empty state) show a capital for every word: "A Card With
+//               Search". The kit does it (class ui-title), so write them that way too.
+//
 // Layout      UI.page(title, buttons)              the page's title, its buttons on the right (a toolbar)
 //             UI.card({title, tabs, body, footer, updated, source})  a card: theme header (tabs on its right), body,
 //               footer: when it was updated on the left, where it's from on the right (source: [name, url]), muted;
@@ -88,7 +91,7 @@ window.UI = (function () {
   /** The page's title, its buttons on the right. */
   function page(title, buttons) {
     var head = el('div', 'd-flex align-items-center flex-wrap gap-2 mb-3 page-head');
-    head.appendChild(el('h1', 'h3 mb-0 me-auto', title));
+    head.appendChild(el('h1', 'h3 mb-0 me-auto ui-title', title));
     var bar = el('div', 'd-flex flex-wrap gap-2');
     fill(bar, buttons || []);
     head.appendChild(bar);
@@ -104,7 +107,7 @@ window.UI = (function () {
   function card(opts) {
     var c = el('div', 'card shadow-sm mb-3');
     var head = el('div', 'card-header py-2 d-flex align-items-center flex-wrap gap-2');
-    head.appendChild(el('span', 'fw-semibold me-auto', opts.title));
+    head.appendChild(el('span', 'fw-semibold me-auto ui-title', opts.title));
     if (opts.note) head.appendChild(el('span', 'small text-muted', opts.note));
     if (opts.search) {
       var find = search(opts.search[0], opts.search[1]);
@@ -230,7 +233,7 @@ window.UI = (function () {
   /** A coloured block (info, success, warning or danger): its bold title, its points (or a sentence), a button inside. */
   function block(kind, title, points, button) {
     var box = el('div', 'alert alert-' + kind + ' px-3 py-2 mb-2');
-    if (title) box.appendChild(el('div', 'fw-semibold mb-1', title));
+    if (title) box.appendChild(el('div', 'fw-semibold mb-1 ui-title', title));
     if (Array.isArray(points)) {
       var ul = el('ul', 'mb-0 ps-3');
       points.forEach(function (t) {
@@ -260,7 +263,7 @@ window.UI = (function () {
   /** A bordered box (the pop-ups' boxes, side by side): its name, then muted bullets. */
   function box(title, items, link) {
     var d = el('div', 'border rounded px-2 py-1 h-100 small');
-    d.appendChild(el('div', 'fw-semibold text-body', title));
+    d.appendChild(el('div', 'fw-semibold text-body ui-title', title));
     var ul = el('ul', 'mb-1 ps-3 text-muted');
     (items || []).forEach(function (t) { ul.appendChild(el('li', null, t)); });
     if (link) { var li = el('li'); li.appendChild(link); ul.appendChild(li); }
@@ -277,7 +280,7 @@ window.UI = (function () {
   /** A box of figures: its name, then [label, value, badge] rows (badge: [text, kind], or nothing). */
   function figures(title, list) {
     var d = el('div', 'border rounded px-2 pt-1 ui-figures');
-    d.appendChild(el('div', 'small fw-semibold mb-1', title));
+    d.appendChild(el('div', 'small fw-semibold mb-1 ui-title', title));
     var t = el('table', 'table table-sm mb-1'), tb = el('tbody');
     list.forEach(function (r) {
       var tr = el('tr');
@@ -379,7 +382,7 @@ window.UI = (function () {
     var dialog = el('div', 'modal-dialog modal-dialog-centered' + (opts.size === 'lg' ? ' modal-lg modal-dialog-scrollable' : ''));
     var content = el('div', 'modal-content');
     var head = el('div', 'modal-header');
-    head.appendChild(el('h2', 'modal-title h5', opts.title));
+    head.appendChild(el('h2', 'modal-title h5 ui-title', opts.title));
     var x = el('button', 'btn-close');
     x.type = 'button';
     x.setAttribute('data-bs-dismiss', 'modal');
@@ -733,7 +736,7 @@ window.UI = (function () {
   /** What a page or table says when there's nothing to show: a title, a sentence, a button to do something about it. */
   function empty(title, text, button) {
     var d = el('div', 'ui-empty text-center text-muted py-4');
-    d.appendChild(el('div', 'fw-semibold text-body', title));
+    d.appendChild(el('div', 'fw-semibold text-body ui-title', title));
     if (text) d.appendChild(el('div', 'small', text));
     if (button) { button.classList.add('mt-2'); d.appendChild(button); }
     return d;

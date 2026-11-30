@@ -62,9 +62,9 @@
     (function () {
       var r = el('div', 'row g-2');
       var a = el('div', 'col-md-6'), b = el('div', 'col-md-6');
-      a.appendChild(UI.card({ title: 'A card', body: [el('div', null, 'Its content.')],
+      a.appendChild(UI.card({ title: 'A Card', body: [el('div', null, 'Its content.')],
         updated: 'Updated 2 minutes ago', source: ['Example API', 'https://example.com'] }));
-      b.appendChild(UI.card({ title: 'A card with tabs', tabs: [
+      b.appendChild(UI.card({ title: 'A Card With Tabs', tabs: [
         ['galleryTabA', 'First', [el('div', null, 'The first tab.')]],
         ['galleryTabB', 'Second', [el('div', null, 'The second tab.')]]
       ], updated: 'Updated 2 minutes ago', source: ['Example API', 'https://example.com'] }));
@@ -76,10 +76,10 @@
         { name: 'Apples', type: 'Fruit', count: 12 }, { name: 'Carrots', type: 'Vegetable', count: 8 },
         { name: 'Cherries', type: 'Fruit', count: 30 }, { name: 'Leeks', type: 'Vegetable', count: 3 },
         { name: 'Oats', type: 'Grain', count: 5 }] });
-      cc.appendChild(UI.card({ title: 'A card with search', search: ['Search', found.find], body: [found] }));
+      cc.appendChild(UI.card({ title: 'A Card With Search', search: ['Search', found.find], body: [found] }));
       // a card with a loading bar: slides while loading, fills when it's known how far it's got
       var body = el('div', null, 'Its content.');
-      var loadCard = UI.card({ title: 'A card loading', body: [body], updated: 'Updated 2 minutes ago' });
+      var loadCard = UI.card({ title: 'A Card Loading', body: [body], updated: 'Updated 2 minutes ago' });
       function load(steps) {
         body.textContent = 'Loading…';
         loadCard.loading(steps ? [0, steps] : undefined);
@@ -287,8 +287,8 @@
     UI.progressBar(95, 100, '95 of 100 used'),
     sub('Stat tiles'), stats,
     sub('Figures (a box of them; details pop-ups pack several in columns)'),
-    UI.columns([UI.figures('This month', [['Entries', 12], ['Per week', '3.0', ['Good', 'success']], ['Missed', 1]]),
-                UI.figures('This year', [['Entries', 140], ['Per week', '2.9', ['Good', 'success']]])]),
+    UI.columns([UI.figures('This Month', [['Entries', 12], ['Per week', '3.0', ['Good', 'success']], ['Missed', 1]]),
+                UI.figures('This Year', [['Entries', 140], ['Per week', '2.9', ['Good', 'success']]])]),
     sub('Empty and loading'),
     row([UI.empty('No records yet', 'Add one to get started.', UI.button('Add Record', { size: 'sm', icon: 'plus' })), UI.loading()]),
     sub('Tooltip'), UI.tooltip(UI.badge('Hover me', 'info'), 'A tooltip:\nsays a bit more on hover'),
