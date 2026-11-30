@@ -227,6 +227,6 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 
 /* usage boxes: side by side while each has 16rem, else under each other (follows the card, not the window) */
 .ui-usages { display:grid; grid-template-columns:repeat(auto-fit, minmax(16rem, 1fr)); gap:1rem; }
-/* settings-style rows: the first row starts the same distance from the card's top as from its side (the others keep
-   their spacing) */
-.ui-rows > tbody > tr:first-child > td { padding-top:.25rem !important; }
+/* settings-style rows: the same space above and below each row's contents (and so the first row starts about as far
+   from the card's top as from its side) */
+.ui-rows > tbody > tr > td { padding-top:.375rem !important; padding-bottom:.375rem !important; }

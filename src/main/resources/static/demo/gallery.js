@@ -79,16 +79,16 @@
   }).catch(function () { themeBar.remove(); });
 
   // ---------------------------------------------------------------- inputs
-  var picked = el('span', 'text-muted small ms-2');
-  var shown = el('span', 'text-muted small ms-2');
+  var picked = el('span', 'text-muted small');
+  var shown = el('span', 'text-muted small');
   section('Inputs', null, [
     listed([
       ['Toggle', UI.toggle('galleryPeriod', [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']], 'week', function () {})],
-      ['Sticky Toggle', [UI.multiToggle('galleryShow', [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live'],
-        function (v) { shown.textContent = 'Showing: ' + (v.join(', ') || 'nothing'); }), shown]],
+      ['Sticky Toggle', line([UI.multiToggle('galleryShow', [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live'],
+        function (v) { shown.textContent = 'Showing: ' + (v.join(', ') || 'nothing'); }), shown])],
       ['On | Off', UI.onOff('galleryOnOff', false, function () {})],
-      ['Tick tiles', [UI.tiles('galleryExtras', [['a', 'Reminders', 'free'], ['b', 'Weekly summary', '1 call'], ['c', 'Backups']], ['a'],
-        function (v) { picked.textContent = 'Picked: ' + (v.join(', ') || 'none'); }), picked]],
+      ['Tick tiles', line([UI.tiles('galleryExtras', [['a', 'Reminders', 'free'], ['b', 'Weekly summary', '1 call'], ['c', 'Backups']], ['a'],
+        function (v) { picked.textContent = 'Picked: ' + (v.join(', ') || 'none'); }), picked])],
       ['Choices', [UI.choice('galleryPlace', 'a', 'Documents (recommended)', 'C:\\Users\\you\\Documents\\App\\app.db', true),
         UI.choice('galleryPlace', 'b', 'OneDrive (synced)', 'C:\\Users\\you\\OneDrive\\Documents\\App\\app.db', false, 'Existing data found: it will be used')]],
       ['Text', UI.text({ placeholder: 'Type something', buttons: [UI.button('Save', { size: 'sm' })] })],
