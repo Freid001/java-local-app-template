@@ -1,4 +1,4 @@
-// Components (/components, templates/demo/gallery.html): every building block of the UI kit, live, in the theme picked. Each
+// Gallery (/gallery, templates/demo/gallery.html): every building block of the UI kit, live, in the theme picked. Each
 // section is a card: what they're for, then the pieces (the calls that make them are next to each section here). The examples are made up and generic
 // (notes, records, spending): the template knows nothing about any one app.
 (function () {
@@ -33,11 +33,11 @@
   var themeBar = el('div', 'btn-group btn-group-sm flex-wrap');
   themeBar.setAttribute('role', 'group');
   themeBar.setAttribute('aria-label', 'Theme');
-  root.appendChild(UI.page('Components', [themeBar]));
+  root.appendChild(UI.page('Gallery', [themeBar]));
   App.getJson('/api/settings').then(function (s) {
     (s.themes || []).forEach(function (t) {
       var input = el('input', 'btn-check');
-      input.type = 'radio'; input.name = 'componentsTheme'; input.id = 'componentsTheme-' + t.key; input.checked = t.key === s.theme;
+      input.type = 'radio'; input.name = 'galleryTheme'; input.id = 'galleryTheme-' + t.key; input.checked = t.key === s.theme;
       input.addEventListener('change', function () {
         App.sendJson('/api/settings/theme?key=' + encodeURIComponent(t.key)).then(function () {
           var root = document.documentElement.style;   // the new colours straight away

@@ -1,5 +1,5 @@
 // The UI kit: the building blocks every page is made of, so each looks the same wherever it's used (and in every app
-// built on the template). The demo app's Components page (/components) shows each one live, in the theme picked.
+// built on the template). The demo app's Gallery page (/gallery) shows each one live, in the theme picked.
 //
 // Layout      UI.page(title, buttons)              the page's title, its buttons on the right (a toolbar)
 //             UI.card({title, tabs, body, footer, updated, source})  a card: theme header (tabs on its right), body,

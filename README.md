@@ -24,7 +24,7 @@ An app built on it gets these, ready made and kept up to date in one place:
 mvn spring-boot:run
 ```
 
-Then open http://localhost:8600. It's a blank app: Setup, Settings, and **Components**: every building block of
+Then open http://localhost:8600. It's a blank app: Setup, Settings, and **Gallery**: every building block of
 the UI kit, live, with the themes to switch between at the top.
 
 ## Build an app on it
