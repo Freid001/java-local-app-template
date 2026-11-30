@@ -29,7 +29,8 @@ class GalleryTest {
     @Test
     void itsPageAndScriptAreThere() throws IOException {
         String page = read("templates/demo/gallery.html");
-        assertThat(page).contains("id=\"gallery\"").contains("/demo/gallery.js").contains("core/fragments :: navbar");
+        assertThat(page).contains("id=\"gallery\"").contains("/demo/gallery.js").contains("core/fragments :: navbar")
+                .contains("core/parts :: folderPickerModal").contains("/core/js/folder-picker.js");   // (Inputs › Folder Picker)
         assertThat(read("static/demo/gallery.js")).contains("UI.page('Gallery'");
     }
 

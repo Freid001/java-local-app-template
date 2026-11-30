@@ -25,7 +25,7 @@
     'Toggle': 'Pick one of a few, side by side.', 'Sticky Toggle': 'Pick several: remembered next time.', 'On | Off': 'Turn one thing on or off.',
     'Tick tiles': 'Pick any of them, each with a note.', 'Choices': 'Pick one, with more about each.',
     'Text': 'Type something, with a button for it.', 'Hidden': 'A secret, like an API key.',
-    'Money': 'A number, with £ in front.', 'Drop-down': 'Pick one of many.', 'Search': 'Narrow a list as you type.',
+    'Money': 'A number, with £ in front.', 'Drop-down': 'Pick one of many.', 'Folder Picker': 'Pick a folder or file on this computer.', 'Search': 'Narrow a list as you type.',
     'Date': 'Pick a day.',
     'Styles': 'Main, secondary, cancel and delete.', 'Small': 'For toolbars: with an icon, busy, or turned off.',
     'Icon Button': 'Next to a title, for more about it.', 'Links': 'To a page, a new tab, or a pop-up.',
@@ -181,6 +181,18 @@
       ['Text', UI.text({ placeholder: 'Type something', buttons: [UI.button('Save', { size: 'sm' })] })],
       ['Hidden', UI.text({ value: 'abcd1234secret', mask: true, buttons: [UI.button('Remove', { size: 'sm', kind: 'outline' })] })],
       ['Money', UI.number({ value: 10, prefix: '£', min: 0, step: 1 })],
+      ['Folder Picker', (function () {   // the app's own folder browser, as in Settings › Storage
+        var input = el('input', 'form-control form-control-sm font-monospace');
+        input.placeholder = 'Press Browse… to pick a folder';
+        input.readOnly = true;
+        var browse = UI.button('Browse…', { kind: 'outline', size: 'sm', onClick: function () {
+          if (!window.FolderPicker) return;
+          window.FolderPicker.pick(input.value).then(function (p) { if (p) input.value = p; });
+        } });
+        var group = el('div', 'input-group input-group-sm');
+        group.append(input, browse);
+        return group;
+      })()],
       ['Drop-down', UI.select([['a', 'Option A'], ['b', 'Option B']], 'a')],
       ['Search', UI.search('Search records', function () {})],
       ['Date', UI.date('2026-11-30')]
