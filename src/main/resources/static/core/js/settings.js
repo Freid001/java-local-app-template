@@ -128,6 +128,63 @@ window.Settings = (function () {
     }));
   }
 
+  /**
+   * The app's declared settings (AppSetting): each control drawn into the element with the id setting-{key} (the
+   * General card has one for each of its own; the app's page puts the rest). A change is saved, then
+   * 'settings:changed' is emitted with {key, value} (On | Off: true / false; Many: the values picked).
+   */
+  var appValues = {};
+  function appSettings(list) {
+    list.forEach(function (a) {
+      appValues[a.key] = a.value;
+      var box = $('setting-' + a.key);
+      if (!box) return;
+      var name = 'setting-' + a.key;
+      function saved(value) {
+        var wire = Array.isArray(value) ? value.join(',') : value === true ? 'on' : value === false ? 'off' : value;
+        return F.sendJson('/api/settings/app/' + a.key + '?value=' + encodeURIComponent(wire)).then(function () {
+          appValues[a.key] = value;
+          emit('settings:changed', { key: a.key, value: value });
+        }).catch(function (e) { notify(e.message, 'danger'); });
+      }
+      var control = a.kind === 'ON_OFF' ? UI.toggle(name, [[true, 'On'], [false, 'Off']], a.value === true, saved)
+        : a.kind === 'CHOICE' ? UI.toggle(name, a.options, a.value, saved)
+        : manyToggle(name, a.options, a.value || [], saved);
+      box.replaceChildren(control);
+    });
+  }
+  /** Any of a few (checkboxes as a button group): onChange(values picked) on every change. Not remembered in the browser. */
+  function manyToggle(name, options, picked, onChange) {
+    var group = el('div', 'btn-group btn-group-sm flex-wrap');
+    group.setAttribute('role', 'group');
+    options.forEach(function (o) {
+      var input = el('input', 'btn-check');
+      input.type = 'checkbox'; input.name = name; input.id = name + '-' + o[0]; input.checked = picked.indexOf(o[0]) >= 0;
+      input.addEventListener('change', function () {
+        onChange(options.map(function (x) { return x[0]; }).filter(function (v) { return group.querySelector('#' + name + '-' + v).checked; }));
+      });
+      var label = el('label', 'btn btn-outline-theme', o[1]);
+      label.htmlFor = input.id;
+      group.append(input, label);
+    });
+    return group;
+  }
+  /**
+   * Shows a declared setting as shown (value) and locked, or unlocks it again with what's saved (shown undefined):
+   * e.g. a setting that does nothing while another is off. What's saved is kept.
+   */
+  function lockSetting(key, locked, shown) {
+    var box = $('setting-' + key);
+    if (!box) return;
+    var saved = appValues[key];
+    box.querySelectorAll('input').forEach(function (input) {
+      var v = input.id.slice(('setting-' + key + '-').length);
+      var now = locked ? shown : saved;
+      input.disabled = !!locked;
+      input.checked = Array.isArray(now) ? now.indexOf(v) >= 0 : String(now) === v;
+    });
+  }
+
   /** Theme: one button group, each with a little square of its colour; picked: every page's colours change. */
   function themes(list, current) {
     var group = $('themes');
@@ -185,6 +242,7 @@ window.Settings = (function () {
       if ($('keys')) $('keys').replaceChildren(UI.rows((s.keys || []).map(keyRow)));
       themes(s.themes || [], s.theme);
       modes(s.mode || 'auto');
+      appSettings(s.appSettings || []);
       listeners.forEach(function (fn) { fn(s); });
       emit('settings:loaded', s);
       return s;
@@ -391,6 +449,9 @@ window.Settings = (function () {
     infoButton: infoButton,
     usageBar: usageBar,
     showInfo: function (k) { showInfo(keys[k.name] || k); },
+    /** A declared setting's value now (On | Off: true / false; Many: an array). */
+    appValue: function (key) { return appValues[key]; },
+    lockSetting: lockSetting,
     keyValid: keyValid,
     get keys() { return keys; },
     // for tests

@@ -6,6 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 
 import io.github.freid001.localapp.LocalApp;
+import io.github.freid001.localapp.settings.AppSetting;
 import io.github.freid001.localapp.web.GalleryController;
 import io.github.freid001.localapp.web.NavItem;
 
@@ -39,5 +40,17 @@ public class DemoApplication {
     @Bean
     NavItem templatesLink() {
         return new NavItem("Templates", GalleryController.TEMPLATES, 30);
+    }
+
+    /** A declared setting (the template saves it, draws it in Settings → General, and resets it): On | Off. */
+    @Bean
+    AppSetting soundsSetting() {
+        return AppSetting.onOff("sounds", "Sounds", true, "Plays a sound when something happens.");
+    }
+
+    /** A declared one-of-a-few setting. */
+    @Bean
+    AppSetting refreshSetting() {
+        return AppSetting.choice("refresh", "Refresh", "5", "How often it updates.", "1", "1'", "5", "5'", "10", "10'", "0", "Off");
     }
 }

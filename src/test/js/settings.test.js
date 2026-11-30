@@ -326,3 +326,50 @@ test('Storage rows (both pages): System Registry, its key in a fixed box (none y
   await settle();
   assert.strictEqual(db.querySelector('input').value, '/home/me/Notes/notes.db');
 });
+
+test('Settings: declared settings drawn where their setting-{key} is (On | Off, one of a few, any of a few); a change is saved and announced; lockSetting', async () => {
+  const APP = [
+    { key: 'sounds', label: 'Sounds', kind: 'ON_OFF', options: [], value: true, note: 'Plays a sound.', general: true },
+    { key: 'refresh', label: 'Refresh', kind: 'CHOICE', options: [['1', "1'"], ['5', "5'"], ['0', 'Off']], value: '5', general: true },
+    { key: 'days', label: 'Days', kind: 'MANY', options: [['mon', 'Mon'], ['tue', 'Tue']], value: ['mon'], general: false },
+    { key: 'elsewhere', label: 'Elsewhere', kind: 'ON_OFF', options: [], value: false, general: false }   // (no spot on this page)
+  ];
+  const w = page({ html: HTML + '<div id="setting-sounds"></div><div id="setting-refresh"></div><div id="setting-days"></div>', routes: {
+    '/api/settings': { keys: [KEY], ready: true, theme: 'black', mode: 'auto', themes: THEMES, appSettings: APP },
+    'POST /api/settings/app/refresh?value=0': { key: 'refresh', value: '0' },
+    'POST /api/settings/app/sounds?value=off': { key: 'sounds', value: false },
+    'POST /api/settings/app/days?value=mon%2Ctue': { key: 'days', value: ['mon', 'tue'] }
+  } });
+  const changed = [];
+  w.document.addEventListener('settings:changed', e => changed.push(e.detail));
+  await settle();
+  const $ = id => w.document.getElementById(id);
+  assert.deepStrictEqual($('setting-sounds').querySelectorAll('label').map(l => l.textContent), ['On', 'Off']);
+  assert.strictEqual($('setting-sounds-true').checked, true);
+  assert.deepStrictEqual($('setting-refresh').querySelectorAll('label').map(l => l.textContent), ["1'", "5'", 'Off']);
+  assert.strictEqual($('setting-refresh-5').checked, true);
+  assert.strictEqual($('setting-days-mon').checked, true);
+  assert.strictEqual($('setting-days-tue').checked, false);
+
+  const pick = id => { $(id).checked = true; $(id).dispatchEvent(new w.Event('change')); };
+  pick('setting-refresh-0');
+  pick('setting-sounds-false');
+  pick('setting-days-tue');
+  await settle();
+  ['/api/settings/app/refresh?value=0', '/api/settings/app/sounds?value=off', '/api/settings/app/days?value=mon%2Ctue']
+    .forEach(u => assert.ok(w.calls.some(c => c.url === u), 'saved: ' + u));
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(changed)), [{ key: 'refresh', value: '0' }, { key: 'sounds', value: false },
+    { key: 'days', value: ['mon', 'tue'] }]);
+  assert.strictEqual(w.Settings.appValue('refresh'), '0');
+
+  // locked: shown as given and can't be changed; unlocked: back to what's saved
+  w.Settings.lockSetting('sounds', true, false);
+  assert.strictEqual($('setting-sounds-true').disabled, true);
+  assert.strictEqual($('setting-sounds-false').checked, true);
+  w.Settings.lockSetting('days', true, []);
+  assert.strictEqual($('setting-days-mon').checked, false);
+  w.Settings.lockSetting('days', false);
+  assert.strictEqual($('setting-days-mon').checked, true);
+  assert.strictEqual($('setting-days-tue').checked, true);
+  assert.strictEqual($('setting-days-mon').disabled, false);
+});

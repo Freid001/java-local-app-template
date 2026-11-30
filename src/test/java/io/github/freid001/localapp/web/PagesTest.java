@@ -28,6 +28,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.bind.annotation.GetMapping;
 
 import io.github.freid001.localapp.settings.ApiKey;
+import io.github.freid001.localapp.settings.AppSetting;
 
 /**
  * The whole template in a running app with pieces of its own (an API key, a nav link, a General row, a Setup step,
@@ -74,6 +75,9 @@ class PagesTest {
                 public Check check() { return Check.works(null); }
             };
         }
+
+        /** A declared setting: the template draws its General row, saves and serves it. */
+        @Bean AppSetting autosave() { return AppSetting.onOff("autosave", "Autosave", true, "Saves notes as you type."); }
 
         @Bean UiSlot row() { return new UiSlot("generalRows", "testapp", "generalRows", 10); }
         @Bean UiSlot step() { return new UiSlot("setupSteps", "testapp", "profileStep", 10, "Profile"); }
@@ -139,7 +143,12 @@ class PagesTest {
                 .contains("Clears your notes").contains("id=\"appClearBoxes\"")
                 .contains("Reset Default Settings").contains("Delete Local Storage")
                 // Template Overlay: the template's setting, in an app's Settings, its overlay on all of the app's pages
-                .contains("Template Overlay").contains("id=\"showTemplates\"");
+                .contains("Template Overlay").contains("id=\"showTemplates\"")
+                // a declared setting: its General row, with its note
+                .contains("id=\"setting-autosave\"").contains(">Autosave<").contains("Saves notes as you type.");
+        assertThat(get("/api/settings").body()).contains("\"appSettings\"").contains("\"key\":\"autosave\"");
+        assertThat(post("/api/settings/app/autosave?value=off", "").body()).contains("\"value\":false");
+        assertThat(get("/api/settings").body()).contains("\"value\":false");
         assertThat(notes).contains("/core/js/inspect.js");
         // the template's Templates and Components pages: in the app too, but not in its menu
         assertThat(get("/ui/templates").body()).contains("id=\"templates\"").contains("/core/js/gallery.js");

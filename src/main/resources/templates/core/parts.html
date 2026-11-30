@@ -25,6 +25,12 @@
                     <td><div id="modes"><span class="text-muted">Loading…</span></div>
                         <div class="text-muted small mt-1">Light or dark pages. Auto follows your computer's setting.</div></td>
                 </tr>
+                <!-- the app's declared settings (AppSetting beans) for the General card: settings.js draws each control -->
+                <tr th:each="a : ${@appSettings.general()}">
+                    <td class="text-nowrap fw-semibold" th:text="${a.label()}">Setting</td>
+                    <td><div th:id="'setting-' + ${a.key()}"><span class="text-muted">Loading…</span></div>
+                        <div class="text-muted small mt-1" th:id="'setting-' + ${a.key()} + '-note'" th:if="${a.note() != null}" th:text="${a.note()}"></div></td>
+                </tr>
                 <th:block th:each="p : ${@slots.in('generalRows')}"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></th:block>
 </tbody></table>
 

@@ -110,7 +110,8 @@ settings:
 | Its pages in the top bar | `@Bean NavItem notes() { return new NavItem("Notes", "/notes", 10); }` |
 | Its tables | an `AppSchema` bean: `tables()`, `migrations()` (versioned, backed up first), `keptOnClear()` |
 | An API it needs a key for | an `ApiKey` bean: name, label, where to get a key, uses, plans, `check()`. Read the key with `apiKeys.key("name")` |
-| Its settings and their defaults | a `SettingsDefaults` bean, then `settings.get / isOn / values / save` |
+| A setting, in one line | an `AppSetting` bean (`AppSetting.onOff / choice / many`): saved, reset, sent in `GET /api/settings` and drawn in Settings → General (or `.placed()`: wherever the page has `setting-{key}`); read it with `AppSettings.isOn / choice / many` |
+| Its other settings and their defaults | a `SettingsDefaults` bean, then `settings.get / isOn / values / save` |
 | Its settings on the page | a `SettingsValues` bean adds them to `GET /api/settings` |
 | Something else needed before it's set up | a `ReadyCheck` bean |
 | Pieces of its own on the template's pages | `UiSlot` beans (below) |
