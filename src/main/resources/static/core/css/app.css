@@ -272,15 +272,16 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 .ui-flush > :not(.ui-table):not(.ui-compare) { padding:.5rem 1rem; }   /* anything else in it (a note, Show all) keeps the card's spacing */
 .ui-flush > span { display:block; }
 
-/* Template Overlay (inspect.js): template parts outlined in the theme's colour with their name; the app's own in red */
+/* Template Overlay (inspect.js): template parts in bright green, the app's own in bright red and dashed (the same
+   on every theme, so they stand out whatever the app's colours) */
 .ui-inspect { position:absolute; left:0; top:0; width:0; height:0; z-index:2000; pointer-events:none; }
-.ui-inspect-box { z-index:2000; pointer-events:none; border:1.5px solid; border-radius:4px; }
-.ui-inspect-tpl { border-color:color-mix(in srgb, var(--theme) 70%, transparent); }
-.ui-inspect-own { border:2px dashed #dc3545; }
-.ui-inspect-label { position:absolute; left:-1px; top:-1px; font:600 10px/1.4 system-ui, sans-serif; padding:0 4px;
-  border-radius:4px 0 4px 0; white-space:nowrap; pointer-events:auto; cursor:help; color:#fff; opacity:.92; }
-.ui-inspect-tpl > .ui-inspect-label { background:var(--theme); }
-.ui-inspect-own > .ui-inspect-label { background:#dc3545; }
+.ui-inspect-box { z-index:2000; pointer-events:none; border:2px solid; border-radius:4px; }
+.ui-inspect-tpl { border-color:#00e676; }
+.ui-inspect-own { border:2px dashed #ff1744; }
+.ui-inspect-label { position:absolute; left:-2px; top:-2px; font:700 10px/1.4 system-ui, sans-serif; padding:0 4px;
+  border-radius:4px 0 4px 0; white-space:nowrap; pointer-events:auto; cursor:help; opacity:.95; }
+.ui-inspect-tpl > .ui-inspect-label { background:#00e676; color:#000; }
+.ui-inspect-own > .ui-inspect-label { background:#ff1744; color:#fff; }
 .ui-inspect-label:hover { opacity:.25; }   /* hover a label to see what's under it (and its options) */
-.ui-inspect-pill { position:fixed; left:.75rem; bottom:.75rem; z-index:2001; border:0; border-radius:2rem; padding:.3rem .8rem;
-  font-size:.8rem; font-weight:600; color:#fff; background:var(--theme); box-shadow:0 2px 8px rgba(0,0,0,.25); }
+.ui-inspect-pill { position:fixed; left:.75rem; bottom:.75rem; z-index:2001; border:2px solid #00e676; border-radius:2rem;
+  padding:.3rem .8rem; font-size:.8rem; font-weight:700; color:#00e676; background:#111; box-shadow:0 2px 8px rgba(0,0,0,.35); }
