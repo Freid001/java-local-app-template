@@ -142,12 +142,13 @@ test('UI.block: success and warning too; a sentence instead of points', () => {
   assert.match(w.UI.block('warning', null, 'Nearly out').className, /alert-warning/);
 });
 
-test('UI.modal: its size, body and buttons; a button closes it unless it says not to; removed once closed', () => {
+test('UI.modal: normal size, scrolls, body and buttons; a button closes it unless it says not to; removed once closed', () => {
   const w = load(['ui.js']);
   let pressed = 0;
-  const m = w.UI.modal({ title: 'Hello', size: 'lg', body: 'Some text', buttons: [{ label: 'Keep open', onClick: () => { pressed++; return false; } }, { label: 'OK' }] });
+  const m = w.UI.modal({ title: 'Hello', body: 'Some text', buttons: [{ label: 'Keep open', onClick: () => { pressed++; return false; } }, { label: 'OK' }] });
   assert.ok(w.document.body.contains(m.el));
-  assert.match(m.el.querySelector('.modal-dialog').className, /modal-lg modal-dialog-scrollable/);
+  assert.match(m.el.querySelector('.modal-dialog').className, /modal-dialog-scrollable/, 'a long body scrolls inside');
+  assert.doesNotMatch(m.el.querySelector('.modal-dialog').className, /modal-lg/, 'normal size (wide is only for details)');
   assert.strictEqual(m.el.querySelector('.modal-title').textContent, 'Hello');
   assert.strictEqual(m.body.textContent, 'Some text');
   const modal = w.modals[w.modals.length - 1];

@@ -176,14 +176,11 @@
      "UI.busy(button, promise)  ·  UI.iconButton('info', title, onClick)  ·  UI.link(text, href, { external })");
 
   // ---------------------------------------------------------------- pop-ups
-  var lines = [];
-  for (var i = 1; i <= 30; i++) lines.push(el('p', 'mb-1', 'Line ' + i + ' of a long pop-up: it scrolls inside, the title and buttons stay put.'));
   section('Pop-ups', null, [
     row([UI.button('Normal', { kind: 'outline', onClick: function () {
            UI.modal({ title: 'Normal', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
              UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/gallery'))])] });
          } }),
-         UI.button('Large', { kind: 'outline', onClick: function () { UI.modal({ title: 'Large', size: 'lg', body: lines }); } }),
          UI.button('Detailed', { kind: 'outline', onClick: function () {
            UI.details({ title: 'Alex Morgan', subtitle: 'Team A · Captain', badges: [['Active', 'success'], ['Member since 2021', 'muted']],
              facts: [['Age', 29], ['Role', 'Lead'], ['Number', 9]],
