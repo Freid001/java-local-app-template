@@ -121,3 +121,10 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 #toasts .toast-progress-unknown .toast-progress-fill { width:30%; transition:none; animation:toastSlide 1.2s ease-in-out infinite; }
 @keyframes toastSlide { from { transform:translateX(-100%); } to { transform:translateX(340%); } }
 @media (prefers-reduced-motion: reduce) { #toasts .toast-progress-unknown .toast-progress-fill { animation:none; width:100%; } }
+
+/* a card's search box (in its header) and loading bar (under its header), like a notification's bar */
+.ui-card-search { width:12rem; }
+.ui-card-bar { height:3px; overflow:hidden; color:var(--theme, var(--bs-primary)); }
+.ui-card-bar-fill { height:100%; width:0; background:currentColor; opacity:.6; transition:width .4s ease; }
+.ui-card-bar-unknown .ui-card-bar-fill { width:30%; transition:none; animation:toastSlide 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ui-card-bar-unknown .ui-card-bar-fill { animation:none; width:100%; } }

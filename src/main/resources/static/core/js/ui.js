@@ -3,7 +3,9 @@
 //
 // Layout      UI.page(title, buttons)              the page's title, its buttons on the right (a toolbar)
 //             UI.card({title, tabs, body, footer, updated, source})  a card: theme header (tabs on its right), body,
-//               footer: when it was updated on the left, where it's from on the right (source: [name, url]), muted
+//               footer: when it was updated on the left, where it's from on the right (source: [name, url]), muted;
+//               search: [placeholder, onInput] puts a search box in the header (card.search is its input);
+//               card.loading() shows a sliding bar under the header, card.loading(0.4 | [2, 5]) fills it, (false) hides it
 // Buttons     UI.button(label, {kind, size, icon, title, onClick})   kind: theme | outline | secondary | danger | info |
 //               success | warning | danger-block (the last four: filled with their block's colour, for inside a block).
 //               An onClick that returns a promise makes the button busy (a spinner, turned off) until it's done.
@@ -104,7 +106,25 @@ window.UI = (function () {
     var head = el('div', 'card-header py-2 d-flex align-items-center flex-wrap gap-2');
     head.appendChild(el('span', 'fw-semibold me-auto', opts.title));
     if (opts.note) head.appendChild(el('span', 'small text-muted', opts.note));
+    if (opts.search) {
+      var find = search(opts.search[0], opts.search[1]);
+      find.classList.add('ui-card-search');
+      head.appendChild(find);
+      c.search = find.input;
+    }
     c.appendChild(head);
+    // a loading bar under the header: c.loading() slides (not known how long), c.loading(0.4) or ([2, 5]) fills,
+    // c.loading(false) hides it
+    var bar = el('div', 'ui-card-bar d-none'), fillBar = el('div', 'ui-card-bar-fill');
+    bar.appendChild(fillBar);
+    c.appendChild(bar);
+    c.loading = function (done) {
+      bar.classList.toggle('d-none', done === false);
+      var known = typeof done === 'number' || Array.isArray(done);
+      bar.classList.toggle('ui-card-bar-unknown', done !== false && !known);
+      fillBar.style.width = known ? Math.round(100 * Math.min(1, Array.isArray(done) ? done[0] / done[1] : done)) + '%' : '';
+      return c;
+    };
     if (opts.tabs) {
       var pills = el('ul', 'nav nav-pills small');
       pills.setAttribute('role', 'tablist');

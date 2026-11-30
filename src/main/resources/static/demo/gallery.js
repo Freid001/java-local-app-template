@@ -68,7 +68,44 @@
         ['galleryTabA', 'First', [el('div', null, 'The first tab.')]],
         ['galleryTabB', 'Second', [el('div', null, 'The second tab.')]]
       ], updated: 'Updated 2 minutes ago', source: ['Example API', 'https://example.com'] }));
-      r.append(a, b);
+      var cc = el('div', 'col-md-6'), d = el('div', 'col-md-6');
+      // a card with a search box in its header: the list below narrows as you type
+      var names = ['Apples', 'Bananas', 'Cherries', 'Dates', 'Grapes'], list = el('ul', 'mb-0');
+      function show(q) {
+        list.textContent = '';
+        names.filter(function (n) { return n.toLowerCase().indexOf((q || '').toLowerCase()) >= 0; })
+          .forEach(function (n) { list.appendChild(el('li', null, n)); });
+        if (!list.children.length) list.appendChild(el('li', 'text-muted', 'Nothing found.'));
+      }
+      show('');
+      cc.appendChild(UI.card({ title: 'A card with search', search: ['Search', show], body: [list] }));
+      // a card with a loading bar: slides while loading, fills when it's known how far it's got
+      var body = el('div', null, 'Its content.');
+      var loadCard = UI.card({ title: 'A card loading', body: [body], updated: 'Updated 2 minutes ago' });
+      function load(steps) {
+        body.textContent = 'Loading…';
+        loadCard.loading(steps ? [0, steps] : undefined);
+        var n = 0;
+        return new Promise(function (done) {
+          var t = setInterval(function () {
+            n++;
+            if (steps && n < steps) { loadCard.loading([n, steps]); return; }
+            if (!steps && n < 4) return;
+            clearInterval(t);
+            loadCard.loading(false);
+            body.textContent = 'Its content, loaded.';
+            done();
+          }, 500);
+        });
+      }
+      var loadRow = row([
+        UI.button('Load', { size: 'sm', kind: 'outline', icon: 'refresh', onClick: function () { return load(); } }),
+        UI.button('Load in Steps', { size: 'sm', kind: 'outline', onClick: function () { return load(5); } })
+      ]);
+      loadRow.className = loadRow.className.replace('mb-2', 'mt-2 mb-0');
+      body.parentNode.appendChild(loadRow);
+      d.appendChild(loadCard);
+      r.append(a, b, cc, d);
       return r;
     })()
   ]);

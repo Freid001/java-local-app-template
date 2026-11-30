@@ -348,3 +348,29 @@ test('UI.block: a point can have points under it ({text, points})', () => {
   const withLink = w.UI.block('info', null, [{ text: 'Links:', points: [w.UI.link('Docs', '#', { inBlock: true })] }]);
   assert.strictEqual(withLink.querySelector('ul ul a').textContent, 'Docs', 'a link as a point');
 });
+
+test('UI.card: a search box in the header calls back as you type; a loading bar slides, fills, hides', () => {
+  const w = load(['ui.js']);
+  const seen = [];
+  const c = w.UI.card({ title: 'Find', body: 'x', search: ['Search things', (q) => seen.push(q)] });
+  const input = c.querySelector('.card-header input');
+  assert.ok(input, 'search box in the header');
+  assert.strictEqual(input.placeholder, 'Search things');
+  assert.strictEqual(c.search, input);
+  input.value = ' app ';
+  input.dispatchEvent(new w.Event('input'));
+  assert.deepStrictEqual(seen, ['app']);
+
+  const bar = c.querySelector('.ui-card-bar');
+  assert.match(bar.className, /d-none/, 'hidden until loading');
+  c.loading();
+  assert.doesNotMatch(bar.className, /d-none/);
+  assert.match(bar.className, /ui-card-bar-unknown/, 'slides when not known how long');
+  c.loading([2, 5]);
+  assert.doesNotMatch(bar.className, /ui-card-bar-unknown/);
+  assert.strictEqual(c.querySelector('.ui-card-bar-fill').style.width, '40%');
+  c.loading(0.9);
+  assert.strictEqual(c.querySelector('.ui-card-bar-fill').style.width, '90%');
+  c.loading(false);
+  assert.match(bar.className, /d-none/);
+});
