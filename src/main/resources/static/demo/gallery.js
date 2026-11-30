@@ -63,9 +63,9 @@
       var r = el('div', 'row g-2');
       var a = el('div', 'col-md-6'), b = el('div', 'col-md-6');
       // a made-up picture (a drawing in the page, so it shows without the internet)
-      var picture = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 150">' +
-        '<rect width="400" height="150" fill="#dfe7ee"/><circle cx="320" cy="40" r="18" fill="#f2c14e"/>' +
-        '<path d="M0 150 L110 60 L190 130 L260 80 L400 150 Z" fill="#7a9e7e"/></svg>');
+      var picture = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">' +
+        '<rect width="150" height="150" fill="#dfe7ee"/><circle cx="110" cy="40" r="16" fill="#f2c14e"/>' +
+        '<path d="M0 150 L50 70 L90 125 L120 90 L150 150 Z" fill="#7a9e7e"/></svg>');
       a.appendChild(UI.card({ title: 'A Card', image: [picture, 'Hills and a sun'], body: [UI.heading('A Sub-heading'), el('div', null, 'Its content.'),
         UI.heading('Another Part'), el('div', null, 'More of its content.')] }));
       b.appendChild(UI.card({ title: 'A Card With Tabs', tabs: [

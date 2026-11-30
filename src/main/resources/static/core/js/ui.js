@@ -10,7 +10,7 @@
 //               search: [placeholder, onInput] puts a search box in the header (card.search is its input);
 //               card.loading() shows a sliding bar under the header, card.loading(0.4 | [2, 5]) fills it, (false) hides it
 //               tabs: [[id, label, body, onOpen]]: onOpen(pane) runs each time a tab is clicked (e.g. to load it)
-//               image: url or [url, description] shows a picture across the card, under its header
+//               image: url or [url, description] shows a square picture, in a border, on the right of the content
 //             UI.heading(text)                     a sub-heading inside a card, splitting it into parts (no space above the first)
 // Buttons     UI.button(label, {kind, size, icon, title, onClick})   kind: theme | outline | secondary | danger | info |
 //               success | warning | danger-block (the last four: filled with their block's colour, for inside a block).
@@ -128,12 +128,6 @@ window.UI = (function () {
     var bar = el('div', 'ui-card-bar d-none'), fillBar = el('div', 'ui-card-bar-fill');
     bar.appendChild(fillBar);
     c.appendChild(bar);
-    if (opts.image) {   // a picture across the card, under its header (image: url or [url, description])
-      var img = el('img', 'ui-card-img');
-      img.src = Array.isArray(opts.image) ? opts.image[0] : opts.image;
-      img.alt = Array.isArray(opts.image) ? opts.image[1] : '';
-      c.appendChild(img);
-    }
     c.loading = function (done) {
       bar.classList.toggle('d-none', done === false);
       var known = typeof done === 'number' || Array.isArray(done);
@@ -162,7 +156,17 @@ window.UI = (function () {
       head.appendChild(pills);
       c.appendChild(panes);
     } else {
-      c.appendChild(fill(el('div', 'card-body small'), opts.body));
+      var cardBody = el('div', 'card-body small');
+      if (opts.image) {   // a square picture on the right of the content, in a border (image: url or [url, description])
+        cardBody.classList.add('d-flex', 'gap-3', 'align-items-start');
+        var img = el('img', 'img-thumbnail ui-card-img');
+        img.src = Array.isArray(opts.image) ? opts.image[0] : opts.image;
+        img.alt = Array.isArray(opts.image) ? opts.image[1] : '';
+        cardBody.append(fill(el('div', 'flex-grow-1'), opts.body), img);
+      } else {
+        fill(cardBody, opts.body);
+      }
+      c.appendChild(cardBody);
     }
     if (opts.updated || opts.source) {
       var foot = el('div', 'card-footer bg-transparent py-1 small text-muted d-flex justify-content-between gap-2');
