@@ -34,7 +34,7 @@
   ]));
 
   // ---------------------------------------------------------------- layout
-  section('Page and Card', null, [
+  section('Cards', null, [
     (function () {
       var r = el('div', 'row g-2');
       var a = el('div', 'col-md-6'), b = el('div', 'col-md-6');
