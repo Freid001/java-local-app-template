@@ -264,7 +264,7 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 .ui-compare td, .ui-compare th { padding-top:.3rem; padding-bottom:.3rem; }
 
 /* A card body that's only tables (one at a time, or several, e.g. a group per tab): add ui-flush, and its tables go
-   edge to edge like Table Card's, the first and last columns lined up with the header's text */
+   edge to edge like Card With Table's, the first and last columns lined up with the header's text */
 .card-body.ui-flush { padding:0; }
 .ui-flush :is(.ui-table, .ui-compare) :is(th, td):first-child { padding-left:1rem; }
 .ui-flush :is(.ui-table, .ui-compare) :is(th, td):last-child { padding-right:1rem; }
@@ -302,5 +302,5 @@ html[data-bs-theme=dark] { --theme-ink:color-mix(in srgb, var(--theme) 35%, #fff
 /* The Templates and Components pages: the example a link named (#ex-...), outlined for a moment */
 .ui-gallery-target { outline:3px solid #00e676; outline-offset:4px; border-radius:6px; transition:outline-color .4s; }
 
-/* a Table Card's pages, with tabs: under its table, in its tab (no tabs: the card's footer) */
+/* a Card With Table's pages, with tabs: under its table, in its tab (no tabs: the card's footer) */
 .ui-tab-pages { border-top: 1px solid var(--bs-border-color); padding-top: .35rem; margin-top: .35rem; }

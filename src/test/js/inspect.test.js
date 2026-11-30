@@ -14,7 +14,7 @@ test('every piece of the kit names its template, with the options it was made wi
   assert.strictEqual(card.querySelector('.card-footer').getAttribute('data-ui'), 'Footer: Updated & Source',
     'its updated / source footer: the footer template, built in (a template in a template: named too)');
   const t = Cards.table({ title: 'Records', columns: [{ key: 'n', label: 'Name' }], rows: [{ n: 'A' }] });
-  assert.strictEqual(t.getAttribute('data-ui'), 'Table Card', 'the card template, not just "Card"');
+  assert.strictEqual(t.getAttribute('data-ui'), 'Card With Table', 'the card template, not just "Card"');
   assert.strictEqual(t.querySelector('.ui-table').getAttribute('data-ui'), 'Table');
   assert.strictEqual(Footers.usage([{ api: 'Example API', used: 1, limit: 10 }]).getAttribute('data-ui'), 'Footer: Usage');
   assert.strictEqual(UI.compare({ left: 'A', right: 'B', rows: [] }).getAttribute('data-ui'), 'Compare');
@@ -58,14 +58,14 @@ test('On: the overlay outlines and names each part, counts them, and lists them;
   Inspect.set(true);
   assert.strictEqual(w.store['ui.inspect'], 'on');
   const labels = document.querySelectorAll('.ui-inspect-label').map(l => l.textContent);
-  assert.deepStrictEqual(labels, ['Table Card', 'Custom'], 'a card of a table: named as the Templates page has it');
+  assert.deepStrictEqual(labels, ['Card With Table', 'Custom'], 'a card of a table: named as the Templates page has it');
   assert.ok(document.querySelector('.ui-inspect-own'), 'the app\'s own in red');
   const pill = document.querySelector('.ui-inspect-pill');
   assert.strictEqual(pill.textContent, '1 template · 0 components · 1 custom', '(the table: in the card, so the card\'s)');
   pill.click();
   const list = document.querySelectorAll('.modal').pop();
   assert.strictEqual(list.querySelector('.modal-title').textContent, 'Templates on This Page');
-  assert.match(list.textContent, /Table Card1title, body/);
+  assert.match(list.textContent, /Card With Table1title, body/);
   assert.match(list.textContent, /Made by the app.*Card1/);
   Inspect.set(false);
   assert.strictEqual(w.store['ui.inspect'], 'off');
