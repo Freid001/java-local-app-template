@@ -11,7 +11,7 @@
 //             UI.icon(name)                        an icon: info, eye, eyeOff, x, plus, refresh, check, warning, search
 // Links       UI.link(text, href, {external, inBlock, onClick})   grey and underlined; in a block, its colour
 // Messages    UI.block(kind, title, points, button) a coloured block (info | success | warning | danger): bold title, short
-//               bullets ([text, true]: bold) or a sentence, a button inside
+//               bullets ([text, true]: bold; {text, points}: with bullets under it) or a sentence, a button inside
 //             notify(text, kind), progress(id, text)   pop-up messages, top right (app.js)
 // Pop-ups     UI.modal({title, body, size, buttons})   a pop-up made on the spot: size sm | (normal) | lg; scrolls if long
 //             UI.confirm({title, block, boxes, ok, danger, typeToConfirm})   asks first: resolves true (OK) or false
@@ -199,7 +199,17 @@ window.UI = (function () {
     if (title) box.appendChild(el('div', 'fw-semibold mb-1', title));
     if (Array.isArray(points)) {
       var ul = el('ul', 'mb-0 ps-3');
-      points.forEach(function (t) { ul.appendChild(Array.isArray(t) ? el('li', 'fw-semibold', t[0]) : el('li', null, t)); });
+      points.forEach(function (t) {
+        if (t && typeof t === 'object' && !Array.isArray(t)) {   // {text, points: [...], bold}: a point with points under it
+          var li = el('li', t.bold ? 'fw-semibold' : null, t.text);
+          var sub = el('ul', 'mb-0 ps-3');
+          (t.points || []).forEach(function (x) { sub.appendChild(el('li', null, x)); });
+          li.appendChild(sub);
+          ul.appendChild(li);
+          return;
+        }
+        ul.appendChild(Array.isArray(t) ? el('li', 'fw-semibold', t[0]) : el('li', null, t));
+      });
       box.appendChild(ul);
     } else if (points) {
       box.appendChild(typeof points === 'string' ? el('div', null, points) : points);
