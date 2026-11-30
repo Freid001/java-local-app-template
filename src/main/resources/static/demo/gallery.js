@@ -115,7 +115,7 @@
         { time: '09:05', text: 'Record added', detail: 'Garden', initials: 'GD', kind: 'success' }], { live: true });
       var liveTimer = null, sent = 0;
       var playButton = UI.headButton('pause', 'Pause', function () { liveTimer ? stopLive() : startLive(); });
-      playButton.classList.add('d-none');   // only while Load Live is open
+      playButton.classList.add('d-none');   // only while Live is open
       function setPlay(on) { playButton.set(on ? 'pause' : 'play', on ? 'Pause' : 'Play'); }
       function startLive() {
         if (liveTimer) return;
@@ -136,9 +136,9 @@
       }
       var liveTop = el('div', 'small text-muted mb-2', 'Something new every 6 seconds: pause or play it in the header.');
       loadCard = UI.card({ title: 'A Card Loading', updated: 'Updated 2 minutes ago', actions: [playButton], tabs: [
-        ['galleryLoadA', 'Load Once', [el('div', null, 'Click a tab to load it.')], load()],
-        ['galleryLoadLive', 'Load Live', [liveTop, feed], function () { if (!sent) startLive(); }],
-        ['galleryLoadB', 'Load Steps', [el('div', null, 'Click a tab to load it.')], load(5)]
+        ['galleryLoadA', 'Once', [el('div', null, 'Click a tab to load it.')], load()],
+        ['galleryLoadB', 'Steps', [el('div', null, 'Click a tab to load it.')], load(5)],
+        ['galleryLoadLive', 'Live', [liveTop, feed], function () { if (!sent) startLive(); }]
       ] });
       loadCard.querySelectorAll('[data-bs-toggle="tab"]').forEach(function (t) {
         t.addEventListener('shown.bs.tab', function () {
