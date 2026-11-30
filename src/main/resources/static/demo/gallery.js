@@ -18,6 +18,8 @@
     list.forEach(function (x) { d.appendChild(x); });
     return d;
   }
+  /** Pieces side by side, for a row of UI.rows. */
+  function line(list) { var d = row(list); d.classList.remove('mb-2'); return d; }
   /** A small heading inside a section. */
   function sub(text) { return UI.heading(text); }
   /** A link that opens a pop-up (e.g. "what's this?"), not another page. */
@@ -158,35 +160,34 @@
 
   // ---------------------------------------------------------------- buttons (and links)
   section('Buttons', null, [
-    sub('Styles'),
-    row([UI.button('Save'), UI.button('Edit', { kind: 'outline' }), UI.button('Cancel', { kind: 'secondary' }),
-         UI.button('Delete', { kind: 'danger' })]),
-    sub('Small'),
-    row([UI.button('Refresh', { size: 'sm', icon: 'refresh', title: 'Click: busy for a moment',
+    UI.rows([
+      ['Styles', line([UI.button('Save'), UI.button('Edit', { kind: 'outline' }), UI.button('Cancel', { kind: 'secondary' }),
+         UI.button('Delete', { kind: 'danger' })])],
+      ['Small', line([UI.button('Refresh', { size: 'sm', icon: 'refresh', title: 'Click: busy for a moment',
            onClick: function () { return work(2000).then(function () { notify('Refreshed.', 'success'); }); } }),
          UI.button('Add', { size: 'sm', kind: 'outline', icon: 'plus' }),
-         UI.button('Turned off', { size: 'sm', disabled: true })]),
-    sub('Icon Button'),
-    (function () {
-      var t = el('div', 'fw-semibold');
-      t.append(document.createTextNode('Usage'), UI.iconButton('info', 'What this is', function () {
-        UI.modal({ title: 'Usage', body: UI.block('info', null, 'A little more about it: opened from the ⓘ next to its title.') });
-      }));
-      return t;
-    })(),
-    sub('Links'),
-    row([UI.link('Opens Page', '/gallery'), UI.link('Opens New Tab', 'https://github.com', { external: true }),
-         popupLink(false)])
+         UI.button('Turned off', { size: 'sm', disabled: true })])],
+      ['Icon Button', (function () {
+        var t = el('div', 'fw-semibold');
+        t.append(document.createTextNode('Usage'), UI.iconButton('info', 'What this is', function () {
+          UI.modal({ title: 'Usage', body: UI.block('info', null, 'A little more about it: opened from the ⓘ next to its title.') });
+        }));
+        return t;
+      })()],
+      ['Links', line([UI.link('Opens Page', '/gallery'), UI.link('Opens New Tab', 'https://github.com', { external: true }),
+         popupLink(false)])]
+    ])
   ], "UI.button('Save', { kind: 'theme' | 'outline' | 'secondary' | 'danger', size: 'sm', icon, onClick: () => promise })  ·  " +
      "UI.busy(button, promise)  ·  UI.iconButton('info', title, onClick)  ·  UI.link(text, href, { external })");
 
   // ---------------------------------------------------------------- pop-ups
   section('Pop-ups', null, [
-    row([UI.button('Basic', { kind: 'outline', onClick: function () {
+    UI.rows([
+      ['Basic', UI.button('Open', { kind: 'outline', onClick: function () {
            UI.modal({ title: 'Basic', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
              UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/gallery'))])] });
-         } }),
-         UI.button('Detailed', { kind: 'outline', onClick: function () {
+         } }), 'For most things.'],
+      ['Detailed', UI.button('Open', { kind: 'outline', onClick: function () {
            UI.details({ title: 'Kitchen Renovation', subtitle: 'Home · Started March 2026',
              badges: [['On Track', 'success'], ['Due June', 'muted']],
              facts: [['Owner', 'You'], ['Budget', '£8,000'], ['Due', '30 Jun']],
@@ -196,17 +197,18 @@
                { title: 'Spending', rows: [['Materials', '£1,200'], ['Labour', '£800'], ['Total', '£2,000', ['Under Budget', 'success']]] },
                { title: 'Time', rows: [['Hours', 36], ['Per Week', 9]] }]],
                ['Overall', [{ title: 'Tasks', rows: [['Done', 30], ['Open', 20, ['On Track', 'success']]] }]]] });
-         } }),
-         UI.button('Confirmation', { kind: 'outline', onClick: function () {
+         } }), 'Everything about one record.'],
+      ['Confirmation', UI.button('Open', { kind: 'outline', onClick: function () {
            UI.confirm({ title: 'Archive Records', block: ['Archives last year\'s records', 'Keeps this year\'s'], ok: 'Archive Records',
              boxes: [UI.box('Archives', ['Records before 2026']), UI.box('Keeps', ['This year\'s records', 'Your settings'])] })
              .then(function (yes) { notify(yes ? 'You said yes.' : 'Cancelled.', yes ? 'success' : 'info'); });
-         } }),
-         UI.button('Danger Confirmation', { kind: 'danger', onClick: function () {
+         } }), 'Asks before doing something.'],
+      ['Danger Confirmation', UI.button('Open', { kind: 'danger', onClick: function () {
            UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
              ok: 'Delete All Records', typeToConfirm: 'DELETE' })
              .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });
-         } })])
+         } }), 'Asks before something that can\'t be undone.']
+    ])
   ], "UI.modal({ title, body, buttons: [{ label, kind, onClick }] })  ·  " +
      "UI.confirm({ title, block, boxes, ok, danger, typeToConfirm }).then(yes => …)  ·  UI.box(title, items, link), UI.boxes([...])  ·  " +
      "UI.details({ title, subtitle, image | initials, badges, facts, stats, sections | tabs: [[label, [{ title, rows: [[label, value, [badge, kind]]] }]]] })");
@@ -271,7 +273,7 @@
      "UI.link(text, href, { inBlock: true })");
 
   // ---------------------------------------------------------------- bits
-  var stats = el('div', 'row g-2 mb-2');
+  var stats = el('div', 'row g-2');
   [['Spent this month', '£239.85', '5 payments', null], ['Budget left', '£160.15', 'of £400', 'success'],
    ['Over budget', '2', 'categories', 'danger']].forEach(function (s) {
     var col = el('div', 'col-md-4');
@@ -279,28 +281,23 @@
     stats.appendChild(col);
   });
   section('Badges, Chips, Bars and More', null, [
-    sub('Badges'),
-    row([UI.badge('Theme', 'theme'), UI.badge('Done', 'success'), UI.badge('Due soon', 'warning'), UI.badge('Overdue', 'danger'),
-         UI.badge('New', 'info'), UI.badge('Draft', 'muted')]),
-    sub('Chips'),
-    row([UI.chip('Work', function () {}), UI.chip('Home', function () {}), UI.chip('Can\'t remove')]),
-    sub('Progress Bars'),
-    UI.progressBar(40, 100, '40 of 100 calls used · 60 left', ['About 3 a day', 'At this rate']),
-    UI.progressBar(80, 100, '80 of 100 used'),
-    UI.progressBar(95, 100, '95 of 100 used'),
-    sub('Stat Tiles'), stats,
-    sub('Figures'),
-    UI.columns([UI.figures('This Month', [['Entries', 12], ['Per week', '3.0', ['Good', 'success']], ['Missed', 1]]),
-                UI.figures('This Year', [['Entries', 140], ['Per week', '2.9', ['Good', 'success']]])]),
-    sub('Empty and Loading'),
-    row([UI.empty('No records yet', 'Add one to get started.', UI.button('Add Record', { size: 'sm', icon: 'plus' })), UI.loading()]),
-    sub('Tooltip'), UI.tooltip(UI.badge('Hover me', 'info'), 'A tooltip:\nsays a bit more on hover'),
-    sub('Icons'),
-    row(['info', 'eye', 'eyeOff', 'x', 'plus', 'refresh', 'check', 'warning', 'search'].map(function (n) {
-      var s = el('span', 'd-inline-flex align-items-center gap-1 small text-muted');
-      s.append(UI.icon(n), document.createTextNode(n));
-      return s;
-    }))
+    UI.rows([
+      ['Badges', line([UI.badge('Theme', 'theme'), UI.badge('Done', 'success'), UI.badge('Due soon', 'warning'), UI.badge('Overdue', 'danger'),
+         UI.badge('New', 'info'), UI.badge('Draft', 'muted')])],
+      ['Chips', line([UI.chip('Work', function () {}), UI.chip('Home', function () {}), UI.chip('Can\'t remove')])],
+      ['Progress Bars', [UI.progressBar(40, 100, '40 of 100 calls used · 60 left', ['About 3 a day', 'At this rate']),
+         UI.progressBar(80, 100, '80 of 100 used'), UI.progressBar(95, 100, '95 of 100 used')]],
+      ['Stat Tiles', stats],
+      ['Figures', UI.columns([UI.figures('This Month', [['Entries', 12], ['Per week', '3.0', ['Good', 'success']], ['Missed', 1]]),
+         UI.figures('This Year', [['Entries', 140], ['Per week', '2.9', ['Good', 'success']]])])],
+      ['Empty and Loading', line([UI.empty('No records yet', 'Add one to get started.', UI.button('Add Record', { size: 'sm', icon: 'plus' })), UI.loading()])],
+      ['Tooltip', UI.tooltip(UI.badge('Hover me', 'info'), 'A tooltip:\nsays a bit more on hover')],
+      ['Icons', line(['info', 'eye', 'eyeOff', 'x', 'plus', 'refresh', 'check', 'warning', 'search'].map(function (n) {
+        var sp = el('span', 'd-inline-flex align-items-center gap-1 small text-muted');
+        sp.append(UI.icon(n), document.createTextNode(n));
+        return sp;
+      }))]
+    ])
   ], "UI.badge(text, kind)  ·  UI.chip(text, onRemove)  ·  UI.progressBar(used, limit, text, [right, tip])  ·  UI.stat(label, value, note, kind)  ·  " +
      "UI.figures(title, [[label, value, [badge, kind]]])  ·  UI.columns([boxes])  ·  UI.empty(title, text, button)  ·  UI.loading(text)  ·  " +
      "UI.tooltip(element, text)  ·  UI.icon(name)");
