@@ -59,7 +59,7 @@
 
   // ---------------------------------------------------------------- messages
   // each kind once: its block says when to use it (as a block on the page), and its buttons show its pop-up messages
-  function buttonsRow(list) { var d = el('div', 'd-flex flex-wrap gap-2'); list.forEach(function (x) { d.appendChild(x); }); return d; }
+  function buttonsRow(list) { var d = el('div', 'd-flex flex-wrap align-items-center gap-2'); list.forEach(function (x) { d.appendChild(x); }); return d; }
   var importing = function () {
     var steps = 5, n = 0;
     progress('galleryBar', 'Importing… 0 of ' + steps, [0, steps]);
@@ -80,7 +80,8 @@
       'when it\'s known how far it\'s got, sliding when it isn\'t', 'Pop-up: goes after 5 seconds'],
       [UI.button('Show Pop-up', { kind: 'info', size: 'sm', onClick: function () { notify('3 new records since yesterday.', 'info'); } }),
        UI.button('Import', { kind: 'info', size: 'sm', title: 'How far it\'s got is known: the bar fills up', onClick: importing }),
-       UI.button('Connect', { kind: 'info', size: 'sm', title: 'How long isn\'t known: the bar slides', onClick: connecting })]],
+       UI.button('Connect', { kind: 'info', size: 'sm', title: 'How long isn\'t known: the bar slides', onClick: connecting }),
+       UI.link('Read more', '#', { inBlock: true })]],   // a link in a block takes its colour
     ['success', 'Success', ['Use for: something that worked (saved, refreshed, imported)', 'Pop-up: goes after 5 seconds'],
       [UI.button('Show Pop-up', { kind: 'success', size: 'sm', onClick: function () { notify('Saved.', 'success'); } })]],
     ['warning', 'Warning', ['Use for: done, but with a problem worth knowing, or something coming up (an allowance nearly used)',
@@ -98,12 +99,10 @@
     col.appendChild(blk);
     blocks.appendChild(col);
   });
-  var linkBlock = UI.block('info', 'With a link', el('div'));
-  linkBlock.lastChild.append(document.createTextNode('Links inside a block take its colour: '), UI.link('Read more', '#', { inBlock: true }));
   section('Messages', 'Four kinds, each in two forms: a block that stays on the page (a bold title, short points, its ' +
     'buttons inside, filled with its colour as in Settings), and a pop-up message that comes and goes top right. Each ' +
     'block says when to use it, and its buttons show its pop-ups.', [
-    blocks, linkBlock
+    blocks
   ], "UI.block('info' | 'success' | 'warning' | 'danger', title, points, button)  ·  notify(text, 'info' | 'success' | 'warning' | 'danger')  ·  " +
      "progress(id, text, [n, of]) … progress(id, null)  ·  button kinds inside a block: 'info' | 'success' | 'warning' | 'danger-block'  ·  " +
      "UI.link(text, href, { inBlock: true })");
