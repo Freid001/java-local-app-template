@@ -25,7 +25,7 @@
   /** A link that opens a pop-up (e.g. "what's this?"), not another page. */
   function popupLink(inBlock) {
     return UI.link('Opens Widget', '#', { inBlock: inBlock, onClick: function () {
-      UI.modal({ title: 'A Pop-up', body: UI.block('info', null, 'Opened from a link: for a little more detail without leaving the page.') });
+      UI.modal({ title: 'Pop-up', body: UI.block('info', null, 'Opened from a link: for a little more detail without leaving the page.') });
     } });
   }
   /** Something that takes a while (a refresh, a save...): done after ms. */
@@ -68,21 +68,21 @@
       var picture = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">' +
         '<rect width="150" height="150" fill="#dfe7ee"/><circle cx="110" cy="40" r="16" fill="#f2c14e"/>' +
         '<path d="M0 150 L50 70 L90 125 L120 90 L150 150 Z" fill="#7a9e7e"/></svg>');
-      a.appendChild(UI.card({ title: 'A Card', image: [picture, 'Hills and a sun'], body: [UI.heading('A Sub-heading'), el('div', null, 'Its content.'),
+      a.appendChild(UI.card({ title: 'Card', image: [picture, 'Hills and a sun'], body: [UI.heading('Sub-heading'), el('div', null, 'Its content.'),
         UI.heading('Another Part'), el('div', null, 'More of its content.')] }));
-      b.appendChild(UI.card({ title: 'A Card With Tabs', tabs: [
+      b.appendChild(UI.card({ title: 'Card With Tabs', tabs: [
         ['galleryTabA', 'First', [el('div', null, 'The first tab.')]],
         ['galleryTabB', 'Second', [el('div', null, 'The second tab.')]]
       ] }));
       var cc = el('div', 'col-md-6'), d = el('div', 'col-md-6');
-      // a card with a search box in its header: the table below narrows as you type
+      // a card with a table: sortable, with totals, and a search box in the header that narrows it as you type
       var found = UI.table({ sort: ['name', 'asc'], totals: true, columns: [
         { key: 'name', label: 'Name' }, { key: 'type', label: 'Type', render: function (v) { return UI.badge(v, 'muted'); } },
         { key: 'count', label: 'Count', align: 'end', total: true }], rows: [
         { name: 'Apples', type: 'Fruit', count: 12 }, { name: 'Carrots', type: 'Vegetable', count: 8 },
         { name: 'Cherries', type: 'Fruit', count: 30 }, { name: 'Leeks', type: 'Vegetable', count: 3 },
         { name: 'Oats', type: 'Grain', count: 5 }] });
-      cc.appendChild(UI.card({ title: 'A Card With Search', search: ['Search', found.find], body: [found],
+      cc.appendChild(UI.card({ title: 'Card With Table', search: ['Search', found.find], body: [found],
         source: ['Example API', 'https://example.com'] }));
       // a card loading: clicking a tab loads it, the bar sliding (not known how long) or filling (in steps); Live
       // gets something new every few seconds, with the refresh bar filling until the next, until it's paused
@@ -136,7 +136,7 @@
         feed.live(false);
         loadCard.nextRefresh(false);
       }
-      loadCard = UI.card({ title: 'A Card Loading', updated: 'Updated 2 minutes ago', actions: [playButton], tabs: [
+      loadCard = UI.card({ title: 'Card Loading', updated: 'Updated 2 minutes ago', actions: [playButton], tabs: [
         ['galleryLoadA', 'Once', [el('div', null, 'Click a tab to load it.')], load()],
         ['galleryLoadB', 'Steps', [el('div', null, 'Click a tab to load it.')], load(5)],
         ['galleryLoadLive', 'Live', [feed], function () { if (!sent) startLive(); }]
