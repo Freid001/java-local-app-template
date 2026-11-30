@@ -126,6 +126,23 @@ test('a template\'s or component\'s label is a link to its example (a new tab); 
   Inspect.set(false);
 });
 
+test('already on the Templates page: a label goes to its example on this page (no new tab); the same one again: shown again', () => {
+  const w = kit();
+  const { UI, Inspect, document } = w;
+  w.location.pathname = '/ui/templates';
+  w.location.hash = '#ex-card';
+  let shown = 0;
+  w.addEventListener('hashchange', () => shown++);
+  document.body.append(UI.card({ title: 'Records', body: 'x' }));
+  Inspect.set(true);
+  const card = document.querySelectorAll('.ui-inspect-label').find(l => l.textContent === 'Card');
+  assert.strictEqual(card.href, '/ui/templates#ex-card');
+  assert.ok(!card.target, 'not a new tab');
+  card.click();
+  assert.strictEqual(shown, 1, 'the page brings it into view again');
+  Inspect.set(false);
+});
+
 test('custom inside a template: a hand-made table or plain note in a card\'s body or tab is caught; the template\'s own text isn\'t', () => {
   const { UI, Cards, Inspect, document } = kit();
   const handTable = document.createElement('table');   // e.g. a hand-made H2H list, in a template's tab

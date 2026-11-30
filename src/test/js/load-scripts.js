@@ -68,10 +68,11 @@ function load(files, options) {
     scrollTo: () => {}
   };
   sandbox.window = sandbox;
-  // the window's own events (resize, scroll): kept, not fired
+  // the window's own events (resize, scroll, hashchange): kept, fired only by dispatchEvent
   const winListeners = {};
   sandbox.addEventListener = (type, fn) => { (winListeners[type] = winListeners[type] || []).push(fn); };
   sandbox.removeEventListener = (type, fn) => { winListeners[type] = (winListeners[type] || []).filter(f => f !== fn); };
+  sandbox.dispatchEvent = e => { (winListeners[e.type] || []).forEach(fn => fn(e)); return true; };
   vm.createContext(sandbox);
   if (options.html) document.body.innerHTML = options.html;   // the page's elements, before its scripts run
   const run = (dir, f) => vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), sandbox, { filename: path.join(dir, f) });

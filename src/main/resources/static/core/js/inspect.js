@@ -139,7 +139,16 @@ window.Inspect = (function () {
     var label = document.createElement(href ? 'a' : 'span');
     label.className = 'ui-inspect-label';
     label.textContent = name;
-    if (href) { label.href = href; label.target = '_blank'; label.rel = 'noopener'; }
+    if (href) {
+      label.href = href;
+      var here = href.split('#')[0] === location.pathname;   // already on that page: go to the example on it
+      if (!here) { label.target = '_blank'; label.rel = 'noopener'; }
+      else label.addEventListener('click', function (e) {
+        if (location.hash !== '#' + href.split('#')[1]) return;   // (a new hash: the page brings it into view itself)
+        e.preventDefault();   // the same one again: bring it into view again
+        window.dispatchEvent(new Event('hashchange'));
+      });
+    }
     if (tip) label.title = tip + (href ? '\nClick to see it on the ' + (href.indexOf(COMPONENTS_PAGE) === 0 ? 'Components' : 'Templates') + ' page' : '');
     box.appendChild(label);
     (fixed ? top : layer).appendChild(box);
