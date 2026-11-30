@@ -4,14 +4,16 @@
 //
 // Cards.basic({title, image, parts: [[heading, content]] or body, actions, updated, source})   Card
 // Cards.basic({title, tabs: [[label, content, onOpen]], ...}) a Card with tabs (Cards.tabs: the same)  Card
+// Every card type is a Card (title, actions, note, updated, source, footer, image) and takes tabs: [[label, that tab's
+// own options (as the card's: columns and rows, rows, tiles, a chart), onOpen]] (no tabs: the card's options make it).
 // Cards.table({title, columns, rows, sort, totals, search, empty, onRow, actions, pageSize, source, updated})
-//   Card With Table (search: a placeholder, or false for none; headers: false for no heading row; pageSize: pages, with Footers.pagination as its footer;
-//   card.table is the table: .add, .remove, .redraw, .refresh)
-// Cards.chart({title, views: [{label, type, labels, values, format, title}], updated, source})   Card With Chart
+//   Table Card (search: a placeholder, or false for none; headers: false for no heading row; pageSize: pages, with Footers.pagination as its footer;
+//   card.table is the table: .add, .remove, .redraw, .refresh; with tabs, card.tables: one each, the search box finds in all)
+// Cards.chart({title, views: [{label, type, labels, values, format, title}], updated, source})   Chart Card
 //   (one view: no tabs; several: a tab each)
-// Cards.inputs({title, rows: [[name, control, note]]})                                         Card With Inputs
-// Cards.grid({title, tiles: [{title, note, kind}], minRem})                                     Card With Grid
-// Cards.loading({title, updated, tabs: [...]})                                                  Card Loading
+// Cards.inputs({title, rows: [[name, control, note]]})                                         Input Card
+// Cards.grid({title, tiles: [{title, note, kind}], minRem})                                     Grid Card
+// Cards.loading({title, updated, tabs: [...]})                                                  Loading Card
 //   a tab: {label, load: () => promise of its content}  (the bar slides until it's there)
 //          {label, steps: n, step: i => promise, done: content}  (the bar fills a step at a time)
 //          {label, live: {every, items, next: () => item, max}}  (a timeline: something new every `every` ms, Play /
@@ -70,35 +72,64 @@ window.Cards = (function () {
     }) }));
   }
 
-  /** Card With Table: the table edge to edge, a search box in the header (unless search: false), its source below. */
-  function table(o) {
-    var t = UI.table({ columns: o.columns, rows: o.rows, sort: o.sort, totals: o.totals, empty: o.empty, onRow: o.onRow, actions: o.actions,
-      pageSize: o.pageSize, headers: o.headers, limit: o.limit });
-    var c = UI.card(withOpts(o, { body: [t], search: o.search === false ? null : [o.search || 'Search', t.find],
-      footer: o.footer || (o.pageSize ? Footers.pagination(t) : null) }));
-    c.table = t;
+  /**
+   * Any card type's tabs, as Card's: o.tabs: [[label, the options for that tab's content (as the card's own: columns
+   * and rows, rows, tiles...), onOpen(pane)]]; make(options) builds one: {body: [...], table: (a table, if any)}.
+   * Without tabs, the card's own options make its one body. The card's tables are on card.tables (and card.table: the
+   * first); a search box in the header searches all of them.
+   */
+  function variant(o, make, extra) {
+    var made = o.tabs ? o.tabs.map(function (t) { return make(Object.assign({}, o, { tabs: null }, t[1] || {}), t[1] || {}); }) : [make(o, o)];
+    var tables = made.map(function (m) { return m.table; }).filter(Boolean);
+    var x = extra ? extra(tables) : {};
+    if (o.tabs) {
+      x.tabs = o.tabs.map(function (t, i) { return [uid('tab'), t[0], made[i].body, t[2]]; });
+    } else {
+      x.body = made[0].body;
+    }
+    var c = UI.card(withOpts(o, x));
+    c.tables = tables;
+    c.table = tables[0];
     return c;
   }
 
-  /** Card With Chart: one chart, or a tab for each view ({label, type: bar | line | pie, labels, values, format}). */
+  /** Table Card: the table edge to edge, a search box in the header (unless search: false), its source below. Tabs: a table each. */
+  function table(o) {
+    return variant(o, function (t) {
+      var made = UI.table({ columns: t.columns, rows: t.rows, sort: t.sort, totals: t.totals, empty: t.empty, onRow: t.onRow,
+        actions: t.actions, pageSize: t.pageSize, headers: t.headers, limit: t.limit });
+      // pages: under the table (the card's footer; with tabs, in its tab)
+      var body = [made];
+      if (o.tabs && t.pageSize) { var pages = Footers.pagination(made); pages.classList.add('ui-tab-pages'); body.push(pages); }
+      return { body: body, table: made };
+    }, function (tables) {
+      return { search: o.search === false || !tables.length ? null
+        : [o.search || 'Search', function (q) { tables.forEach(function (t) { t.find(q); }); }],
+        footer: o.footer || (!o.tabs && o.pageSize ? Footers.pagination(tables[0]) : null) };
+    });
+  }
+
+  /** Chart Card: one chart, or a tab for each ([[label, chart]], or views: [{label, type: bar | line | pie, labels, values, format}]). */
   function chart(o) {
-    var views = o.views || [o];
-    if (views.length === 1) return UI.card(withOpts(o, { body: [UI.chart(views[0])] }));
-    return UI.card(withOpts(o, { tabs: views.map(function (v) { return [uid('chart'), v.label, [UI.chart(v)]]; }) }));
+    var tabs = o.tabs || (o.views && o.views.length > 1 ? o.views.map(function (v) { return [v.label, v]; }) : null);
+    var one = o.views ? o.views[0] : o;
+    return variant(Object.assign({}, o, { tabs: tabs }), function (all, own) { return { body: [UI.chart(tabs ? own : one)] }; });
   }
 
-  /** Card With Inputs: Settings-style rows ([[name, control, note]]: the name on the left, the control, its note under it). */
+  /** Input Card: Settings-style rows ([[name, control, note]]: the name on the left, the control, its note under it). Tabs: rows each. */
   function inputs(o) {
-    return UI.card(withOpts(o, { body: [UI.rows(o.rows || [])] }));
+    return variant(o, function (t) { return { body: [UI.rows(t.rows || [])] }; });
   }
 
-  /** Card With Grid: tiles ({title, note, kind}) as many to a row as fit: a glance at how things stand. */
+  /** Grid Card: tiles ({title, note, kind}) as many to a row as fit: a glance at how things stand. Tabs: tiles each. */
   function grid(o) {
-    return UI.card(withOpts(o, { body: [UI.grid(o.tiles.map(function (t) { return { title: t.title, note: t.note, kind: t.kind }; }), o.minRem || 9)] }));
+    return variant(o, function (t) {
+      return { body: [UI.grid((t.tiles || []).map(function (x) { return { title: x.title, note: x.note, kind: x.kind }; }), t.minRem || o.minRem || 9)] };
+    });
   }
 
   /**
-   * Card Loading: a tab for each way of loading (see the top of this file). Once and Steps load when their tab's
+   * Loading Card: a tab for each way of loading (see the top of this file). Once and Steps load when their tab's
    * clicked; Live adds something new every few seconds, with Play / Pause next to the title (on every tab).
    */
   function loading(o) {
@@ -165,8 +196,8 @@ window.Cards = (function () {
 
   // each card says which template it is (Template Overlay), and the options it was made with
   var api = { basic: basic, tabs: tabs, table: table, chart: chart, inputs: inputs, grid: grid, loading: loading };
-  var NAMES = { basic: 'Card', tabs: 'Card', table: 'Card With Table', chart: 'Card With Chart',
-    inputs: 'Card With Inputs', grid: 'Card With Grid', loading: 'Card Loading' };
+  var NAMES = { basic: 'Card', tabs: 'Card', table: 'Table Card', chart: 'Chart Card',
+    inputs: 'Input Card', grid: 'Grid Card', loading: 'Loading Card' };
   Object.keys(NAMES).forEach(function (k) {
     var make = api[k];
     api[k] = function (o) { return UI.mark(make.apply(this, arguments), NAMES[k], o); };
