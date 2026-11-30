@@ -1,6 +1,6 @@
 // Gallery (/gallery, templates/demo/gallery.html): every building block of the UI kit, live, in the theme picked. Each
 // section is a card: what they're for, then the pieces (the calls that make them are next to each section here). The examples are made up and generic
-// (notes, records, spending): the template knows nothing about any one app.
+// (records, items): the template knows nothing about any one app.
 (function () {
   var el = UI.el, root = document.getElementById('gallery');
   if (!root) return;
@@ -143,8 +143,8 @@
 
   // ---------------------------------------------------------------- bits
   var stats = el('div', 'row g-2');
-  [['Spent this month', '£239.85', '5 payments', null], ['Budget left', '£160.15', 'of £400', 'success'],
-   ['Over budget', '2', 'categories', 'danger']].forEach(function (s) {
+  [['Records', '128', 'this month', null], ['Done', '96', 'of 128', 'success'],
+   ['Overdue', '2', 'need a look', 'danger']].forEach(function (s) {
     var col = el('div', 'col-md-4');
     col.appendChild(UI.stat(s[0], s[1], s[2], s[3]));
     stats.appendChild(col);
@@ -237,22 +237,21 @@
              UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/gallery'))])] });
          } })]],
       ['Form', [UI.button('Try It', { kind: 'outline', size: 'sm', onClick: function () {
-        var m, f = UI.form({ fields: [{ key: 'name', label: 'Name', required: true, placeholder: 'What it was' },
-          { key: 'amount', label: 'Amount', type: 'money', required: true, placeholder: '0.00' }, { key: 'date', label: 'Date', type: 'date' },
-          { key: 'category', label: 'Category', type: 'select', options: [['Home', 'Home'], ['Work', 'Work'], ['Food', 'Food']] }],
+        var m, f = UI.form({ fields: [{ key: 'name', label: 'Name', required: true, placeholder: 'Its name' },
+          { key: 'count', label: 'Count', type: 'number', required: true, placeholder: '0' }, { key: 'date', label: 'Date', type: 'date' },
+          { key: 'type', label: 'Type', type: 'select', options: [['Draft', 'Draft'], ['Done', 'Done'], ['New', 'New']] }],
           values: { date: new Date().toISOString().slice(0, 10) }, saveLabel: 'Add Record',
           onCancel: function () { m.close(); },
           onSave: function (v) { return work(600).then(function () { m.close(); notify('Added ' + v.name + '.', 'success'); }); } });
         m = UI.modal({ title: 'Add Record', body: f, buttons: [] });
       } })]],
       ['Detailed', [UI.button('Try It', { kind: 'outline', size: 'sm', onClick: function () {
-           UI.details({ title: 'Kitchen Renovation', subtitle: 'Home · Started March 2026',
+           UI.details({ title: 'Example Project', subtitle: 'Created March 2026',
              badges: [['On Track', 'success'], ['Due June', 'muted']],
-             facts: [['Owner', 'You'], ['Budget', '£8,000'], ['Due', '30 Jun']],
-             stats: [['Done', '60%', 'of tasks', 'success'], ['Spent', '£5,200', 'of £8,000'], ['Days Left', 42, 'until due']],
+             facts: [['Owner', 'You'], ['Items', 50], ['Due', '30 Jun']],
+             stats: [['Done', '60%', 'of items', 'success'], ['Open', 20, 'items'], ['Days Left', 42, 'until due']],
              tabs: [['This Month', [
                { title: 'Tasks', rows: [['Done', 12], ['Open', 5, ['Due Soon', 'warning']], ['Overdue', 1, ['Late', 'danger']]] },
-               { title: 'Spending', rows: [['Materials', '£1,200'], ['Labour', '£800'], ['Total', '£2,000', ['Under Budget', 'success']]] },
                { title: 'Time', rows: [['Hours', 36], ['Per Week', 9]] }]],
                ['Overall', [{ title: 'Tasks', rows: [['Done', 30], ['Open', 20, ['On Track', 'success']]] }]]] });
          } })]],
@@ -276,8 +275,8 @@
   var picture = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">' +
     '<rect width="150" height="150" fill="#dfe7ee"/><circle cx="110" cy="40" r="16" fill="#f2c14e"/>' +
     '<path d="M0 150 L50 70 L90 125 L120 90 L150 150 Z" fill="#7a9e7e"/></svg>');   // (a drawing: shows without the internet)
-  var money0 = function (v) { return '£' + Math.round(v); };
-  var months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], spent = [310, 280, 365, 240, 295, 230];
+  var count = function (v) { return String(Math.round(v)); };
+  var months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], added = [31, 28, 36, 24, 29, 23];
   var about = function (name) {
     return function () { UI.modal({ title: name, body: UI.block('info', null, ['What it\'s for, its plans, and getting a key.']) }); };
   };
@@ -290,7 +289,7 @@
         'What the list shows: remembered next time.']];
   }
   var EVENTS = [
-    { text: 'Record added', detail: 'Kitchen', initials: 'KR', kind: 'success', flash: true },
+    { text: 'Record added', detail: 'Record F', initials: 'JS', kind: 'success', flash: true },
     { text: 'Reminder sent', detail: 'Weekly summary', kind: 'info' },
     { text: 'Backup finished', kind: 'theme' }, { text: 'Note changed', detail: 'Alex', initials: 'AM' },
     { text: 'Sync is slow', kind: 'warning' }, { text: 'Upload failed', detail: 'photo.jpg', kind: 'danger', flash: true }];
@@ -301,18 +300,18 @@
     Cards.table({ title: 'Card With Table', source: ['Example API', 'https://example.com'], sort: ['name', 'asc'], totals: true,
       columns: [{ key: 'name', label: 'Name' }, { key: 'type', label: 'Type', render: function (v) { return UI.badge(v, 'muted'); } },
         { key: 'count', label: 'Count', align: 'end', total: true }],
-      rows: [{ name: 'Apples', type: 'Fruit', count: 12 }, { name: 'Carrots', type: 'Vegetable', count: 8 },
-        { name: 'Cherries', type: 'Fruit', count: 30 }, { name: 'Leeks', type: 'Vegetable', count: 3 }, { name: 'Oats', type: 'Grain', count: 5 }] }),
+      rows: [{ name: 'Record A', type: 'Done', count: 12 }, { name: 'Record B', type: 'Draft', count: 8 },
+        { name: 'Record C', type: 'Done', count: 30 }, { name: 'Record D', type: 'Draft', count: 3 }, { name: 'Record E', type: 'New', count: 5 }] }),
     Cards.chart({ title: 'Card With Chart', updated: 'Updated 2 minutes ago', views: [
-      { label: 'Bars', type: 'bar', title: 'Spending per month', labels: months, values: spent, format: money0 },
-      { label: 'Trend', type: 'line', title: 'Spending per month', labels: months, values: spent, format: money0 },
-      { label: 'Pie', type: 'pie', title: 'November by category', labels: ['Home', 'Food', 'Work', 'Other'], values: [120, 65, 30, 15], format: money0 }] }),
+      { label: 'Bars', type: 'bar', title: 'Records per month', labels: months, values: added, format: count },
+      { label: 'Trend', type: 'line', title: 'Records per month', labels: months, values: added, format: count },
+      { label: 'Pie', type: 'pie', title: 'November by type', labels: ['Done', 'Draft', 'New', 'Other'], values: [120, 65, 30, 15], format: count }] }),
     Cards.inputs({ title: 'Card With Inputs', rows: settingRows(1) }),
     Cards.loading({ title: 'Card Loading', updated: 'Updated 2 minutes ago', tabs: [
       { label: 'Once', load: function () { return work(2000).then(function () { return 'Loaded.'; }); } },
       { label: 'Steps', steps: 5, step: function () { return work(500); }, done: 'Loaded in 5 steps.' },
       { label: 'Live', live: { every: 6000, max: 30, items: [{ time: '09:12', text: 'Backup finished', kind: 'theme' },
-        { time: '09:05', text: 'Record added', detail: 'Garden', initials: 'GD', kind: 'success' }],
+        { time: '09:05', text: 'Record added', detail: 'Record E', initials: 'AM', kind: 'success' }],
         next: function (n) {
           var e = EVENTS[n % EVENTS.length];
           return { time: new Date().toTimeString().slice(0, 5), text: e.text, detail: e.detail, initials: e.initials, kind: e.kind, flash: e.flash };
@@ -343,7 +342,7 @@
         costs: [['20 credits per list refresh'], ['300 credits per full refresh', true]],
         used: 9400, limit: 10000, text: '9,400 of 10,000 credits used · 600 left · resets on the 1st', right: ['2 more refreshes this month', 'About 2 a month'] }])),
     Cards.table({ title: 'Pagination', search: false, pageSize: 3, columns: [{ key: 'name', label: 'Name' }, { key: 'count', label: 'Count', align: 'end' }],
-      rows: ['Apples', 'Bananas', 'Carrots', 'Cherries', 'Dates', 'Grapes', 'Leeks', 'Oats'].map(function (n, i) { return { name: n, count: (i * 7) % 13 + 2 }; }) }),
+      rows: [1, 2, 3, 4, 5, 6, 7, 8].map(function (n) { return { name: 'Record ' + n, count: (n * 7) % 13 + 2 }; }) }),
     sample('Info & Danger Zones', (function () {   // (a card has one or the other; both here, side by side)
       var both = el('div', 'row g-2'), left = el('div', 'col-md-6'), right = el('div', 'col-md-6');
       left.appendChild(Footers.zone('info', 'Info Zone', ['Good to know before changing the settings above.'],

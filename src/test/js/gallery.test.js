@@ -69,7 +69,7 @@ test('Gallery: Card With Table: search narrows it, totals add up', async () => {
   const tfoot = card.querySelector('tfoot');
   assert.match(tfoot.textContent, /Total.*58/);
   const input = card.querySelector('.card-header input');
-  input.value = 'veg';
+  input.value = 'draft';
   input.dispatchEvent(new w.Event('input'));
   assert.strictEqual(card.querySelectorAll('tbody tr').length, 2);
 });
@@ -107,7 +107,7 @@ test('Gallery: the Form pop-up: Save checks it first, then the pop-up closes', a
   save.click();
   assert.match(pop.textContent, /Needed\./);
   const [name, amount] = pop.querySelectorAll('input');
-  name.value = 'Lamp'; amount.value = '25';
+  name.value = 'Record F'; amount.value = '25';
   save.click();
   await new Promise(r => setTimeout(r, 700));
   assert.strictEqual(w.modals[w.modals.length - 1].shown, false, 'the pop-up closed');
@@ -124,7 +124,7 @@ test('Gallery: the Pagination footer: 3 rows a page, ‹ 1 2 3 ›, "Showing 4�
   assert.deepStrictEqual(pages(), ['‹', '1', '2', '3', '›']);
   foot.querySelectorAll('.page-link').find(b => b.textContent === '2').click();
   assert.match(foot.textContent, /Showing 4–6 of 8/);
-  assert.strictEqual(card.querySelector('tbody td').textContent, 'Cherries');
+  assert.strictEqual(card.querySelector('tbody td').textContent, 'Record 4');
   foot.querySelectorAll('.page-link').find(b => b.textContent === '›').click();
   assert.match(foot.textContent, /Showing 7–8 of 8/);
 });
