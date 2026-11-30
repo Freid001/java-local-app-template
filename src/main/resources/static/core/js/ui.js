@@ -9,7 +9,7 @@
 //             UI.busy(button, promise)             the same for any button
 //             UI.iconButton(icon, title, onClick)   a small button that's just an icon (ⓘ, eye...)
 //             UI.icon(name)                        an icon: info, eye, eyeOff, x, plus, refresh, check, warning, search
-// Links       UI.link(text, href, {external, inBlock, onClick})   grey (underlined on hover); in a block, its colour
+// Links       UI.link(text, href, {external, inBlock, onClick})   grey and underlined; in a block, its colour
 // Messages    UI.block(kind, title, points, button) a coloured block (info | success | warning | danger): bold title, short
 //               bullets ([text, true]: bold) or a sentence, a button inside
 //             notify(text, kind), progress(id, text)   pop-up messages, top right (app.js)
@@ -181,7 +181,7 @@ window.UI = (function () {
     if (onClick) b.addEventListener('click', onClick);
     return b;
   }
-  /** A link: grey, underlined on hover. opts: {inBlock (a block's colour), external (opens a new tab), onClick}. */
+  /** A link: grey and underlined. opts: {inBlock (a block's colour), external (opens a new tab), onClick}. */
   function link(text, href, opts) {
     opts = opts || {};
     var a = el('a', opts.inBlock ? 'alert-link' : 'link-secondary ui-link', text);

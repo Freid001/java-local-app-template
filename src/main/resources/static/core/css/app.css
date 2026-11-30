@@ -102,9 +102,9 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 .ui-chip .icon-button { line-height:1; }
 /* stat tiles: a big number on white */
 .ui-stat { background:#fff; }
-/* links: grey, underlined on hover (in a block: the block's colour, .alert-link) */
-.ui-link { text-decoration:none; }
-.ui-link:hover { text-decoration:underline; }
+/* links: grey and underlined, darker on hover (in a block: the block's colour, .alert-link) */
+.ui-link { text-decoration:underline; text-underline-offset:.15em; }
+.ui-link:hover { color:var(--bs-body-color) !important; }
 /* a card or pop-up inside a small card doesn't get smaller again */
 .small .card-body.small, .small .modal-body.small, .small .ui-figures .small { font-size:inherit; }
 /* details pop-ups: the picture, and boxes of figures packed in columns */
