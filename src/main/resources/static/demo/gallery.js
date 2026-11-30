@@ -1,4 +1,4 @@
-// The UI Gallery (templates/demo/gallery.html): every building block of the UI kit, live, in the theme picked. Each
+// Components (/components, templates/demo/gallery.html): every building block of the UI kit, live, in the theme picked. Each
 // section is a card: what they're for, then the pieces (the calls that make them are next to each section here). The examples are made up and generic
 // (notes, records, spending): the template knows nothing about any one app.
 (function () {
@@ -29,9 +29,7 @@
   /** Something that takes a while (a refresh, a save...): done after ms. */
   function work(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms || 1500); }); }
 
-  root.appendChild(UI.page('UI Gallery', [
-    UI.button('Settings', { kind: 'outline', onClick: function () { location.href = '/settings'; } })
-  ]));
+  root.appendChild(UI.page('Components'));
 
   // ---------------------------------------------------------------- layout
   section('Cards', null, [

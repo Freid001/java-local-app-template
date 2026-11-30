@@ -24,9 +24,9 @@ public class DemoApplication {
         return new NavItem("Home", "/home", 10);
     }
 
-    /** The UI Gallery: every building block, live (the demo app only). */
+    /** Components: every building block of the UI kit, live (the demo app only). */
     @Bean
-    NavItem galleryLink() {
-        return new NavItem("UI Gallery", "/gallery", 20);
+    NavItem componentsLink() {
+        return new NavItem("Components", "/components", 20);
     }
 }
