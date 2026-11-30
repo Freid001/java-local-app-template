@@ -19,7 +19,7 @@
     return d;
   }
   /** A small heading inside a section. */
-  function sub(text) { return el('div', 'fw-semibold mt-2 mb-1 gallery-sub', text); }   // (the first in a card: no space above)
+  function sub(text) { return el('div', 'fw-semibold mt-2 mb-1 gallery-sub ui-title', text); }   // (the first in a card: no space above)
   /** A link that opens a pop-up (e.g. "what's this?"), not another page. */
   function popupLink(inBlock) {
     return UI.link('Opens Widget', '#', { inBlock: inBlock, onClick: function () {
@@ -110,15 +110,15 @@
 
   // ---------------------------------------------------------------- buttons (and links)
   section('Buttons', null, [
-    sub('Styles: main, secondary, cancel, delete'),
+    sub('Styles'),
     row([UI.button('Save'), UI.button('Edit', { kind: 'outline' }), UI.button('Cancel', { kind: 'secondary' }),
          UI.button('Delete', { kind: 'danger' })]),
-    sub('Small, with an icon, busy, turned off'),
+    sub('Small'),
     row([UI.button('Refresh', { size: 'sm', icon: 'refresh', title: 'Click: busy for a moment',
            onClick: function () { return work(2000).then(function () { notify('Refreshed.', 'success'); }); } }),
          UI.button('Add', { size: 'sm', kind: 'outline', icon: 'plus' }),
          UI.button('Turned off', { size: 'sm', disabled: true })]),
-    sub('Icon button: next to a title, for more about it'),
+    sub('Icon Button'),
     (function () {
       var t = el('div', 'fw-semibold');
       t.append(document.createTextNode('Usage'), UI.iconButton('info', 'What this is', function () {
@@ -234,13 +234,14 @@
     { date: '2026-11-20', item: 'Electricity', category: 'Bills', amount: 88.4 }
   ];
   section('Tables', null, [
+    sub('Table'),
     UI.table({ search: 'Search spending', totals: true, sort: ['date', 'asc'], rows: spending, columns: [
       { key: 'date', label: 'Date' }, { key: 'item', label: 'Item' },
       { key: 'category', label: 'Category', render: function (v) { return UI.badge(v, 'muted'); } },
       { key: 'amount', label: 'Amount', align: 'end', total: true, format: money }] }),
-    sub('With nothing in it'),
+    sub('Empty Table'),
     UI.table({ rows: [], empty: ['No records yet', 'Add one, or import a spreadsheet.'], columns: [{ key: 'item', label: 'Item' }] }),
-    sub('Settings rows'),
+    sub('Settings Rows'),
     UI.rows([['Sounds', UI.onOff('gallerySounds', true, function () {}), 'Plays a sound when something happens.'],
              ['Refresh', UI.toggle('galleryRefresh', [[1, '1 min'], [5, '5 min'], [0, 'Off']], 5, function () {}), 'How often it updates.']])
   ], "UI.table({ columns: [{ key, label, align: 'end', format, render, total }], rows, search, totals, sort: [key, 'asc'], empty: [title, text] })  ·  " +
@@ -281,15 +282,15 @@
          UI.badge('New', 'info'), UI.badge('Draft', 'muted')]),
     sub('Chips'),
     row([UI.chip('Work', function () {}), UI.chip('Home', function () {}), UI.chip('Can\'t remove')]),
-    sub('Progress bars'),
+    sub('Progress Bars'),
     UI.progressBar(40, 100, '40 of 100 calls used · 60 left', ['About 3 a day', 'At this rate']),
     UI.progressBar(80, 100, '80 of 100 used'),
     UI.progressBar(95, 100, '95 of 100 used'),
-    sub('Stat tiles'), stats,
-    sub('Figures (a box of them; details pop-ups pack several in columns)'),
+    sub('Stat Tiles'), stats,
+    sub('Figures'),
     UI.columns([UI.figures('This Month', [['Entries', 12], ['Per week', '3.0', ['Good', 'success']], ['Missed', 1]]),
                 UI.figures('This Year', [['Entries', 140], ['Per week', '2.9', ['Good', 'success']]])]),
-    sub('Empty and loading'),
+    sub('Empty and Loading'),
     row([UI.empty('No records yet', 'Add one to get started.', UI.button('Add Record', { size: 'sm', icon: 'plus' })), UI.loading()]),
     sub('Tooltip'), UI.tooltip(UI.badge('Hover me', 'info'), 'A tooltip:\nsays a bit more on hover'),
     sub('Icons'),
