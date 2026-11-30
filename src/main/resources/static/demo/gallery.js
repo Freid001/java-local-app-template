@@ -76,9 +76,9 @@
       ] }));
       var cc = el('div', 'col-md-6'), d = el('div', 'col-md-6');
       // a card with a search box in its header: the table below narrows as you type
-      var found = UI.table({ sort: ['name', 'asc'], columns: [
+      var found = UI.table({ sort: ['name', 'asc'], totals: true, columns: [
         { key: 'name', label: 'Name' }, { key: 'type', label: 'Type', render: function (v) { return UI.badge(v, 'muted'); } },
-        { key: 'count', label: 'Count', align: 'end' }], rows: [
+        { key: 'count', label: 'Count', align: 'end', total: true }], rows: [
         { name: 'Apples', type: 'Fruit', count: 12 }, { name: 'Carrots', type: 'Vegetable', count: 8 },
         { name: 'Cherries', type: 'Fruit', count: 30 }, { name: 'Leeks', type: 'Vegetable', count: 3 },
         { name: 'Oats', type: 'Grain', count: 5 }] });
@@ -151,23 +151,6 @@
       return r;
     })()
   ]);
-
-  // ---------------------------------------------------------------- tables
-  var money = function (v) { return '£' + Number(v).toFixed(2); };
-  var spending = [
-    { date: '2026-11-02', item: 'Groceries', category: 'Food', amount: 54.2 },
-    { date: '2026-11-05', item: 'Train ticket', category: 'Travel', amount: 23.5 },
-    { date: '2026-11-09', item: 'Cinema', category: 'Fun', amount: 12 },
-    { date: '2026-11-12', item: 'Groceries', category: 'Food', amount: 61.75 },
-    { date: '2026-11-20', item: 'Electricity', category: 'Bills', amount: 88.4 }
-  ];
-  section('Tables', null, [
-    UI.table({ totals: true, sort: ['date', 'asc'], rows: spending, columns: [
-      { key: 'date', label: 'Date' }, { key: 'item', label: 'Item' },
-      { key: 'category', label: 'Category', render: function (v) { return UI.badge(v, 'muted'); } },
-      { key: 'amount', label: 'Amount', align: 'end', total: true, format: money }] })
-  ], "UI.table({ columns: [{ key, label, align: 'end', format, render, total }], rows, search, totals, sort: [key, 'asc'], empty: [title, text] })  ·  " +
-     "UI.rows([[label, control, note]])");
 
   // ---------------------------------------------------------------- inputs
   var picked = el('span', 'text-muted small ms-2');
