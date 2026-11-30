@@ -146,3 +146,19 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 /* settings-style rows: no extra space above the first or line under the last (the card already has its padding) */
 .ui-rows > tbody > tr:first-child > td { padding-top:0 !important; }
 .ui-rows > tbody > tr:last-child > td { border-bottom:0; padding-bottom:0; }
+
+/* something new: a tab's count (+1), and a new row or timeline entry highlighted for a moment */
+.ui-tab-count { background:var(--bs-warning); color:#000; font-size:.7em; }
+.ui-new, tr.ui-new > td { animation:uiNew 3s ease-out; }
+@keyframes uiNew { from { background-color:rgba(var(--theme-rgb),.2); } to { background-color:transparent; } }
+@media (prefers-reduced-motion: reduce) { .ui-new, tr.ui-new > td { animation:none; } }
+/* a timeline: a line down the left, a dot for each entry */
+.ui-timeline { list-style:none; margin:0; padding:0; }
+.ui-timeline li { position:relative; margin-left:.4rem; padding:0 0 .6rem 1.1rem; border-left:2px solid var(--bs-border-color); }
+.ui-timeline li:last-child { padding-bottom:0; }
+.ui-timeline li::before { content:''; position:absolute; left:calc(-.35rem - 1px); top:.3rem; width:.7rem; height:.7rem;
+  border-radius:50%; background:var(--theme); border:2px solid var(--bs-body-bg); }
+.ui-timeline li.ui-dot-success::before { background:var(--bs-success); }
+.ui-timeline li.ui-dot-warning::before { background:var(--bs-warning); }
+.ui-timeline li.ui-dot-danger::before { background:var(--bs-danger); }
+.ui-timeline li.ui-dot-info::before { background:var(--bs-info); }

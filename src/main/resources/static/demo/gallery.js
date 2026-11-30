@@ -111,6 +111,29 @@
       d.appendChild(loadCard);
       r.append(a, b, cc, d);
       return r;
+    })(),
+    (function () {
+      // a live card: something new every few seconds goes on top of the timeline and the table, highlighted for a
+      // moment; the tab that isn't open shows +1 (+2...) until it's clicked
+      var events = [['Record added', 'success'], ['Backup finished', 'success'], ['Reminder sent', 'info'],
+        ['Import finished', 'success'], ['Settings changed', 'info'], ['Sync is slow', 'warning'], ['Upload failed', 'danger']];
+      var now = function () { return new Date().toTimeString().slice(0, 8); };
+      var feed = UI.timeline([{ time: '09:12:00', text: 'Backup finished', kind: 'success' }, { time: '09:05:30', text: 'Record added', kind: 'success' }]);
+      var labels = { success: 'Done', info: 'Info', warning: 'Slow', danger: 'Failed' };
+      var log = UI.table({ rows: [{ time: '09:12:00', text: 'Backup finished', kind: 'success' }, { time: '09:05:30', text: 'Record added', kind: 'success' }],
+        columns: [{ key: 'time', label: 'Time', sort: false }, { key: 'text', label: 'What Happened', sort: false },
+          { key: 'kind', label: 'Status', sort: false, render: function (v) { return UI.badge(labels[v], v); } }] });
+      var live = UI.card({ title: 'A Live Card', updated: 'Updated 2 minutes ago', tabs: [
+        ['galleryLiveFeed', 'Timeline', [feed]], ['galleryLiveLog', 'Table', [log]]] });
+      var n = 0, timer = setInterval(function () {
+        var e = events[n % events.length], item = { time: now(), text: e[0], kind: e[1] };
+        feed.add(item);
+        log.add({ time: item.time, text: item.text, kind: item.kind });
+        live.bump('galleryLiveFeed').bump('galleryLiveLog');
+        live.querySelector('.card-footer span').textContent = 'Updated just now';
+        if (++n >= 20) clearInterval(timer);
+      }, 6000);
+      return live;
     })()
   ]);
 

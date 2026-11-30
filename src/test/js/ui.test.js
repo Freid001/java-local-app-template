@@ -434,3 +434,29 @@ test('UI.card image: a picture under the header, with its description', () => {
   assert.strictEqual(img.alt, 'A view');
   assert.ok(!UI.card({ title: 'No picture', body: 'x' }).querySelector('img'));
 });
+
+test('live updates: card.bump shows +1 on a tab that isn\'t open (cleared on click); new rows and timeline entries are highlighted', () => {
+  const UI = load(['ui.js']).UI;
+  const c = UI.card({ title: 'Live', tabs: [['la', 'Timeline', 'a'], ['lb', 'Table', 'b']] });
+  const [open, closed] = c.querySelectorAll('.nav-link');
+  c.bump('la').bump('lb').bump('lb');
+  assert.ok(!open.querySelector('.ui-tab-count'), 'nothing on the open tab');
+  assert.strictEqual(closed.querySelector('.ui-tab-count').textContent, '+2');
+  closed.click();
+  assert.ok(!closed.querySelector('.ui-tab-count'), 'cleared once opened');
+
+  const feed = UI.timeline([{ time: '09:00', text: 'Old' }]);
+  const li = feed.add({ time: '09:05', text: 'New', kind: 'success' });
+  assert.strictEqual(feed.children[0], li, 'newest on top');
+  assert.match(li.className, /ui-new/);
+  assert.match(li.className, /ui-dot-success/);
+  assert.match(li.textContent, /09:05New/);
+
+  const t = UI.table({ rows: [{ n: 'Old' }], columns: [{ key: 'n', label: 'Name' }] });
+  t.add({ n: 'New' });
+  const trs = t.querySelectorAll('tbody tr');
+  assert.strictEqual(trs.length, 2);
+  assert.strictEqual(trs[0].textContent, 'New');
+  assert.match(trs[0].className, /ui-new/);
+  assert.doesNotMatch(trs[1].className || '', /ui-new/);
+});

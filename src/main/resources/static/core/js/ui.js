@@ -11,6 +11,8 @@
 //               card.loading() shows a sliding bar under the header, card.loading(0.4 | [2, 5]) fills it, (false) hides it
 //               tabs: [[id, label, body, onOpen]]: onOpen(pane) runs each time a tab is clicked (e.g. to load it)
 //               image: url or [url, description] shows a square picture, in a border, on the right of the content
+//               card.bump(tabId) shows +1 (+2...) on a tab that isn't open, until it's clicked
+//             UI.timeline([{time, text, kind}])    what happened, newest first; .add(item) puts a new one on top, highlighted
 //             UI.heading(text)                     a sub-heading inside a card, splitting it into parts (no space above the first)
 // Buttons     UI.button(label, {kind, size, icon, title, onClick})   kind: theme | outline | secondary | danger | info |
 //               success | warning | danger-block (the last four: filled with their block's colour, for inside a block).
@@ -30,7 +32,7 @@
 //               (a player, a team, an account, a workout...)
 //             UI.box(title, items, link)           a bordered box (pop-ups put them side by side): bold name, muted bullets
 //             UI.figures(title, rows)              a box of figures: [[label, value, badge]] (badge: [text, kind])
-// Tables      UI.table({columns, rows, search, totals, empty, sort})   a data table: click a heading to sort, a search box,
+// Tables      UI.table({columns, rows, search, totals, empty, sort})   (.add(row): a new row on top, highlighted)   a data table: click a heading to sort, a search box,
 //               a totals row, an empty state; table.find(text) narrows it (e.g. from a card's search box), .refresh(rows)
 //             UI.rows([[label, control, note]])    Settings-style rows: a bold label, its control, a muted note under it
 // Inputs      UI.toggle(name, options, current, onPick)   theme-coloured buttons, one picked ([[value, label], ...])
@@ -92,6 +94,28 @@ window.UI = (function () {
 
   // ---------------------------------------------------------------- layout
 
+  /**
+   * A timeline: what happened, newest first ([{time, text, kind}]: kind colours its dot: success, warning, danger,
+   * info). .add(item) puts a new one on top, highlighted for a moment.
+   */
+  function timeline(items) {
+    var ul = el('ul', 'ui-timeline');
+    function item(it) {
+      var li = el('li', it.kind ? 'ui-dot-' + it.kind : null);
+      li.append(el('div', 'small text-muted', it.time), el('div', null, it.text));
+      return li;
+    }
+    (items || []).forEach(function (it) { ul.appendChild(item(it)); });
+    ul.add = function (it) {
+      var li = item(it);
+      li.classList.add('ui-new');
+      ul.prepend(li);
+      setTimeout(function () { li.classList.remove('ui-new'); }, 3000);
+      return li;
+    };
+    return ul;
+  }
+
   /** A sub-heading inside a card (or pop-up), splitting it into parts. */
   function heading(text) { return el('div', 'fw-semibold mt-3 mb-1 ui-title ui-heading', text); }
 
@@ -138,7 +162,7 @@ window.UI = (function () {
     if (opts.tabs) {
       var pills = el('ul', 'nav nav-pills small');
       pills.setAttribute('role', 'tablist');
-      var panes = el('div', 'tab-content');
+      var panes = el('div', 'tab-content'), tabButtons = {};
       opts.tabs.forEach(function (t, i) {
         var li = el('li', 'nav-item');
         var b = el('button', 'nav-link py-0 px-2' + (i === 0 ? ' active' : ''), t[1]);
@@ -146,6 +170,8 @@ window.UI = (function () {
         b.setAttribute('data-bs-toggle', 'tab');
         b.setAttribute('data-bs-target', '#' + t[0]);
         if (t[3]) b.addEventListener('click', function () { t[3](pane); });   // on opening: e.g. load its content
+        b.addEventListener('click', function () { var n = b.querySelector('.ui-tab-count'); if (n) n.remove(); });
+        tabButtons[t[0]] = b;
         li.appendChild(b);
         pills.appendChild(li);
         var pane = el('div', 'card-body small tab-pane fade' + (i === 0 ? ' show active' : ''));
@@ -155,6 +181,16 @@ window.UI = (function () {
       });
       head.appendChild(pills);
       c.appendChild(panes);
+      /** Something new in a tab: unless it's open, its label shows +1 (+2...) until it's clicked. */
+      c.bump = function (id, by) {
+        var b = tabButtons[id];
+        if (!b || b.classList.contains('active')) return c;
+        var n = b.querySelector('.ui-tab-count');
+        if (!n) { n = el('span', 'badge rounded-pill ms-1 ui-tab-count'); n.count = 0; b.appendChild(n); }
+        n.count += by || 1;
+        n.textContent = '+' + n.count;
+        return c;
+      };
     } else {
       var cardBody = el('div', 'card-body small');
       if (opts.image) {   // a square picture on the right of the content, in a border (image: url or [url, description])
@@ -516,7 +552,7 @@ window.UI = (function () {
       var list = shown();
       tbody.replaceChildren();
       list.forEach(function (r) {
-        var tr = el('tr');
+        var tr = el('tr', r.__new ? 'ui-new' : null);
         opts.columns.forEach(function (c) {
           var v = c.render ? c.render(r[c.key], r) : text(c, r);
           tr.appendChild(fill(el('td', c.align === 'end' ? 'text-end' : null), v));
@@ -545,6 +581,13 @@ window.UI = (function () {
     }
     /** Shows only the rows matching some text (e.g. from a search box in the card's header). */
     wrap.find = function (q) { query = (q || '').toLowerCase(); draw(); };
+    /** A new row on top, highlighted for a moment. */
+    wrap.add = function (r) {
+      r.__new = true;
+      rows = [r].concat(rows);
+      draw();
+      setTimeout(function () { r.__new = false; }, 3000);
+    };
     wrap.refresh = function (r) { rows = r || []; draw(); };
     draw();
     return wrap;
@@ -780,6 +823,6 @@ window.UI = (function () {
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
     modal: modal, confirm: confirm, table: table, rows: rows,
     toggle: toggle, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
-    date: date, heading: heading, badge: badge, chip: chip, progressBar: progressBar, stat: stat, empty: empty, loading: loading, tooltip: tooltip
+    date: date, heading: heading, timeline: timeline, badge: badge, chip: chip, progressBar: progressBar, stat: stat, empty: empty, loading: loading, tooltip: tooltip
   };
 })();
