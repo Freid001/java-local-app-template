@@ -638,7 +638,10 @@ window.UI = (function () {
         var img = el('img', 'img-thumbnail ui-card-img');
         img.src = Array.isArray(opts.image) ? opts.image[0] : opts.image;
         img.alt = Array.isArray(opts.image) ? opts.image[1] : '';
-        cardBody.append(fill(el('div', 'flex-grow-1'), opts.body), img);
+        var holds = fill(el('div', 'flex-grow-1'), opts.body);
+        holds.setAttribute('data-ui-part', 'wrap');   // the card's own (Template Overlay looks inside it)
+        img.setAttribute('data-ui-part', 'text');
+        cardBody.append(holds, img);
       } else {
         fill(cardBody, opts.body);
       }
@@ -1531,7 +1534,8 @@ window.UI = (function () {
     pathPicker: 'Path Picker', toggle: 'Toggle', multiToggle: 'Sticky Toggle', onOff: 'On / Off', choice: 'Choice',
     select: 'Select', search: 'Search', text: 'Text Input', number: 'Number Input', date: 'Date Input', block: 'Block',
     box: 'Box', boxes: 'Boxes', figures: 'Figures', code: 'Code', progressBar: 'Progress Bar', stat: 'Stat', empty: 'Empty',
-    inline: 'Inline' };
+    inline: 'Inline', heading: 'Heading', loading: 'Loading', button: 'Button', iconButton: 'Icon Button', link: 'Link',
+    badge: 'Badge', chip: 'Chip', avatar: 'Avatar', columns: 'Columns', headButton: 'Head Button' };
   var api = {
     el: el, plural: plural, icon: icon, page: page, card: card, button: button, iconButton: iconButton, link: link,
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,

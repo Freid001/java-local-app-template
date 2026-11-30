@@ -35,11 +35,18 @@ window.Cards = (function () {
   var withOpts = function (o, extra) { var x = common(o); Object.keys(extra).forEach(function (k) { x[k] = extra[k]; }); return x; };
 
   /** Card: a title, an optional picture (on the right), its content; parts: [[heading, content]] split it up. */
+  /** Text a card's given as is (a part or a tab): the template's own (Template Overlay doesn't call it custom). */
+  function textPart(text) {
+    var d = el('div', null, text);
+    d.setAttribute('data-ui-part', 'text');
+    return d;
+  }
+
   function basic(o) {
     var body = o.body;
     if (o.parts) {
       body = [];
-      o.parts.forEach(function (p) { body.push(UI.heading(p[0])); body.push(typeof p[1] === 'string' ? el('div', null, p[1]) : p[1]); });
+      o.parts.forEach(function (p) { body.push(UI.heading(p[0])); body.push(typeof p[1] === 'string' ? textPart(p[1]) : p[1]); });
     }
     return UI.card(withOpts(o, { body: body }));
   }
@@ -47,7 +54,7 @@ window.Cards = (function () {
   /** Card With Tabs: a tab each ([[label, content, onOpen(pane)]]), the tabs on the header's right. */
   function tabs(o) {
     return UI.card(withOpts(o, { tabs: o.tabs.map(function (t) {
-      return [uid('tab'), t[0], typeof t[1] === 'string' ? [el('div', null, t[1])] : [].concat(t[1]), t[2]];
+      return [uid('tab'), t[0], typeof t[1] === 'string' ? [textPart(t[1])] : [].concat(t[1]), t[2]];
     }) }));
   }
 

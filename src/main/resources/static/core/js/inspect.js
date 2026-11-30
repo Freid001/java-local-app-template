@@ -98,12 +98,21 @@ window.Inspect = (function () {
     function walk(n) {
       Array.prototype.forEach.call(n.children, function (c) {
         if (/^(SCRIPT|STYLE|TEMPLATE)$/.test(c.tagName) || c.hasAttribute('data-ui') || c.hasAttribute('data-inspect')) return;
-        if (c.querySelector('[data-ui]')) walk(c);
+        var part = c.getAttribute('data-ui-part');   // a template's own: text it was given, or a wrapper round what it holds
+        if (part === 'text') return;
+        if (part === 'wrap' || c.querySelector('[data-ui]')) walk(c);
         else if (visible(c) && (c.textContent || '').trim()) out.push(c);
       });
     }
     var body = (root || document).body || root;
     Array.prototype.forEach.call(body.children, function (c) { if (c.classList.contains('container')) walk(c); });
+    // and inside each template: what an app put in a card's body (or tab) or a pop-up's that isn't a template or a
+    // component (a hand-made table, a note in plain text) is custom too
+    list(root, '[data-ui]').filter(isTemplate).forEach(function (t) {
+      list(t, '.card-body, .tab-pane, .modal-body').forEach(function (b) {
+        if (b.closest('[data-ui]') === t && visible(b)) walk(b);
+      });
+    });
     return out;
   }
 
@@ -195,8 +204,10 @@ window.Inspect = (function () {
     var rows = tally(s.template, nameOf), parts = tally(s.component, function (n) { return n.getAttribute('data-ui'); });
     var own = {};
     s.own.forEach(function (n) {
+      var inside = n.parentNode && n.parentNode.closest && n.parentNode.closest('[data-ui]');
+      var where = n.id ? ' (#' + n.id + ')' : (n.closest('[id]') ? ' (in #' + n.closest('[id]').id + ')' : '');
       var what = n.matches('.card') ? 'Card' : n.matches('.modal') ? 'Pop-up' : n.matches('.toast') ? 'Notification'
-        : 'Part of the page' + (n.id ? ' (#' + n.id + ')' : '');
+        : (n.matches('table') ? 'Table' : 'Content') + (inside && isTemplate(inside) ? ' in ' + nameOf(inside) : ' on the page') + where;
       own[what] = (own[what] || 0) + 1;
     });
     UI.modal({ ui: 'Pop-up: Templates on This Page', title: 'Templates on This Page', size: 'lg', body: [

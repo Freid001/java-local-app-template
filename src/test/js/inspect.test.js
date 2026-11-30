@@ -125,3 +125,15 @@ test('a template\'s or component\'s label is a link to its example (a new tab); 
   assert.strictEqual(by('Custom').tagName, 'SPAN', 'nothing to open');
   Inspect.set(false);
 });
+
+test('custom inside a template: a hand-made table or plain note in a card\'s body or tab is caught; the template\'s own text isn\'t', () => {
+  const { UI, Cards, Inspect, document } = kit();
+  const handTable = document.createElement('table');   // e.g. a hand-made H2H list, in a template's tab
+  handTable.textContent = 'past meetings';
+  const note = document.createElement('div');
+  note.textContent = 'No odds to check yet.';
+  const card = Cards.tabs({ title: 'Profile', tabs: [['H2H', [handTable, note, UI.table({ columns: [{ key: 'a', label: 'A' }], rows: [{ a: 1 }] })]]] });
+  const basic = Cards.basic({ title: 'Notes', parts: [['Today', 'Two things.']] });   // the template's own text
+  document.body.append(card, basic);
+  assert.deepStrictEqual([...Inspect.scan().own], [handTable, note]);
+});
