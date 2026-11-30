@@ -320,10 +320,10 @@
     Cards.grid({ title: 'Card With Grid', tiles: [{ title: 'Records', note: '128 saved' }, { title: 'Reminders', note: '3 due today', kind: 'warning' },
       { title: 'Backups', note: 'Last one yesterday' }, { title: 'Imports', note: 'None yet' }] })
   ];
-  /** Cards two to a row, the same height. */
+  /** Cards two to a row, each its own height (stretching one to its neighbour's leaves a gap inside it). */
   function pairs(list) {
-    var row = el('div', 'row g-2');
-    list.forEach(function (c) { var col = el('div', 'col-md-6'); c.classList.remove('mb-3'); c.classList.add('h-100'); col.appendChild(c); row.appendChild(col); });
+    var row = el('div', 'row g-2 align-items-start');
+    list.forEach(function (c) { var col = el('div', 'col-md-6'); c.classList.remove('mb-3'); col.appendChild(c); row.appendChild(col); });
     return row;
   }
   section('Card Body Templates', null, [pairs(cards)]);
