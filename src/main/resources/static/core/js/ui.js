@@ -560,6 +560,20 @@ window.UI = (function () {
    * opts: {title, tabs, body, footer, updated, source, note (muted text on the header's right)}.
    */
   function card(opts) {
+    /** content into box; with opts.image, a square picture on its right, in a border (image: url or [url, description]). */
+    function withImage(box, content) {
+      if (!opts.image) return fill(box, content);
+      var row = el('div', 'd-flex gap-3 align-items-start');   // (inside it: a tab pane hides itself with display)
+      var img = el('img', 'img-thumbnail ui-card-img');
+      img.src = Array.isArray(opts.image) ? opts.image[0] : opts.image;
+      img.alt = Array.isArray(opts.image) ? opts.image[1] : '';
+      var holds = fill(el('div', 'flex-grow-1'), content);
+      holds.setAttribute('data-ui-part', 'wrap');   // the card's own (Template Overlay looks inside it)
+      img.setAttribute('data-ui-part', 'text');
+      row.append(holds, img);
+      box.appendChild(row);
+      return box;
+    }
     var c = el('div', 'card shadow-sm mb-3');
     var head = el('div', 'card-header py-2 d-flex align-items-center flex-wrap gap-2');
     head.appendChild(el('span', 'fw-semibold ui-title', opts.title));
@@ -608,7 +622,7 @@ window.UI = (function () {
         pills.appendChild(li);
         var pane = el('div', 'card-body small tab-pane fade' + (i === 0 ? ' show active' : ''));
         pane.id = t[0];
-        fill(pane, t[2]);
+        withImage(pane, t[2]);   // (the card's picture, if any, beside each tab's content)
         panes.appendChild(pane);
       });
       head.appendChild(pills);
@@ -633,18 +647,7 @@ window.UI = (function () {
       };
     } else {
       var cardBody = el('div', 'card-body small');
-      if (opts.image) {   // a square picture on the right of the content, in a border (image: url or [url, description])
-        cardBody.classList.add('d-flex', 'gap-3', 'align-items-start');
-        var img = el('img', 'img-thumbnail ui-card-img');
-        img.src = Array.isArray(opts.image) ? opts.image[0] : opts.image;
-        img.alt = Array.isArray(opts.image) ? opts.image[1] : '';
-        var holds = fill(el('div', 'flex-grow-1'), opts.body);
-        holds.setAttribute('data-ui-part', 'wrap');   // the card's own (Template Overlay looks inside it)
-        img.setAttribute('data-ui-part', 'text');
-        cardBody.append(holds, img);
-      } else {
-        fill(cardBody, opts.body);
-      }
+      withImage(cardBody, opts.body);
       c.appendChild(cardBody);
     }
     if (opts.updated || opts.source) {

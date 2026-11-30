@@ -560,6 +560,11 @@ test('UI.card image: a picture under the header, with its description', () => {
   assert.match(img.src, /pic\.png/);
   assert.strictEqual(img.alt, 'A view');
   assert.ok(!UI.card({ title: 'No picture', body: 'x' }).querySelector('img'));
+  // with tabs: beside each tab's content (inside the pane, which hides itself when it isn't open)
+  const tabs = UI.card({ title: 'Tabs', image: ['pic.png', 'A view'], tabs: [['t1', 'One', 'a'], ['t2', 'Two', 'b']] });
+  const panes = tabs.querySelectorAll('.tab-pane');
+  assert.deepStrictEqual(panes.map(p => /d-flex/.test(p.children[0].className) && !!p.children[0].querySelector('img.ui-card-img')), [true, true]);
+  assert.ok(panes.every(p => !/d-flex/.test(p.className)), 'not on the pane itself');
 });
 
 test('live updates: card.bump shows +N on a tab (adds up while it isn\'t open); a timeline line slides in, NEW; new rows highlighted', () => {
@@ -660,7 +665,7 @@ test('card header: title, then its icons (actions), then tabs or search on the r
 test('UI.rows: no extra space above the first row (class ui-rows); a card picture sits on the right of its content', () => {
   const UI = load(['ui.js']).UI;
   assert.match(UI.rows([['a', 'b']]).className, /ui-rows/);
-  const body = UI.card({ title: 'Card', image: ['p.png', 'x'], body: 'Text' }).querySelector('.card-body');
+  const body = UI.card({ title: 'Card', image: ['p.png', 'x'], body: 'Text' }).querySelector('.card-body').children[0];
   assert.match(body.className, /d-flex/);
   assert.strictEqual(body.children[1].tagName.toLowerCase(), 'img', 'the picture after (right of) the content');
   assert.match(body.children[1].className, /img-thumbnail/);

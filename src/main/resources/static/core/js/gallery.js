@@ -287,7 +287,7 @@
     { text: 'Backup finished', kind: 'theme' }, { text: 'Note changed', detail: 'Alex', initials: 'AM' },
     { text: 'Sync is slow', kind: 'warning' }, { text: 'Upload failed', detail: 'photo.jpg', kind: 'danger', flash: true }];
   var cardExamples = [
-    function () { return Cards.basic({ title: 'Card', tabs: [   // tabs: optional (left out, the card has none)
+    function () { return Cards.basic({ title: 'Card', image: [picture, 'Hills and a sun'], tabs: [   // tabs and image: optional
       ['First', [['Sub-heading', 'Its content.'], ['Another Part', 'More of its content.']]], ['Second', 'The second tab.']] }); },
     function () { return Cards.table({ title: 'Card With Table', sort: ['name', 'asc'], totals: true,
       columns: [{ key: 'name', label: 'Name' }, { key: 'type', label: 'Type', render: function (v) { return UI.badge(v, 'muted'); } },
