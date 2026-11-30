@@ -9,6 +9,7 @@
 //               footer: when it was updated on the left, where it's from on the right (source: [name, url]), muted;
 //               search: [placeholder, onInput] puts a search box in the header (card.search is its input);
 //               card.loading() shows a sliding bar under the header, card.loading(0.4 | [2, 5]) fills it, (false) hides it
+//               tabs: [[id, label, body, onOpen]]: onOpen(pane) runs each time a tab is clicked (e.g. to load it)
 //             UI.heading(text)                     a sub-heading inside a card, splitting it into parts (no space above the first)
 // Buttons     UI.button(label, {kind, size, icon, title, onClick})   kind: theme | outline | secondary | danger | info |
 //               success | warning | danger-block (the last four: filled with their block's colour, for inside a block).
@@ -142,6 +143,7 @@ window.UI = (function () {
         b.type = 'button';
         b.setAttribute('data-bs-toggle', 'tab');
         b.setAttribute('data-bs-target', '#' + t[0]);
+        if (t[3]) b.addEventListener('click', function () { t[3](pane); });   // on opening: e.g. load its content
         li.appendChild(b);
         pills.appendChild(li);
         var pane = el('div', 'card-body small tab-pane fade' + (i === 0 ? ' show active' : ''));

@@ -411,3 +411,15 @@ test('UI.heading: a sub-heading inside a card, a capital for every word', () => 
   const c = UI.card({ title: 'A Card', body: [UI.heading('First'), 'x'] });
   assert.ok(c.querySelector('.card-body .ui-heading'));
 });
+
+test('UI.card tabs: onOpen runs with its pane each time the tab is clicked', () => {
+  const UI = load(['ui.js']).UI;
+  const opened = [];
+  const c = UI.card({ title: 'T', tabs: [['ta', 'A', 'a'], ['tb', 'B', 'b', (pane) => opened.push(pane.id)]] });
+  const tabs = c.querySelectorAll('.nav-link');
+  tabs[0].click();
+  assert.deepStrictEqual(opened, []);
+  tabs[1].click();
+  tabs[1].click();
+  assert.deepStrictEqual(opened, ['tb', 'tb']);
+});

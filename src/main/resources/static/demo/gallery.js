@@ -78,31 +78,29 @@
         { name: 'Cherries', type: 'Fruit', count: 30 }, { name: 'Leeks', type: 'Vegetable', count: 3 },
         { name: 'Oats', type: 'Grain', count: 5 }] });
       cc.appendChild(UI.card({ title: 'A Card With Search', search: ['Search', found.find], body: [found] }));
-      // a card with a loading bar: slides while loading, fills when it's known how far it's got
-      var body = el('div', null, 'Its content.');
-      var loadCard = UI.card({ title: 'A Card Loading', body: [body], updated: 'Updated 2 minutes ago' });
+      // a card with a loading bar: clicking a tab loads it, the bar sliding (not known how long) or filling (in steps)
+      var loadCard, loadingNow = false;
       function load(steps) {
-        body.textContent = 'Loading…';
-        loadCard.loading(steps ? [0, steps] : undefined);
-        var n = 0;
-        return new Promise(function (done) {
-          var t = setInterval(function () {
+        return function (pane) {
+          if (loadingNow) return;
+          loadingNow = true;
+          pane.textContent = 'Loading…';
+          loadCard.loading(steps ? [0, steps] : undefined);
+          var n = 0, t = setInterval(function () {
             n++;
             if (steps && n < steps) { loadCard.loading([n, steps]); return; }
             if (!steps && n < 4) return;
             clearInterval(t);
             loadCard.loading(false);
-            body.textContent = 'Its content, loaded.';
-            done();
+            loadingNow = false;
+            pane.textContent = steps ? 'Loaded in ' + steps + ' steps.' : 'Loaded.';
           }, 500);
-        });
+        };
       }
-      var loadRow = row([
-        UI.button('Load', { size: 'sm', kind: 'outline', icon: 'refresh', onClick: function () { return load(); } }),
-        UI.button('Load in Steps', { size: 'sm', kind: 'outline', onClick: function () { return load(5); } })
-      ]);
-      loadRow.className = loadRow.className.replace('mb-2', 'mt-2 mb-0');
-      body.parentNode.appendChild(loadRow);
+      loadCard = UI.card({ title: 'A Card Loading', updated: 'Updated 2 minutes ago', tabs: [
+        ['galleryLoadA', 'Load', [el('div', null, 'Click a tab to load it.')], load()],
+        ['galleryLoadB', 'Load in Steps', [el('div', null, 'Click a tab to load it.')], load(5)]
+      ] });
       d.appendChild(loadCard);
       r.append(a, b, cc, d);
       return r;
