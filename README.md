@@ -24,8 +24,9 @@ An app built on it gets these, ready made and kept up to date in one place:
 mvn spring-boot:run
 ```
 
-Then open http://localhost:8600. It's a blank app: Setup, Settings, and **Templates**: every template, with its code, of
-the UI kit, live, with the themes to switch between at the top.
+Then open http://localhost:8600. It's a blank app: Setup, Settings, **Components** (the small pieces: inputs, buttons,
+badges…) and **Templates** (what's built from them: notifications, pop-ups, cards, card footers), each live with its
+code to copy, and the themes to switch between at the top.
 
 ## Build an app on it
 
@@ -140,7 +141,7 @@ The app's script on Setup and Settings (in `pageEnd`) uses `window.Settings`. Fo
   `loading`, `grid`, and `Footers.updated`, `usage`, `zone` (Danger / Info Zone), `pagination`. Use one with your own
   data (and any card takes a footer); they're on every page, and the Templates page shows each with its code.
 - **UI kit:** `static/core/js/ui.js` (every piece listed at the top of the file). Run the template and open
-  **Templates** to see each one live, with its code:
+  **Components** and **Templates** to see each one live, with its code:
   - **Cards:** `UI.card` with tabs, a search box, a picture, icons next to the title (`UI.headButton`), a loading bar,
     and "Updated … ago" / source in the footer; `UI.heading` for parts inside a card
   - **Tables:** `UI.table` (sort, search, totals, new rows highlighted, rows that open, Edit / Delete icons);
