@@ -326,6 +326,9 @@ window.Settings = (function () {
   // ---------------------------------------------------------------- the Settings page's cards (from the templates)
 
   /** General's footer: an Info Zone with Reset Default Settings (asks first: the kit's Confirmation, then reloads). */
+  // Template Overlay (Settings only): the overlay's On | Off, kept in this browser (inspect.js)
+  if (window.Inspect) onOff('showTemplates', Inspect.isOn(), function (on) { Inspect.set(on); return Promise.resolve(); });
+
   (function () {
     var foot = $('generalFooter');
     if (!foot) return;

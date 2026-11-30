@@ -22,6 +22,8 @@
     <script src="/core/js/ui.js"></script>
     <!-- the card and footer templates (Cards.table, Footers.usage...): /core/js/cards.js -->
     <script src="/core/js/cards.js"></script>
+    <!-- Template Overlay (Settings → General): outlines and names what's made from the template, on every page -->
+    <script src="/core/js/inspect.js"></script>
     <!-- the app, for scripts: its name, database file name and home -->
     <script th:inline="javascript">
       window.APP = { name: /*[[${app != null ? app.name : 'Local App'}]]*/ 'Local App',
@@ -39,7 +41,7 @@
 </head>
 <body>
 
-<nav th:fragment="navbar" class="navbar navbar-dark theme-bg mb-4 sticky-top site-bar">
+<nav th:fragment="navbar" class="navbar navbar-dark theme-bg mb-4 sticky-top site-bar" data-ui="Top Bar">
     <div class="container justify-content-start gap-4">
         <a class="navbar-brand fw-semibold me-2" href="/" th:text="${app != null ? app.name : 'Local App'}">Local App</a>
         <div class="navbar-nav flex-row gap-1 site-nav">

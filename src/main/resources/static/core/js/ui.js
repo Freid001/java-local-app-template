@@ -900,7 +900,7 @@ window.UI = (function () {
       body.push(packed(opts.sections));
     }
     if (opts.body) body.push(opts.body);
-    return modal({ title: opts.title, size: 'lg', body: body, buttons: opts.buttons });
+    return modal({ ui: 'Pop-up: Detailed', title: opts.title, size: 'lg', body: body, buttons: opts.buttons });
   }
 
   /**
@@ -911,6 +911,7 @@ window.UI = (function () {
   var shownModals = [];   // the kit's pop-ups showing (or stepped aside for one opened from them), newest last
   function modal(opts) {
     var m = el('div', 'modal fade');
+    m.setAttribute('data-ui', opts.ui || 'Pop-up');   // which template it is (Template Overlay)
     m.tabIndex = -1;
     m.setAttribute('aria-hidden', 'true');
     var dialog = el('div', 'modal-dialog modal-dialog-centered modal-dialog-scrollable' + (opts.size === 'lg' ? ' modal-lg' : ''));
@@ -988,7 +989,7 @@ window.UI = (function () {
         parts.push(label, typed);
       }
       var okButton = null;
-      var m = modal({ title: opts.title, size: opts.size, note: opts.note, body: parts, onClose: function () { if (!done) resolve(false); }, buttons: [
+      var m = modal({ ui: opts.danger ? 'Pop-up: Danger Confirmation' : 'Pop-up: Confirmation', title: opts.title, size: opts.size, note: opts.note, body: parts, onClose: function () { if (!done) resolve(false); }, buttons: [
         { label: 'Cancel', kind: 'secondary' },
         { label: opts.ok || 'OK', kind: opts.danger ? 'danger' : 'theme', disabled: !!typed || !!opts.ready,
           onClick: function () { done = true; resolve(true); } }
@@ -1509,11 +1510,38 @@ window.UI = (function () {
     return element;
   }
 
-  return {
+  /**
+   * Template Overlay (inspect.js): each piece made from the kit says which template it is (data-ui) and the options it
+   * was made with (data-ui-opts), so the overlay can name it. mark(node, name, opts): an app can name its own pieces.
+   */
+  function mark(made, name, opts) {
+    var node = made && (made.nodeType === 1 ? made : made.el);
+    if (!node || !node.setAttribute) return made;
+    node.setAttribute('data-ui', name);
+    if (opts && typeof opts === 'object' && !Array.isArray(opts) && !opts.nodeType) {
+      var keys = Object.keys(opts).filter(function (k) { return opts[k] !== undefined && opts[k] !== null && opts[k] !== false; });
+      if (keys.length) node.setAttribute('data-ui-opts', keys.join(', '));
+    }
+    return made;
+  }
+  /** The kit's pieces as the overlay names them (buttons, badges, links and the like are left out: too many to label). */
+  var NAMES = { page: 'Page Title', card: 'Card', table: 'Table', rows: 'Rows', compare: 'Compare', usage: 'Usage',
+    usages: 'Usages', timeline: 'Timeline', chart: 'Chart', grid: 'Grid', tiles: 'Tiles', tile: 'Tile', form: 'Form',
+    pathPicker: 'Path Picker', toggle: 'Toggle', multiToggle: 'Sticky Toggle', onOff: 'On / Off', choice: 'Choice',
+    select: 'Select', search: 'Search', text: 'Text Input', number: 'Number Input', date: 'Date Input', block: 'Block',
+    box: 'Box', boxes: 'Boxes', figures: 'Figures', code: 'Code', progressBar: 'Progress Bar', stat: 'Stat', empty: 'Empty',
+    inline: 'Inline' };
+  var api = {
     el: el, plural: plural, icon: icon, page: page, card: card, button: button, iconButton: iconButton, link: link,
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
     modal: modal, confirm: confirm, table: table, rows: rows, compare: compare,
     toggle: toggle, multiToggle: multiToggle, pathPicker: pathPicker, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
-    date: date, heading: heading, inline: inline, headButton: headButton, code: code, tile: tile, grid: grid, form: form, chart: chart, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip
+    date: date, heading: heading, inline: inline, headButton: headButton, code: code, tile: tile, grid: grid, form: form, chart: chart, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip,
+    mark: mark
   };
+  Object.keys(NAMES).forEach(function (k) {
+    var make = api[k];
+    api[k] = function (first) { return mark(make.apply(this, arguments), NAMES[k], first); };
+  });
+  return api;
 })();

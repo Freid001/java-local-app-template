@@ -144,7 +144,15 @@ window.Cards = (function () {
     return card;
   }
 
-  return { basic: basic, tabs: tabs, table: table, chart: chart, inputs: inputs, grid: grid, loading: loading };
+  // each card says which template it is (Template Overlay), and the options it was made with
+  var api = { basic: basic, tabs: tabs, table: table, chart: chart, inputs: inputs, grid: grid, loading: loading };
+  var NAMES = { basic: 'Card', tabs: 'Card With Tabs', table: 'Card With Table', chart: 'Card With Chart',
+    inputs: 'Card With Inputs', grid: 'Card With Grid', loading: 'Card Loading' };
+  Object.keys(NAMES).forEach(function (k) {
+    var make = api[k];
+    api[k] = function (o) { return UI.mark(make.apply(this, arguments), NAMES[k], o); };
+  });
+  return api;
 })();
 
 /** Footer templates: what goes under a card's content (pass one as a card template's footer). */
@@ -229,5 +237,12 @@ window.Footers = (function () {
     f.appendChild(go);
     return f;
   }
-  return { updated: updated, usage: usage, zone: zone, pagination: pagination, side: side, steps: steps };
+  var api = { updated: updated, usage: usage, zone: zone, pagination: pagination, side: side, steps: steps };
+  var NAMES = { updated: 'Footer: Updated & Source', usage: 'Footer: Usage', zone: 'Footer: Zone', pagination: 'Footer: Pagination',
+    side: 'Footer: Side by Side', steps: 'Footer: Steps' };
+  Object.keys(NAMES).forEach(function (k) {
+    var make = api[k];
+    api[k] = function (o) { return UI.mark(make.apply(this, arguments), NAMES[k], o); };
+  });
+  return api;
 })();

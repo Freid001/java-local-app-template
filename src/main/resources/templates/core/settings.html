@@ -12,11 +12,17 @@
     <h1 class="h3 mb-3">Settings</h1>
     <!-- General: the card template's shape (its rows: the template's and the app's, from the server); its footer, an
          Info Zone with Reset Default Settings (settings.js) -->
-    <div class="card shadow-sm mb-3">
+    <div class="card shadow-sm mb-3" data-ui="Card With Inputs">
         <div class="card-header py-2 d-flex align-items-center flex-wrap gap-2"><span class="fw-semibold ui-title">General</span></div>
         <div class="card-body small">
-            <table class="table table-sm align-top mb-0 ui-rows"><tbody>
+            <table class="table table-sm align-top mb-0 ui-rows" data-ui="Rows"><tbody>
                 <th:block th:replace="~{core/parts :: generalRows}"></th:block>
+                <!-- last, Settings only: for building an app (inspect.js), on every page of it -->
+                <tr>
+                    <td class="text-nowrap fw-semibold">Template Overlay</td>
+                    <td><div id="showTemplates"></div>
+                        <div class="text-muted small mt-1">Outlines each part of every page that's made from the template and names it; the parts the app made itself are outlined in red. For building the app. Remembered in this browser.</div></td>
+                </tr>
             </tbody></table>
         </div>
         <div class="card-footer bg-transparent small" id="generalFooter"></div>

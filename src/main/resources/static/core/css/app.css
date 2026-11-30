@@ -271,3 +271,16 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 .ui-flush :is(.ui-table, .ui-compare) tr:last-child td { border-bottom:0; }
 .ui-flush > :not(.ui-table):not(.ui-compare) { padding:.5rem 1rem; }   /* anything else in it (a note, Show all) keeps the card's spacing */
 .ui-flush > span { display:block; }
+
+/* Template Overlay (inspect.js): template parts outlined in the theme's colour with their name; the app's own in red */
+.ui-inspect { position:absolute; left:0; top:0; width:0; height:0; z-index:2000; pointer-events:none; }
+.ui-inspect-box { z-index:2000; pointer-events:none; border:1.5px solid; border-radius:4px; }
+.ui-inspect-tpl { border-color:color-mix(in srgb, var(--theme) 70%, transparent); }
+.ui-inspect-own { border:2px dashed #dc3545; }
+.ui-inspect-label { position:absolute; left:-1px; top:-1px; font:600 10px/1.4 system-ui, sans-serif; padding:0 4px;
+  border-radius:4px 0 4px 0; white-space:nowrap; pointer-events:auto; cursor:help; color:#fff; opacity:.92; }
+.ui-inspect-tpl > .ui-inspect-label { background:var(--theme); }
+.ui-inspect-own > .ui-inspect-label { background:#dc3545; }
+.ui-inspect-label:hover { opacity:.25; }   /* hover a label to see what's under it (and its options) */
+.ui-inspect-pill { position:fixed; left:.75rem; bottom:.75rem; z-index:2001; border:0; border-radius:2rem; padding:.3rem .8rem;
+  font-size:.8rem; font-weight:600; color:#fff; background:var(--theme); box-shadow:0 2px 8px rgba(0,0,0,.25); }

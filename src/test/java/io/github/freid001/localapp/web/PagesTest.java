@@ -137,7 +137,10 @@ class PagesTest {
         String settings = get("/settings").body();
         assertThat(settings).contains("id=\"appSounds\"").contains("App Card").contains("API Keys")
                 .contains("Clears your notes").contains("id=\"appClearBoxes\"")
-                .contains("Reset Default Settings").contains("Delete Local Storage");
+                .contains("Reset Default Settings").contains("Delete Local Storage")
+                // Template Overlay: the template's setting, in an app's Settings, its overlay on all of the app's pages
+                .contains("Template Overlay").contains("id=\"showTemplates\"");
+        assertThat(notes).contains("/core/js/inspect.js");
         assertThat(get("/setup").headers().firstValue("Location").orElse("")).endsWith("/settings");
         assertThat(get("/home").statusCode()).isEqualTo(200);
         assertThat(List.of(get("/api/app/status").statusCode())).containsExactly(200);

@@ -21,7 +21,7 @@
             <div th:classappend="${app.about != null} ? 'mb-3'" th:text="${app.description}"></div>
             <div th:if="${app.about != null}"><a th:href="${app.about}" target="_blank" rel="noopener noreferrer" class="alert-link">Read more</a></div>
         </div>
-        <table class="table table-sm align-top mb-0 ui-rows"><tbody>
+        <table class="table table-sm align-top mb-0 ui-rows" data-ui="Rows"><tbody>
             <th:block th:replace="~{core/parts :: generalRows}"></th:block>
         </tbody></table>
     </section>
