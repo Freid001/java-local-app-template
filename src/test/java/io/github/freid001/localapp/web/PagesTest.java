@@ -139,5 +139,8 @@ class PagesTest {
         assertThat(get("/setup").headers().firstValue("Location").orElse("")).endsWith("/settings");
         assertThat(get("/home").statusCode()).isEqualTo(200);
         assertThat(List.of(get("/api/app/status").statusCode())).containsExactly(200);
+        // the app's own HomeController and SettingsController work beside the template's
+        assertThat(get("/api/apptest/home").body()).isEqualTo("the app's own");
+        assertThat(get("/api/apptest/settings").body()).isEqualTo("the app's own");
     }
 }

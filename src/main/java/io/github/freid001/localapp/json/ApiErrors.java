@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /** Bad input anywhere in the app (e.g. an odd competition code or match id) answers 400 with a message; outside API errors 503. */
-@RestControllerAdvice
+@RestControllerAdvice(name = "localAppApiErrors")
 public class ApiErrors {
 
     @ExceptionHandler(IllegalArgumentException.class)

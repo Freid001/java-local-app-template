@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
  * Whether the app is set up: a storage location chosen, every API key saved and every ReadyCheck of the app's ready.
  * Until then its pages go to Setup.
  */
-@Service
+@Service("localAppSetupState")
 public class SetupState {
 
     private final StorageService storage;

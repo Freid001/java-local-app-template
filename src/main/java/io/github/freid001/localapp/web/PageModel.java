@@ -21,7 +21,7 @@ import io.github.freid001.localapp.settings.SetupState;
  * What every page's head and top bar need: the app (name...), the theme picked (its colours), whether it's set up
  * (the menu), the menu's links, and the words of the Clear Data / Delete / Reset blocks.
  */
-@ControllerAdvice
+@ControllerAdvice(name = "localAppPageModel")
 public class PageModel {
 
     private final AppInfo app;

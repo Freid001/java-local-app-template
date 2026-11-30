@@ -19,7 +19,7 @@ import io.github.freid001.localapp.json.Json;
  * "Restart needed". Pages and scripts (templates, static) reload on their own and don't count;
  * Java code, application.yaml and pom.xml need a restart.
  */
-@RestController
+@RestController("localAppAppStatusController")
 public class AppStatusController {
 
     private static final List<Path> WATCH = List.of(

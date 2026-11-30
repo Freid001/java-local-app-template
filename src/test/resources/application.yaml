@@ -1,0 +1,5 @@
+# The tests' app (AppInfoTest reads it before Spring starts, as a desktop start does)
+local-app:
+  name: Yaml App
+server:
+  port: 8611

@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
  * could go to GitHub. A new key works at once, no restart. The Settings page gets them back for its masked boxes
  * (the app only runs on your own computer).
  */
-@Service
+@Service("localAppApiKeys")
 public class ApiKeys {
 
     private static final Pattern KEY_TEXT = Pattern.compile("[A-Za-z0-9._\\-]{8,200}");

@@ -47,7 +47,7 @@ public record AppInfo(String name, String slug, String publisher, String id, Str
             f.setResources(yaml);
             Properties y = f.getObject();
             if (y != null) {
-                p.putAll(y);
+                y.forEach((k, v) -> p.setProperty(String.valueOf(k), String.valueOf(v)));   // (YAML numbers aren't text)
             }
         }
         System.getProperties().forEach((k, v) -> {   // -Dserver.port=... wins, as it does in Spring

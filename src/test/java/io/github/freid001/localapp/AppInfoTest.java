@@ -42,4 +42,12 @@ class AppInfoTest {
         assertThat(a.name()).isEqualTo("Local App");
         assertThat(a.port()).isEqualTo(AppInfo.DEFAULT_PORT);
     }
+
+    @Test
+    void beforeSpringStartsItsReadFromTheAppsApplicationYamlNumbersIncluded() {
+        AppInfo a = AppInfo.load(Map.of("local-app.publisher", "tests"));
+        assertThat(a.name()).isEqualTo("Yaml App");
+        assertThat(a.port()).as("a YAML number").isEqualTo(8611);
+        assertThat(a.publisher()).as("a default the yaml doesn't give").isEqualTo("tests");
+    }
 }

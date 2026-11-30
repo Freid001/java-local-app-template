@@ -22,7 +22,7 @@ import io.github.freid001.localapp.store.Store;
  * <p>
  * API keys are settings too (key/name, see ApiKeys): Reset Default Settings keeps them.
  */
-@Service
+@Service("localAppSettings")
 public class Settings {
 
     private final Store store;
@@ -75,6 +75,11 @@ public class Settings {
     /** Saves one setting (replacing what was there). */
     public void save(String name, String value) {
         store.update("INSERT OR REPLACE INTO settings (name, value) VALUES (?, ?)", name, value);
+    }
+
+    /** Runs {@code work} as one transaction: all of its settings are saved, or none (e.g. a few that go together). */
+    public void transaction(Runnable work) {
+        store.transaction(work);
     }
 
     /** Removes a saved setting (its default applies again). */

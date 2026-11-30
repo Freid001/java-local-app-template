@@ -24,7 +24,7 @@ import io.github.freid001.localapp.store.Store;
  * is) and carries on in it straight away. Choosing a database that's already there is used as it is: at once on a
  * new install (nothing saved yet), else from the next start.
  */
-@Service
+@Service("localAppStorageService")
 public class StorageService {
 
     private final Store store;

@@ -30,7 +30,7 @@ import io.github.freid001.localapp.AppInfo;
  * template's tables are {@link #BASE_TABLES}; an app adds its own with an {@link AppSchema} bean, and reads and
  * writes them through the SQL helpers here.
  */
-@Component
+@Component("localAppStore")
 public class Store implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(Store.class);

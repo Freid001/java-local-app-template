@@ -36,7 +36,7 @@ import io.github.freid001.localapp.json.Json;
  * POST /api/settings/storage/folders?dir=&amp;name=   New Folder
  * </pre>
  */
-@Controller
+@Controller("localAppSettingsController")
 public class SettingsController {
 
     private final Settings settings;

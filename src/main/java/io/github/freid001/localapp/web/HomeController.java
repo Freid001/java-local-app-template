@@ -7,7 +7,7 @@ import io.github.freid001.localapp.AppInfo;
 import io.github.freid001.localapp.settings.SetupState;
 
 /** "/": the app's home (local-app.home) once set up, else Setup. "/home": the template's own home page. */
-@Controller
+@Controller("localAppHomeController")
 public class HomeController {
 
     private final AppInfo app;

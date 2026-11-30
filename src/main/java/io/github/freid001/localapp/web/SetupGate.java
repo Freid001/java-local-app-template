@@ -15,7 +15,7 @@ import jakarta.servlet.http.HttpServletResponse;
  * Until the app is set up, its pages go to Setup. Setup and Settings themselves, the data endpoints (/api/...),
  * error pages and files (scripts, styles) are left alone.
  */
-@Configuration
+@Configuration("localAppSetupGate")
 public class SetupGate implements WebMvcConfigurer, HandlerInterceptor {
 
     private final SetupState setup;
