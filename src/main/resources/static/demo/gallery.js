@@ -134,11 +134,10 @@
         setPlay(false);
         loadCard.nextRefresh(false);
       }
-      var liveTop = el('div', 'small text-muted mb-2', 'Something new every 6 seconds: pause or play it in the header.');
       loadCard = UI.card({ title: 'A Card Loading', updated: 'Updated 2 minutes ago', actions: [playButton], tabs: [
         ['galleryLoadA', 'Once', [el('div', null, 'Click a tab to load it.')], load()],
         ['galleryLoadB', 'Steps', [el('div', null, 'Click a tab to load it.')], load(5)],
-        ['galleryLoadLive', 'Live', [liveTop, feed], function () { if (!sent) startLive(); }]
+        ['galleryLoadLive', 'Live', [feed], function () { if (!sent) startLive(); }]
       ] });
       loadCard.querySelectorAll('[data-bs-toggle="tab"]').forEach(function (t) {
         t.addEventListener('shown.bs.tab', function () {
