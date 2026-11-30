@@ -101,12 +101,10 @@
   kinds.forEach(function (k) {
     var col = el('div', 'col-md-6');
     var buttons = buttonsRow(k[3]);
-    var blk = UI.block(k[0], k[1], k[2], buttons);
-    // its links, in the block's colour, on their own line between the points and the buttons
-    var more = el('div', 'mt-2 d-flex flex-wrap gap-3');
-    more.append(UI.link('Link Text', '#', { inBlock: true, onClick: function () {} }),
-      UI.link('Opens New Tab', 'https://github.com', { inBlock: true, external: true }), popupLink(true));
-    buttons.before(more);
+    // its links, in the block's colour, as the last point
+    var points = k[2].concat([{ text: 'Links:', points: [UI.link('Link Text', '#', { inBlock: true, onClick: function () {} }),
+      UI.link('Opens New Tab', 'https://github.com', { inBlock: true, external: true }), popupLink(true)] }]);
+    var blk = UI.block(k[0], k[1], points, buttons);
     blk.classList.add('h-100', 'mb-0');
     col.appendChild(blk);
     blocks.appendChild(col);

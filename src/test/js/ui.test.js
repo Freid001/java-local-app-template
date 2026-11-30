@@ -339,4 +339,6 @@ test('UI.block: a point can have points under it ({text, points})', () => {
   assert.strictEqual(top.length, 2);
   assert.deepStrictEqual(top[0].querySelectorAll('li').map(l => l.textContent), ['One', 'Two']);
   assert.match(top[0].textContent, /^Use this for/);
+  const withLink = w.UI.block('info', null, [{ text: 'Links:', points: [w.UI.link('Docs', '#', { inBlock: true })] }]);
+  assert.strictEqual(withLink.querySelector('ul ul a').textContent, 'Docs', 'a link as a point');
 });
