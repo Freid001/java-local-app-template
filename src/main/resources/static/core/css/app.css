@@ -207,3 +207,20 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 .ui-chart-dot { fill:var(--theme); stroke:var(--bs-body-bg); stroke-width:2; }
 .ui-chart-hit { fill:transparent; }
 .ui-chart-hit:hover { fill:rgba(var(--theme-rgb),.06); }
+
+/* a pie: the series colours in a fixed order (checked to stay apart for colour-blind readers), a thin gap between parts */
+.ui-series-1 { --series:#257de0; } .ui-series-2 { --series:#f47230; } .ui-series-3 { --series:#00b894; }
+.ui-series-4 { --series:#f2a600; } .ui-series-5 { --series:#ee7fac; } .ui-series-6 { --series:#008a17; }
+.ui-pie svg { width:12rem; height:12rem; flex-shrink:0; }
+.ui-pie-part { fill:var(--series); stroke:var(--bs-body-bg); stroke-width:2; }
+.ui-pie-part:hover { opacity:.85; }
+.ui-pie-total { fill:var(--bs-body-color); font-size:20px; font-weight:600; }
+.ui-pie-legend { min-width:14rem; flex:1; max-width:22rem; }
+.ui-pie-legend li + li { margin-top:.35rem; }
+.ui-swatch { width:.75rem; height:.75rem; border-radius:.2rem; background:var(--series); flex-shrink:0; }
+.ui-pie-share { width:2.75rem; text-align:right; font-variant-numeric:tabular-nums; }
+/* a table on its own in a card (or tab): edge to edge too, the text kept in line with the header's */
+.card-body:has(> .ui-table:only-child) { padding:0; }
+.card-body > .ui-table:only-child :is(th, td):first-child { padding-left:1rem; }
+.card-body > .ui-table:only-child :is(th, td):last-child { padding-right:1rem; }
+.card-body > .ui-table:only-child tfoot td { border-bottom:0; }

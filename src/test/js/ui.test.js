@@ -646,3 +646,16 @@ test('UI.chart: bars or a line in the theme\'s colour, grid and labels, a hover 
   assert.strictEqual(line.querySelectorAll('.ui-chart-line').length, 1);
   assert.strictEqual(line.querySelectorAll('.ui-chart-dot').length, 3);
 });
+
+test('UI.chart pie: a part per value in the series colours, in order; the total in the middle; a legend with each share', () => {
+  const UI = load(['ui.js']).UI;
+  const p = UI.chart({ type: 'pie', title: 'By category', labels: ['Home', 'Food', 'Work', 'Other'], values: [120, 65, 30, 15], format: v => '£' + v });
+  const parts = p.querySelectorAll('.ui-pie-part');
+  assert.deepStrictEqual(parts.map(x => x.getAttribute('class')), ['ui-pie-part ui-series-1', 'ui-pie-part ui-series-2', 'ui-pie-part ui-series-3', 'ui-pie-part ui-series-4']);
+  assert.deepStrictEqual(parts.map(x => x.querySelector('title').textContent), ['Home: £120 (52%)', 'Food: £65 (28%)', 'Work: £30 (13%)', 'Other: £15 (7%)']);
+  assert.strictEqual(p.querySelector('.ui-pie-total').textContent, '£230');
+  assert.deepStrictEqual(p.querySelectorAll('.ui-pie-legend li').map(li => li.textContent), ['Home£12052%', 'Food£6528%', 'Work£3013%', 'Other£157%']);
+  assert.match(p.querySelector('svg').getAttribute('aria-label'), /By category: Home £120 \(52%\)/);
+  const many = UI.chart({ type: 'pie', labels: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], values: [1, 1, 1, 1, 1, 1, 1] });
+  assert.strictEqual(many.querySelectorAll('.ui-pie-legend li').length, 6, 'six parts at most');
+});

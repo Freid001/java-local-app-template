@@ -175,46 +175,16 @@
           used: 9400, limit: 10000, text: '9,400 of 10,000 credits used · 600 left · resets on the 1st',
           right: ['2 more refreshes this month', 'About 2 refreshes a month at these settings'] }])] });
       e.appendChild(usageCard);
-      // records: the form adds them, the clickable rows open, edit and delete them
-      var pounds = function (v) { return '£' + Number(v).toFixed(2); };
-      var CATS = [['Home', 'Home'], ['Work', 'Work'], ['Food', 'Food']];
-      var FIELDS = [{ key: 'name', label: 'Name', required: true, placeholder: 'What it was' },
-        { key: 'amount', label: 'Amount', type: 'money', required: true, placeholder: '0.00' },
-        { key: 'date', label: 'Date', type: 'date' }, { key: 'category', label: 'Category', type: 'select', options: CATS }];
-      var records = UI.table({ sort: ['date', 'desc'], rows: [
-        { name: 'Paint', amount: 42.5, date: '2026-11-28', category: 'Home' },
-        { name: 'Train ticket', amount: 18.2, date: '2026-11-26', category: 'Work' },
-        { name: 'Groceries', amount: 63.1, date: '2026-11-24', category: 'Food' }],
-        columns: [{ key: 'name', label: 'Name' }, { key: 'category', label: 'Category', render: function (v) { return UI.badge(v, 'muted'); } },
-          { key: 'date', label: 'Date' }, { key: 'amount', label: 'Amount', align: 'end', format: pounds }],
-        empty: ['No records yet', 'Add one with the form.'],
-        onRow: function (rec) {
-          UI.details({ title: rec.name, subtitle: rec.category + (rec.date ? ' · ' + rec.date : ''), badges: [[pounds(rec.amount), 'theme']],
-            sections: [{ title: 'Record', rows: [['Amount', pounds(rec.amount)], ['Category', rec.category], ['Date', rec.date || 'Not set']] }] });
-        },
-        actions: [['edit', 'Edit', function (rec) {
-          var m;
-          var f = UI.form({ fields: FIELDS, values: rec, onCancel: function () { m.close(); }, onSave: function (v) {
-            return work(600).then(function () { Object.assign(rec, v); records.redraw(); m.close(); notify('Saved.', 'success'); });
-          } });
-          m = UI.modal({ title: 'Edit Record', body: f, buttons: [] });
-        }], ['trash', 'Delete', function (rec) {
-          UI.confirm({ title: 'Delete Record', danger: true, block: ['Deletes ' + rec.name, ['This can\'t be undone!', true]], ok: 'Delete Record' })
-            .then(function (yes) { if (yes) { records.remove(rec); notify('Deleted.', 'success'); } });
-        }]] });
-      var addForm = UI.form({ fields: FIELDS, values: { date: new Date().toISOString().slice(0, 10) }, saveLabel: 'Add Record', onSave: function (v) {
-        return work(600).then(function () { records.add(v); addForm.reset(); notify('Added ' + v.name + '.', 'success'); });
-      } });
-      var fCol = el('div', 'col-md-6'), gCol = el('div', 'col-md-6'), hCol = el('div', 'col-12');
-      fCol.appendChild(UI.card({ title: 'Card With Form', body: [addForm] }));
-      gCol.appendChild(UI.card({ title: 'Card With Clickable Rows', body: [records] }));
+      var hCol = el('div', 'col-12');
       // a chart: spending per month, as bars or the trend as a line
       var months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], spent = [310, 280, 365, 240, 295, 230];
       var money0 = function (v) { return '£' + Math.round(v); };
       hCol.appendChild(UI.card({ title: 'Card With Chart', updated: 'Updated 2 minutes ago', tabs: [
         ['galleryChartBars', 'Bars', [UI.chart({ type: 'bar', title: 'Spending per month', labels: months, values: spent, format: money0 })]],
-        ['galleryChartLine', 'Trend', [UI.chart({ type: 'line', title: 'Spending per month', labels: months, values: spent, format: money0 })]]] }));
-      r.append(a, b, cc, d, fCol, gCol, hCol, e);
+        ['galleryChartLine', 'Trend', [UI.chart({ type: 'line', title: 'Spending per month', labels: months, values: spent, format: money0 })]],
+        ['galleryChartPie', 'Pie', [UI.chart({ type: 'pie', title: 'November by category', labels: ['Home', 'Food', 'Work', 'Other'],
+          values: [120, 65, 30, 15], format: money0 })]]] }));
+      r.append(a, b, cc, d, hCol, e);
       return r;
     })()
   ]);
@@ -284,6 +254,15 @@
            UI.modal({ title: 'Basic', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
              UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/gallery'))])] });
          } })]],
+      ['Form', [el('div', 'small text-muted mb-1', 'Add or edit a record.'), UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
+        var m, f = UI.form({ fields: [{ key: 'name', label: 'Name', required: true, placeholder: 'What it was' },
+          { key: 'amount', label: 'Amount', type: 'money', required: true, placeholder: '0.00' }, { key: 'date', label: 'Date', type: 'date' },
+          { key: 'category', label: 'Category', type: 'select', options: [['Home', 'Home'], ['Work', 'Work'], ['Food', 'Food']] }],
+          values: { date: new Date().toISOString().slice(0, 10) }, saveLabel: 'Add Record',
+          onCancel: function () { m.close(); },
+          onSave: function (v) { return work(600).then(function () { m.close(); notify('Added ' + v.name + '.', 'success'); }); } });
+        m = UI.modal({ title: 'Add Record', body: f, buttons: [] });
+      } })]],
       ['Detailed', [el('div', 'small text-muted mb-1', 'Everything about one record.'), UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
            UI.details({ title: 'Kitchen Renovation', subtitle: 'Home · Started March 2026',
              badges: [['On Track', 'success'], ['Due June', 'muted']],

@@ -41,7 +41,8 @@
 //               .remove(row), .redraw())
 // Forms       UI.form({fields, values, onSave, onCancel, saveLabel})   a record's fields as rows, Save (checks first) and
 //               Cancel; .values(), .fill(values), .reset()
-// Charts      UI.chart({type: 'bar' | 'line', labels, values, format, title})   one series, in the theme's colour   a data table: click a heading to sort, a search box,
+// Charts      UI.chart({type: 'bar' | 'line', labels, values, format, title})   one series, in the theme's colour;
+//               type 'pie': one whole in up to 6 parts (a donut, the total in the middle), a legend with each share   a data table: click a heading to sort, a search box,
 //               a totals row, an empty state; table.find(text) narrows it (e.g. from a card's search box), .refresh(rows)
 //             UI.rows([[label, control, note]])    Settings-style rows: a bold label, its control, a muted note under it
 // Inputs      UI.toggle(name, options, current, onPick)   theme-coloured buttons, one picked ([[value, label], ...])
@@ -262,6 +263,7 @@ window.UI = (function () {
    * shows its label and value. opts: {type, labels, values, format (a value as text), title (what it's of)}.
    */
   function chart(opts) {
+    if (opts.type === 'pie') return pie(opts);
     var NS = 'http://www.w3.org/2000/svg', W = 900, H = 220, L = 48, R = 8, T = 10, B = 26;
     var labels = opts.labels || [], values = opts.values || [], fmt = opts.format || function (v) { return String(v); };
     var wrap = el('div', 'ui-chart');
@@ -308,6 +310,55 @@ window.UI = (function () {
       hit.appendChild(tip);
     });
     wrap.appendChild(svg);
+    return wrap;
+  }
+
+  /**
+   * A pie (drawn as a donut, the total in its middle): one whole split into parts, up to 6 (fold the rest into
+   * "Other"). Each part takes the next of the series colours in a fixed order (blue, orange, aqua, yellow, magenta,
+   * green), with a thin gap between parts; the legend beside it gives each part's name, amount and share, so colour is
+   * never the only way to tell them apart. Hovering a part shows the same. opts: {labels, values, format, title}.
+   */
+  function pie(opts) {
+    var NS = 'http://www.w3.org/2000/svg', S = 200, C = S / 2, RO = 92, RI = 58;
+    var labels = (opts.labels || []).slice(0, 6), values = (opts.values || []).slice(0, 6);
+    var fmt = opts.format || function (v) { return String(v); };
+    var total = values.reduce(function (a, v) { return a + (v > 0 ? v : 0); }, 0);
+    var share = function (v) { return total ? Math.round(100 * v / total) + '%' : '0%'; };
+    var wrap = el('div', 'ui-chart ui-pie d-flex flex-wrap align-items-center gap-4');
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + S + ' ' + S);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', (opts.title ? opts.title + ': ' : '') + labels.map(function (l, i) {
+      return l + ' ' + fmt(values[i]) + ' (' + share(values[i]) + ')'; }).join(', '));
+    function node(tag, attrs, text, parent) {
+      var n = document.createElementNS(NS, tag);
+      Object.keys(attrs).forEach(function (k) { n.setAttribute(k, String(attrs[k])); });
+      if (text != null) n.textContent = text;
+      (parent || svg).appendChild(n);
+      return n;
+    }
+    var pt = function (r, a) { return [C + r * Math.sin(a), C - r * Math.cos(a)]; };
+    var at = 0;
+    values.forEach(function (v, i) {
+      if (!(v > 0) || !total) return;
+      var span = 2 * Math.PI * v / total, end = at + Math.min(span, 2 * Math.PI - 1e-4), big = span > Math.PI ? 1 : 0;
+      var a = pt(RO, at), b = pt(RO, end), c = pt(RI, end), d = pt(RI, at);
+      var slice = node('path', { d: 'M' + a + 'A' + RO + ',' + RO + ' 0 ' + big + ' 1 ' + b + 'L' + c + 'A' + RI + ',' + RI + ' 0 ' + big + ' 0 ' + d + 'Z',
+        'class': 'ui-pie-part ui-series-' + (i + 1) });
+      node('title', {}, labels[i] + ': ' + fmt(v) + ' (' + share(v) + ')', slice);
+      at += span;
+    });
+    node('text', { x: C, y: C - 2, 'text-anchor': 'middle', 'class': 'ui-pie-total' }, fmt(total));
+    node('text', { x: C, y: C + 16, 'text-anchor': 'middle', 'class': 'ui-chart-label' }, 'Total');
+    var legend = el('ul', 'list-unstyled mb-0 small ui-pie-legend');
+    labels.forEach(function (l, i) {
+      var li = el('li', 'd-flex align-items-center gap-2');
+      li.append(el('span', 'ui-swatch ui-series-' + (i + 1)), el('span', 'me-auto', l),
+        el('span', 'fw-semibold text-body ms-3', fmt(values[i])), el('span', 'text-muted ui-pie-share', share(values[i])));
+      legend.appendChild(li);
+    });
+    wrap.append(svg, legend);
     return wrap;
   }
 
