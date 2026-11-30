@@ -2,7 +2,8 @@
 // built on the template). The demo app's UI Gallery (/gallery) shows each one live, in the theme picked.
 //
 // Layout      UI.page(title, buttons)              the page's title, its buttons on the right (a toolbar)
-//             UI.card({title, tabs, body, footer})  a card: theme header (tabs on its right), body, footer
+//             UI.card({title, tabs, body, footer, updated, source})  a card: theme header (tabs on its right), body,
+//               footer: when it was updated on the left, where it's from on the right (source: [name, url]), muted
 // Buttons     UI.button(label, {kind, size, icon, title, onClick})   kind: theme | outline | secondary | danger | info |
 //               success | warning | danger-block (the last four: filled with their block's colour, for inside a block).
 //               An onClick that returns a promise makes the button busy (a spinner, turned off) until it's done.
@@ -93,8 +94,10 @@ window.UI = (function () {
   }
 
   /**
-   * A card: its title in the theme-coloured header (tabs on the right: [[id, label], ...], each showing the body part
-   * with that id), its body and its footer. opts: {title, tabs, body, footer, note (muted text on the header's right)}.
+   * A card: its title in the theme-coloured header (tabs on the right: [[id, label, body], ...], each showing its body),
+   * its body and its footer. The footer is usually small and muted: when it was updated on the left (updated: text, e.g.
+   * "Updated 2 minutes ago") and where it's from on the right (source: [name, url], or text). footer: anything else.
+   * opts: {title, tabs, body, footer, updated, source, note (muted text on the header's right)}.
    */
   function card(opts) {
     var c = el('div', 'card shadow-sm mb-3');
@@ -123,6 +126,17 @@ window.UI = (function () {
       c.appendChild(panes);
     } else {
       c.appendChild(fill(el('div', 'card-body small'), opts.body));
+    }
+    if (opts.updated || opts.source) {
+      var foot = el('div', 'card-footer bg-transparent py-1 small text-muted d-flex justify-content-between gap-2');
+      foot.appendChild(el('span', null, opts.updated || ''));
+      var src = el('span');
+      if (opts.source) {
+        src.appendChild(document.createTextNode('Source: '));
+        src.appendChild(Array.isArray(opts.source) ? link(opts.source[0], opts.source[1], { external: true }) : document.createTextNode(opts.source));
+      }
+      foot.appendChild(src);
+      c.appendChild(foot);
     }
     if (opts.footer) c.appendChild(fill(el('div', 'card-footer bg-transparent small'), opts.footer));
     return c;

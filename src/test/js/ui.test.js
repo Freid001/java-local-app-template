@@ -102,6 +102,12 @@ test('UI.page and UI.card: a title with buttons; a card with its header, tabs (e
   assert.strictEqual(c.querySelector('#b').textContent, 'later');
   assert.strictEqual(c.querySelector('.card-footer').textContent, 'foot');
   assert.strictEqual(w.UI.card({ title: 'Plain', body: 'Hello' }).querySelector('.card-body').textContent, 'Hello');
+  const withFoot = w.UI.card({ title: 'Odds', body: 'x', updated: 'Updated 2 minutes ago', source: ['Example API', 'https://example.com'] });
+  const foot = withFoot.querySelector('.card-footer');
+  assert.match(foot.className, /text-muted d-flex justify-content-between/);
+  assert.strictEqual(foot.children[0].textContent, 'Updated 2 minutes ago');
+  assert.strictEqual(foot.children[1].textContent, 'Source: Example API');
+  assert.strictEqual(foot.querySelector('a').target, '_blank');
 });
 
 test('UI.button: its kind, size, icon, title and click; an icon button has a label for screen readers', () => {

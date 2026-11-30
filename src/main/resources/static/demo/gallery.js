@@ -38,7 +38,7 @@
     UI.card({ title: 'A card with tabs', tabs: [
       ['galleryTabA', 'First', [el('div', null, 'The first tab.')]],
       ['galleryTabB', 'Second', [el('div', null, 'The second tab.')]]
-    ], footer: UI.button('Save', { size: 'sm' }) })
+    ], updated: 'Updated 2 minutes ago', source: ['Example API', 'https://example.com'] })
   ], "UI.page('Records', [buttons])  ·  UI.card({ title, tabs: [[id, label, body]], body, footer })");
 
   // ---------------------------------------------------------------- buttons and links
