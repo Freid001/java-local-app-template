@@ -157,8 +157,9 @@ test('Gallery: Pop-up and Notification Templates have Visual and Code tabs: each
   assert.match(pop.querySelectorAll('pre.ui-code')[3].textContent, /^UI\.confirm\(\{\n  title: 'Archive Records',[^]*\}\)\.then\(function \(yes\)/);
   const note = sectionOf(w, 'Notification Templates');
   const noteCode = note.querySelectorAll('pre.ui-code');
-  assert.deepStrictEqual(noteCode.map(p => p.closest('.card').querySelector('.ui-title').textContent),
-    ['Info', 'Info: Progress', 'Info: Steps', 'Success', 'Warning', 'Danger']);
+  assert.strictEqual(noteCode.length, 6, 'Info\'s three ways, then Success, Warning, Danger');
+  const info = note.querySelectorAll('.card').find(c => c.querySelector('.ui-title') && c.querySelector('.ui-title').textContent === 'Info' && c.querySelector('pre.ui-code'));
+  assert.deepStrictEqual(info.querySelectorAll('.nav-link').map(b => b.textContent), ['Notify', 'Progress', 'Steps'], 'Info\'s ways as tabs');
+  assert.match(info.querySelectorAll('pre.ui-code')[1].textContent, /^progress\('gallerySpin', 'Connecting…'\);/);
   assert.strictEqual(noteCode[3].textContent, "notify('Saved.', 'success');");
-  assert.match(noteCode[1].textContent, /^progress\('gallerySpin', 'Connecting…'\);/);
 });

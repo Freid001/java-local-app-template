@@ -228,7 +228,7 @@
     blocks.appendChild(col);
   });
   tabbed('Notification Templates', [blocks], [
-    ['Info', notifyInfo], ['Info: Progress', connecting], ['Info: Steps', importing],
+    ['Info', [['Notify', notifyInfo], ['Progress', connecting], ['Steps', importing]]],
     ['Success', notifySuccess], ['Warning', notifyWarning], ['Danger', notifyDanger]]);
 
   // ---------------------------------------------------------------- pop-up templates
@@ -336,9 +336,16 @@
     if (/^function\s*\(\)\s*\{\s*return\s/.test(text)) return text.replace(/^function\s*\(\)\s*\{\s*return\s*/, '').replace(/;\s*\}\s*$/, '');
     return text.replace(/^function\s*\([^)]*\)\s*\{/, '').replace(/\}\s*$/, '').trim();
   }
-  /** A section with Visual (what it looks like) and Code (a card for each example, in the same order: its title, its code). */
+  /**
+   * A section with Visual (what it looks like) and Code (a card for each example, in the same order: its title, its
+   * code; an example with several ways of using it, [[label, fn]], has a tab for each).
+   */
   function tabbed(title, visual, examples) {
-    var code = examples.map(function (x) { return UI.card({ title: x[0], body: [UI.code(codeOf(x[1]), { format: true })] }); });
+    var code = examples.map(function (x) {
+      var show = function (fn) { return UI.code(codeOf(fn), { format: true }); };
+      return Array.isArray(x[1]) ? Cards.tabs({ title: x[0], tabs: x[1].map(function (t) { return [t[0], [show(t[1])]]; }) })
+        : UI.card({ title: x[0], body: [show(x[1])] });
+    });
     var id = 'gallery' + title.replace(/\W/g, '');
     root.appendChild(UI.card({ title: title, tabs: [[id + 'Visual', 'Visual', visual], [id + 'Code', 'Code', [pairs(code)]]] }));
   }
