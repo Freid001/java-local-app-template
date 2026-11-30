@@ -22,7 +22,7 @@
   function sub(text) { return el('div', 'fw-semibold mt-2 mb-1', text); }
   /** A link that opens a pop-up (e.g. "what's this?"), not another page. */
   function popupLink(inBlock) {
-    return UI.link('Opens a Pop-up', '#', { inBlock: inBlock, onClick: function () {
+    return UI.link('Opens Widget', '#', { inBlock: inBlock, onClick: function () {
       UI.modal({ title: 'A Pop-up', size: 'sm', body: 'Opened from a link: for a little more detail without leaving the page.' });
     } });
   }
@@ -46,8 +46,8 @@
 
   // ---------------------------------------------------------------- buttons and links
   section('Buttons and Links', 'Main actions in the theme colour, others outlined; Cancel grey; red for anything that ' +
-    'deletes. A button that takes a while shows a spinner and is off until it\'s done. Buttons inside a coloured block ' +
-    'are under Messages.', [
+    'deletes. A button that takes a while shows a spinner and is off until it\'s done. Buttons and links inside a coloured ' +
+    'block are under Notifications.', [
     sub('Kinds'),
     row([UI.button('Save'), UI.button('Edit', { kind: 'outline' }), UI.button('Cancel', { kind: 'secondary' }),
          UI.button('Delete', { kind: 'danger' })]),
@@ -59,7 +59,7 @@
     sub('Icon buttons'),
     row([UI.iconButton('info', 'What this is'), UI.iconButton('eye', 'Show'), UI.iconButton('x', 'Remove')]),
     sub('Links'),
-    row([UI.link('Link Text', '#', { onClick: function () {} }), UI.link('Opens in a New Tab', 'https://github.com', { external: true }),
+    row([UI.link('Link Text', '#', { onClick: function () {} }), UI.link('Opens New Tab', 'https://github.com', { external: true }),
          popupLink(false)])
   ], "UI.button('Save', { kind: 'theme' | 'outline' | 'secondary' | 'danger', size: 'sm', icon, onClick: () => promise })  ·  " +
      "UI.busy(button, promise)  ·  UI.iconButton('info', title, onClick)  ·  UI.link(text, href, { external })");
@@ -104,13 +104,14 @@
     var blk = UI.block(k[0], k[1], k[2], buttons);
     // its links, in the block's colour, on their own line between the points and the buttons
     var more = el('div', 'mt-2 d-flex flex-wrap gap-3');
-    more.append(UI.link('Link Text', '#', { inBlock: true, onClick: function () {} }), popupLink(true));
+    more.append(UI.link('Link Text', '#', { inBlock: true, onClick: function () {} }),
+      UI.link('Opens New Tab', 'https://github.com', { inBlock: true, external: true }), popupLink(true));
     buttons.before(more);
     blk.classList.add('h-100', 'mb-0');
     col.appendChild(blk);
     blocks.appendChild(col);
   });
-  section('Messages', 'Four kinds, each in two forms: a block that stays on the page (a bold title, short points, its ' +
+  section('Notifications', 'Four kinds, each in two forms: a block that stays on the page (a bold title, short points, its ' +
     'buttons inside, filled with its colour as in Settings), and a notification that comes and goes top right. Each ' +
     'block says when to use it, and its buttons show its notifications.', [
     blocks
