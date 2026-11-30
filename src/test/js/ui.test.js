@@ -331,3 +331,12 @@ test('UI.figures and UI.details: boxes of figures with badges; a details pop-up 
   assert.ok(withPhoto.el.querySelector('.ui-avatar img'));
   assert.ok(withPhoto.el.querySelector('.ui-columns'));
 });
+
+test('UI.block: a point can have points under it ({text, points})', () => {
+  const w = load(['ui.js']);
+  const b = w.UI.block('info', 'Info', [{ text: 'Use this for', points: ['One', 'Two'] }, 'Last']);
+  const top = b.querySelector('ul').children;
+  assert.strictEqual(top.length, 2);
+  assert.deepStrictEqual(top[0].querySelectorAll('li').map(l => l.textContent), ['One', 'Two']);
+  assert.match(top[0].textContent, /^Use this for/);
+});
