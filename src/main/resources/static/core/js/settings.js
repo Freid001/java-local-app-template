@@ -1,5 +1,7 @@
 // The Setup and Settings pages (templates/core/setup.html, settings.html): the theme, Storage, API keys, Clear Data,
-// Delete Local Storage and Reset Default Settings. Needs app.js, ui.js and folder-picker.js loaded first.
+// Delete Local Storage and Reset Default Settings, built from the templates (cards.js: Cards.tabs, Cards.inputs,
+// Footers.zone, Footers.side) and the kit's pop-ups (UI.modal, UI.confirm). Needs app.js, ui.js, cards.js and
+// folder-picker.js loaded first.
 //
 // An app's own parts of these pages (its script, in the pageEnd slot) use window.Settings:
 //   Settings.onLoad(fn)          fn(s) with GET /api/settings's answer, now (if loaded) and after every load
@@ -16,20 +18,13 @@ window.Settings = (function () {
   function text() { return window.APP_TEXT || {}; }   // the app's words for the blocks (core/parts.html: pageScripts)
   var SETUP = !!window.SETUP;
 
-  // Bootstrap Icons "eye", "eye-slash" and "info-circle", drawn inline (colour follows the button's text)
-  var EYE = ['M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z',
-             'M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0'];
-  var EYE_SLASH = ['M13.359 11.238C15.06 9.72 16 8 16 8s-3-5.5-8-5.5a7 7 0 0 0-2.79.588l.77.771A6 6 0 0 1 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755q-.247.248-.517.486z',
-                   'M11.297 9.176a3.5 3.5 0 0 0-4.474-4.474l.823.823a2.5 2.5 0 0 1 2.829 2.829zm-2.943 1.299.822.822a3.5 3.5 0 0 1-4.474-4.474l.823.823a2.5 2.5 0 0 0 2.829 2.829',
-                   'M3.35 5.47q-.27.24-.518.487A13 13 0 0 0 1.172 8l.195.288c.335.48.83 1.12 1.465 1.755C4.121 11.332 5.881 12.5 8 12.5c.716 0 1.39-.133 2.02-.36l.77.772A7 7 0 0 1 8 13.5C3 13.5 0 8 0 8s.939-1.721 2.641-3.238l.708.709zm10.296 8.884-12-12 .708-.708 12 12z'];
-  var INFO_ICON = ['M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16',
-                   'm8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0'];
-  function icon(paths) {
-    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('width', '16'); svg.setAttribute('height', '16'); svg.setAttribute('viewBox', '0 0 16 16');
-    svg.setAttribute('fill', 'currentColor'); svg.setAttribute('aria-hidden', 'true');
-    paths.forEach(function (d) { var p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.appendChild(p); });
-    return svg;
+  /** An app's own boxes for a pop-up (UiSlot resetBoxes, clearBoxes, deleteBoxes: kept in a <template> by the page). */
+  function slotBoxes(id) {
+    var t = $(id), src = t && (t.content || t);   // (a <template>'s parts are in its content)
+    if (!src || !(src.children && src.children.length) && !src.textContent.trim()) return null;
+    var d = el('div', 'mt-2');
+    if (t.content) d.appendChild(t.content.cloneNode(true)); else Array.prototype.slice.call(src.childNodes).forEach(function (n) { d.appendChild(n); });
+    return d;
   }
 
   var listeners = [], last = null;
@@ -49,82 +44,39 @@ window.Settings = (function () {
     return !set ? ['alert-info', 'No API Key Saved']
       : valid === false ? ['alert-danger', '✗ Your API Key Is Invalid'] : ['alert-success', '✓ Your API Key Is Valid'];
   }
-  /** The ⓘ pop-up: the key's state, then Used for and Plans as boxes side by side, and Request (or Manage) API Key. */
+  /** The ⓘ pop-up (the kit's): the key's state, then Used for and Plans as boxes side by side, and Request (or Manage) API Key. */
   function showInfo(k) {
     var have = k.set && keyValid[k.name] !== false;   // a working key saved: manage it rather than request one
     var state = keyState(k.set, keyValid[k.name]);
-    $('apiInfoTitle').textContent = k.label;
-    var body = $('apiInfoBody');
-    body.replaceChildren();
-    body.appendChild(el('div', 'alert ' + state[0] + ' px-3 py-2 mb-3 fw-semibold api-key-state', state[1]));
-    var grid = el('div', 'row g-2');
-    function box(title, items, link) {   // a box each (the UI kit's), side by side
-      var col = el('div', 'col-md-6');
-      col.appendChild(UI.box(title, items, link));
-      grid.appendChild(col);
-    }
     var more = null;
-    if (k.plansUrl) {
-      more = el('a', 'text-muted', 'See the plans');
-      more.href = k.plansUrl; more.target = '_blank'; more.rel = 'noopener noreferrer';
-    }
-    box('Used for', k.uses || []);
-    box('Plans', k.plans || [], more);
-    body.appendChild(grid);
-    $('apiInfoGet').href = k.getKey;
-    $('apiInfoGet').textContent = have ? 'Manage API Key' : 'Request API Key';
-    bootstrap.Modal.getOrCreateInstance($('apiInfo')).show();
+    if (k.plansUrl) more = UI.link('See the plans', k.plansUrl, { external: true });
+    UI.modal({ title: k.label, body: [el('div', 'alert ' + state[0] + ' px-3 py-2 mb-3 fw-semibold api-key-state', state[1]),
+      UI.boxes([UI.box('Used for', k.uses || []), UI.box('Plans', k.plans || [], more)])],
+      buttons: [{ label: 'Close', kind: 'secondary' },
+        { label: have ? 'Manage API Key' : 'Request API Key', onClick: function () { window.open(k.getKey, '_blank', 'noopener'); } }] });
   }
-  /** ⓘ: what the API's for, its plans, Request API Key. */
+  /** ⓘ: what the API's for, its plans, Request API Key (the kit's icon button). */
   function infoButton(k) {
-    var b = el('button', 'btn btn-link p-0 ms-1 align-baseline text-muted');
-    b.type = 'button'; b.title = 'What it\'s used for, plans and how to get a key';
-    b.setAttribute('aria-label', b.title);
-    b.appendChild(icon(INFO_ICON));
-    b.onclick = function () { showInfo(keys[k.name] || k); };
-    return b;
+    return UI.iconButton('info', 'What it\'s used for, plans and how to get a key', function () { showInfo(keys[k.name] || k); });
   }
   /** Which button a key row shows: true Save (no key saved, or the box isn't the saved key), false Remove. */
   function keyButton(set, saved, typed) {
     return !set || typed.trim() !== saved;
   }
+  /**
+   * A key's row (as Cards.inputs / UI.rows: the name, then the control): its name with ⓘ, then the kit's masked box
+   * (Show reveals it) with Save or Remove in it: one at a time (the saved key unchanged → Remove; else Save).
+   */
   function keyRow(k) {
-    var tr = el('tr');
-    var name = el('td', 'text-nowrap fw-semibold pt-2', k.label);
+    var name = el('span', null, k.label);
     // its ⓘ by the name (an app can put it elsewhere instead, e.g. on its usage box: <div id="keys" data-info="app">)
     if (SETUP || !$('keys') || $('keys').getAttribute('data-info') !== 'app') name.appendChild(infoButton(k));
-    tr.appendChild(name);
-
-    // the key, masked like a password; Show reveals it
-    var input = el('input', 'form-control form-control-sm font-monospace');
-    input.type = 'password'; input.autocomplete = 'off'; input.spellcheck = false;
-    input.value = k.key || '';
-    input.placeholder = 'Paste your key';
-    var show = el('button', 'btn btn-sm btn-outline-theme d-inline-flex align-items-center');
-    show.type = 'button';
-    function eye(open) {   // eye: show the key; crossed-out eye: hide it again
-      show.replaceChildren(icon(open ? EYE : EYE_SLASH));
-      show.title = open ? 'Show the key' : 'Hide the key';
-      show.setAttribute('aria-label', show.title);
-    }
-    eye(true);
-    show.onclick = function () {
-      var hidden = input.type === 'password';
-      input.type = hidden ? 'text' : 'password';
-      eye(!hidden);
-    };
-    var group = el('div', 'input-group input-group-sm');
-    group.append(input, show);
-    var tdIn = el('td', 'w-100'); tdIn.appendChild(group);
-    tr.appendChild(tdIn);
-
-    var save = el('button', 'btn btn-sm btn-theme', 'Save');
-    save.title = 'Checks the key works, then saves it (' + (k.checkCost || 'free') + '); a key that doesn\'t work isn\'t saved';
-    var remove = el('button', 'btn btn-sm btn-outline-theme', 'Remove');
-    remove.title = 'Removes this key';
-    var tdB = el('td', 'text-nowrap'); [save, remove].forEach(function (b) { tdB.appendChild(b); b.classList.add('ms-1'); });
-    tr.appendChild(tdB);
-    // one button at a time: the saved key unchanged → Remove; none saved, or the box changed → Save
+    var save = UI.button('Save', { size: 'sm', title: 'Checks the key works, then saves it (' + (k.checkCost || 'free') +
+      '); a key that doesn\'t work isn\'t saved' });
+    var remove = UI.button('Remove', { size: 'sm', kind: 'outline', title: 'Removes this key' });
+    var box = UI.text({ value: k.key || '', mask: true, placeholder: 'Paste your key', buttons: [save, remove] });
+    var input = box.input;
+    input.spellcheck = false;
     function buttons() {
       var showSave = keyButton(k.set, k.key || '', input.value);
       save.classList.toggle('d-none', !showSave);
@@ -153,20 +105,15 @@ window.Settings = (function () {
     };
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') save.onclick(); });
     remove.onclick = function () {
-      // ask first: without the key, the app can't use that API (and its pages are hidden)
-      $('removeKeyTitle').textContent = 'Remove ' + k.label + ' key?';
-      $('removeKeyBody').replaceChildren(
-        el('p', 'mb-2', 'The app won\'t be able to use ' + k.label + ' until you add a key again.'),
-        el('p', 'mb-0 text-muted', 'The app\'s pages are hidden until every key is saved. Your saved data is kept.'));
-      var modal = bootstrap.Modal.getOrCreateInstance($('removeKey'));
-      $('removeKeyOk').onclick = function () {
-        modal.hide();
-        send('').then(function () { notify(k.label + ' key removed.', 'success'); })
-          .catch(function (e) { notify(e.message, 'danger'); });
-      };
-      modal.show();
+      // ask first (the kit's Confirmation): without the key, the app can't use that API (and its pages are hidden)
+      UI.confirm({ title: 'Remove ' + k.label + ' Key', ok: 'Remove', block: ['The app won\'t be able to use ' + k.label +
+        ' until you add a key again', 'The app\'s pages are hidden until every key is saved', 'Your saved data is kept'] })
+        .then(function (yes) {
+          if (!yes) return;
+          send('').then(function () { notify(k.label + ' key removed.', 'success'); }).catch(function (e) { notify(e.message, 'danger'); });
+        });
     };
-    return tr;
+    return [name, box];
   }
 
   // ---------------------------------------------------------------- theme, On | Off, usage bars
@@ -245,12 +192,7 @@ window.Settings = (function () {
       if (window.setupState) window.setupState({ ready: s.ready === true });
       keys = {};
       (s.keys || []).forEach(function (k) { keys[k.name] = k; });
-      if ($('keys')) {
-        var t = el('table', 'table table-sm align-top mb-0'), tb = el('tbody');
-        (s.keys || []).forEach(function (k) { tb.appendChild(keyRow(k)); });
-        t.appendChild(tb);
-        $('keys').replaceChildren(t);
-      }
+      if ($('keys')) $('keys').replaceChildren(UI.rows((s.keys || []).map(keyRow)));
       themes(s.themes || [], s.theme);
       listeners.forEach(function (fn) { fn(s); });
       emit('settings:loaded', s);
@@ -389,88 +331,83 @@ window.Settings = (function () {
   }
 
   /**
-   * Clear Data and Delete Local Storage (Settings: in the Storage card's footer, side by side): a block each saying
-   * what it does, its button inside. Each asks first in its pop-up.
+   * Clear Data and Delete Local Storage (Settings: the Storage card's footer, Footers.side): an Info Zone and a Danger
+   * Zone (Footers.zone), each saying what it does, its button inside; each asks first (the kit's Confirmation, and
+   * Danger Confirmation with DELETE to type), with the app's own boxes under its block.
    */
   function actions(st) {
     var footer = $('storageActions');
     if (!footer || SETUP) return;
-    var row = el('div', 'row g-2');
-    footer.replaceChildren(row);
-    function block(kind, title, points, button) {
-      var b = UI.block(kind, title, points, button);
-      b.classList.remove('mb-2');
-      b.classList.add('mb-0', 'h-100');
-      var col = el('div', 'col-md-6');
-      col.appendChild(b);
-      row.appendChild(col);
-    }
-    var clear = el('button', 'btn btn-sm btn-info-emphasis', 'Clear Data');   // filled with its block's text colour
-    clear.type = 'button';
-    clear.title = 'Empties the app\'s data but keeps your settings and keys (asks first)';
-    clear.disabled = !st.chosen;
-    var del = el('button', 'btn btn-sm btn-danger-emphasis', 'Delete Local Storage');
-    del.type = 'button';
-    del.title = 'Deletes all your data (asks first)';
-    del.disabled = !st.chosen;
-    block('info', 'Clear your data', text().clear || [], clear);
-    block('danger', 'Delete your local storage', (text()['delete'] || []).concat([['This can\'t be undone!', true]]), del);
-
+    var clear = UI.button('Clear Data', { kind: 'info', size: 'sm', title: 'Empties the app\'s data but keeps your settings and keys (asks first)', disabled: !st.chosen });
+    var del = UI.button('Delete Local Storage', { kind: 'danger-block', size: 'sm', title: 'Deletes all your data (asks first)', disabled: !st.chosen });
+    var dangerPoints = (text()['delete'] || []).concat([['This can\'t be undone!', true]]);
+    footer.replaceChildren(Footers.side([Footers.zone('info', 'Clear your data', text().clear || [], clear),
+      Footers.zone('danger', 'Delete your local storage', dangerPoints, del)]));
     clear.onclick = function () {
-      var modal = bootstrap.Modal.getOrCreateInstance($('clearData'));
-      $('clearDataOk').onclick = function () {
-        $('clearDataOk').disabled = true;
+      UI.confirm({ title: 'Clear Data', ok: 'Clear Data', block: text().clear || [], extra: slotBoxes('clearBoxes') }).then(function (yes) {
+        if (!yes) return;
         F.sendJson('/api/settings/storage/clear').then(function (r) {
-          modal.hide();
           notify(text().cleared || 'Data cleared. Your settings and keys are kept.', 'success');
           drawStorage(r);
           emit('settings:cleared', r);
-        }).catch(function (e) { notify(e.message, 'danger'); })
-          .then(function () { $('clearDataOk').disabled = false; });
-      };
-      modal.show();
+        }).catch(function (e) { notify(e.message, 'danger'); });
+      });
     };
     del.onclick = function () {
-      var modal = bootstrap.Modal.getOrCreateInstance($('deleteData'));
-      var confirm = $('deleteDataConfirm'), ok = $('deleteDataOk');
-      confirm.value = '';
-      ok.disabled = true;
-      confirm.oninput = function () { ok.disabled = confirm.value.trim() !== 'DELETE'; };
-      ok.onclick = function () {
-        if (confirm.value.trim() !== 'DELETE') return;
-        ok.disabled = true;
+      UI.confirm({ title: 'Delete Local Storage', ok: 'Delete Local Storage', danger: true, typeToConfirm: 'DELETE', block: dangerPoints,
+        extra: slotBoxes('deleteBoxes') }).then(function (yes) {
+        if (!yes) return;
         F.sendJson('/api/settings/storage/delete').then(function () {
-          modal.hide();
           try { localStorage.clear(); } catch (e) {}   // this browser's remembered bits too: a blank restart
           location.reload();   // keys, settings and the location are gone: back to Setup
-        }).catch(function (e) { notify(e.message, 'danger'); ok.disabled = false; });
-      };
-      modal.show();
-      setTimeout(function () { confirm.focus(); }, 300);
+        }).catch(function (e) { notify(e.message, 'danger'); });
+      });
     };
   }
 
-  // Storage's footer (Clear Data, Delete Local Storage) is for Local: hidden on the Cloud Backup tab
-  document.querySelectorAll('[data-bs-target="#storage"], [data-bs-target="#storageCloud"]').forEach(function (t) {
-    t.addEventListener('shown.bs.tab', function () {
-      if ($('storageActions')) $('storageActions').classList.toggle('d-none', t.getAttribute('data-bs-target') === '#storageCloud');
-    });
-  });
+  // ---------------------------------------------------------------- the Settings page's cards (from the templates)
 
-  // General's Reset Default Settings: asks first, then every setting back to its default (keys and data kept);
-  // the page loads again with them
+  /** General's footer: an Info Zone with Reset Default Settings (asks first: the kit's Confirmation, then reloads). */
   (function () {
-    var btn = $('resetSettings');
-    if (!btn) return;
-    btn.onclick = function () {
-      var modal = bootstrap.Modal.getOrCreateInstance($('resetSettingsModal'));
-      $('resetSettingsOk').onclick = function () {
-        $('resetSettingsOk').disabled = true;
-        F.sendJson('/api/settings/reset').then(function () { location.reload(); })
-          .catch(function (e) { $('resetSettingsOk').disabled = false; notify('Couldn\'t reset: ' + e.message, 'danger'); });
-      };
-      modal.show();
+    var foot = $('generalFooter');
+    if (!foot) return;
+    var reset = UI.button('Reset Default Settings', { kind: 'info', size: 'sm', title: 'Puts every setting back to the defaults (asks first)' });
+    reset.id = 'resetSettings';
+    foot.replaceChildren(Footers.zone('info', 'Reset your settings', text().reset || [], reset));
+    reset.onclick = function () {
+      UI.confirm({ title: 'Reset Default Settings', ok: 'Reset Default Settings', block: text().reset || [], extra: slotBoxes('resetBoxes') })
+        .then(function (yes) {
+          if (!yes) return;
+          F.sendJson('/api/settings/reset').then(function () { location.reload(); })
+            .catch(function (e) { notify('Couldn\'t reset: ' + e.message, 'danger'); });
+        });
     };
+  })();
+
+  /**
+   * Storage (Cards.tabs): Local (where the data's kept: #storage) and Cloud Backup (coming later); its footer (Clear
+   * Data, Delete Local Storage: #storageActions) is Local's, hidden on Cloud Backup.
+   */
+  (function () {
+    var spot = $('storageCard');
+    if (!spot) return;
+    var local = el('div', null), actionsFoot = el('div', null);
+    local.id = 'storage';
+    local.appendChild(el('span', 'text-muted', 'Loading…'));
+    actionsFoot.id = 'storageActions';
+    var card = Cards.tabs({ title: 'Storage', footer: actionsFoot, tabs: [
+      ['Local', local, function () { actionsFoot.classList.remove('d-none'); }],
+      ['Cloud Backup', el('span', 'text-muted', 'Coming later'), function () { actionsFoot.classList.add('d-none'); }]] });
+    spot.replaceWith(card);
+  })();
+
+  /** API Keys (Cards.inputs: a row each, #keys), unless the app has its own card (with an id="keys" in it). */
+  (function () {
+    var spot = $('keysCard');
+    if (!spot) return;
+    var card = Cards.inputs({ title: 'API Keys', rows: [] });
+    card.querySelector('.card-body').id = 'keys';
+    spot.replaceWith(card);
   })();
 
   storage();

@@ -20,7 +20,7 @@
                 <div th:classappend="${app.about != null} ? 'mb-3'" th:text="${app.description}"></div>
                 <div th:if="${app.about != null}"><a th:href="${app.about}" target="_blank" rel="noopener noreferrer" class="alert-link">Read more</a></div>
             </div>
-            <table class="table table-sm align-top mb-0"><tbody>
+            <table class="table table-sm align-top mb-0 ui-rows"><tbody>
                 <th:block th:replace="~{core/parts :: generalRows}"></th:block>
             </tbody></table>
         </div>
@@ -72,8 +72,6 @@
     </div>
 </div>
 
-<div th:replace="~{core/parts :: removeKeyModal}"></div>
-<div th:replace="~{core/parts :: apiInfoModal}"></div>
 <div th:replace="~{core/parts :: folderPickerModal}"></div>
 <script>window.SETUP = true;   // settings.js: the Setup page's parts only</script>
 <script src="/core/js/setup.js"></script>

@@ -19,17 +19,6 @@ test('Settings: the usage bar is green, yellow at 75%+, red at 90%+ (all used: a
   assert.strictEqual(barColour(100), 'bg-danger');
 });
 
-test('Settings: General has Reset Default Settings in its footer (asks first, POST /api/settings/reset)', () => {
-  const js = read('static/core/js/settings.js');
-  const html = read('templates/core/settings.html') + read('templates/core/parts.html');
-  assert.match(html, /<div class="card-header py-2 fw-semibold">General<\/div>/);
-  // at the bottom of the card, like Storage's Clear Data: what it does (bullets, in a blue block), then the button
-  assert.match(html, /<ul th:replace="~\{core\/parts :: points\(\$\{texts\.reset\}, null\)\}"><\/ul>\s*<button type="button" class="btn btn-sm btn-info-emphasis mt-2" id="resetSettings"/);
-  assert.match(html, />Reset Default Settings<\/button>/);
-  assert.match(html, /id="resetSettingsModal"/);
-  assert.match(js, /F\.sendJson\('\/api\/settings\/reset'\)/);
-});
-
 test('Settings: the API ⓘ pop-up shows the key\'s state in one line: green valid, red invalid, blue none saved', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'settings.js'), 'utf8');
   const src = js.slice(js.indexOf('function keyState'), js.indexOf('function showInfo'));
@@ -39,48 +28,6 @@ test('Settings: the API ⓘ pop-up shows the key\'s state in one line: green val
   assert.deepStrictEqual(keyState(false, undefined), ['alert-info', 'No API Key Saved']);
   assert.doesNotMatch(js, /Your key is saved/);
   assert.doesNotMatch(js, /How to get your key/);
-});
-
-test('Settings: the API ⓘ pop-up\'s Used for and Plans are boxes side by side, like the refresh pop-ups', () => {
-  const js = read('static/core/js/settings.js');
-  assert.match(js, /col\.appendChild\(UI\.box\(title, items, link\)\)/);   // the UI kit's box
-  assert.match(js, /box\('Used for', k\.uses \|\| \[\]\);\s*box\('Plans', k\.plans \|\| \[\], more\);/);
-});
-
-test('Settings: Clear Data, Delete Local Storage and Reset Default Settings: short bullets in blue / red blocks, titled', () => {
-  const js = read('static/core/js/settings.js');
-  assert.match(js, /el\('button', 'btn btn-sm btn-danger-emphasis', 'Delete Local Storage'\)/);
-  assert.match(js, /el\('button', 'btn btn-sm btn-info-emphasis', 'Clear Data'\)/);
-  assert.match(js, /block\('info', 'Clear your data', text\(\)\.clear \|\| \[\], clear\)/);
-  assert.match(js, /block\('danger', 'Delete your local storage', \(text\(\)\['delete'\] \|\| \[\]\)\.concat\(\[\['This can\\'t be undone!', true\]\]\), del\)/);
-  assert.doesNotMatch(js, /a backup copy first/i);   // Clear Data makes no backup copy
-  const html = read('templates/core/settings.html');
-  assert.match(html, /<div class="fw-semibold mb-1">Reset your settings<\/div>/);
-  const java = read('../java/io/github/freid001/localapp/web/PageModel.java');
-  assert.match(java, /"Puts every setting back to the defaults"/);   // the words an app can change (local-app.text)
-});
-
-test('Settings: Storage\'s second tab is Cloud Backup', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'settings.html'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'parts.html'), 'utf8');
-  assert.match(html, /aria-controls="storageCloud" aria-selected="false">Cloud Backup<\/button>/);
-});
-
-test('Settings: the Clear Data, Delete and Reset pop-ups: the page\'s block on top (no title), then the app\'s boxes', () => {
-  const html = read('templates/core/parts.html');
-  const modal = function (id) { const i = html.indexOf('id="' + id + '"'); return html.slice(i, html.indexOf('modal-footer', i)); };
-  const order = function (m, a, b) { assert.ok(m.indexOf(a) >= 0 && m.indexOf(a) < m.indexOf(b), a + ' before ' + b); };
-  order(modal('clearData'), 'points(${texts.clear}', "@slots.in('clearBoxes')");
-  order(modal('resetSettingsModal'), 'points(${texts.reset}', "@slots.in('resetBoxes')");
-  order(modal('deleteData'), 'points(${texts.delete}', "@slots.in('deleteBoxes')");
-  order(modal('deleteData'), "@slots.in('deleteBoxes')", 'id="deleteDataConfirm"');
-  ['Clear your data', 'Reset your settings', 'Delete your local storage'].forEach(function (t) {
-    ['clearData', 'resetSettingsModal', 'deleteData'].forEach(function (id) { assert.ok(modal(id).indexOf('>' + t + '</div>') < 0, id + ': ' + t); });
-  });
-  assert.match(modal('deleteData'), /This can\\'t be undone!/);
-  // Cloud Backup: just "Coming later"
-  const s = read('templates/core/settings.html');
-  const i = s.indexOf('id="storageCloud"');
-  assert.match(s.slice(i, i + 120), /<span class="text-muted">Coming later<\/span>/);
 });
 
 test('Settings: under Theme, the theme\'s three colours as tiles (Main, Dark, Light), following the theme picked', () => {
@@ -93,20 +40,6 @@ test('Settings: under Theme, the theme\'s three colours as tiles (Main, Dark, Li
   const frag = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'fragments.html'), 'utf8') +
     fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'css', 'app.css'), 'utf8');   // (the styles)
   assert.match(frag, /\.theme-swatch-bar \{/);
-});
-
-test('Settings: the Delete, Clear and Reset pop-ups are titled like their buttons', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'settings.html'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'parts.html'), 'utf8');
-  ['Delete Local Storage', 'Clear Data', 'Reset Default Settings'].forEach(function (t) {
-    assert.ok(html.indexOf('<h2 class="modal-title h5">' + t + '</h2>') >= 0, t);
-  });
-});
-
-test('Settings: the pop-ups\' buttons say the same as the page\'s (Delete Local Storage, Clear Data, Reset Default Settings)', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'settings.html'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'parts.html'), 'utf8');
-  assert.match(html, /id="deleteDataOk" disabled>Delete Local Storage<\/button>/);
-  assert.match(html, /id="clearDataOk">Clear Data<\/button>/);
-  assert.match(html, /id="resetSettingsOk">Reset Default Settings<\/button>/);
 });
 
 test('Settings: the Hover theme tile says Buttons on hover (lighter on most themes, darker on Sunflower / Tangerine: not "Dark")', () => {
@@ -135,33 +68,11 @@ test('Settings: Storage\'s first row is System Registry: its key in a fixed box 
   assert.ok(js.indexOf("st.registry || 'Registry'") < js.indexOf("'Database'"));
 });
 
-test('Settings: the Clear Data, Delete Local Storage and Reset Default Settings buttons sit inside their blocks', () => {
-  const js = read('static/core/js/settings.js');
-  assert.match(js, /var b = UI\.block\(kind, title, points, button\);/);   // the button goes inside (ui.test.js)
-  const html = read('templates/core/settings.html');
-  assert.match(html, />Reset Default Settings<\/button><\/div>\s*<\/div>/);
-});
-
-test('Settings: each block\'s button takes its colour (info: Clear Data, Reset Default Settings; danger: Delete Local Storage)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'settings.js'), 'utf8');
-  assert.match(js, /el\('button', 'btn btn-sm btn-info-emphasis', 'Clear Data'\)/);
-  assert.match(js, /el\('button', 'btn btn-sm btn-danger-emphasis', 'Delete Local Storage'\)/);
-  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'settings.html'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'parts.html'), 'utf8');
-  assert.match(html, /class="btn btn-sm btn-info-emphasis mt-2" id="resetSettings"/);
-});
-
 test('Settings: the block buttons are filled with their block\'s text colour (Bootstrap\'s info / danger text emphasis)', () => {
   const frag = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'fragments.html'), 'utf8') +
     fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'css', 'app.css'), 'utf8');   // (the styles)
   assert.match(frag, /\.btn-info-emphasis \{[^}]*--bs-btn-bg:var\(--bs-info-text-emphasis\)/);
   assert.match(frag, /\.btn-danger-emphasis \{[^}]*--bs-btn-bg:var\(--bs-danger-text-emphasis\)/);
-});
-
-test('Settings: the Clear / Delete / Reset blocks use the whole width of their card\'s footer', () => {
-  const js = read('static/core/js/settings.js');
-  assert.match(js, /var col = el\('div', 'col-md-6'\);/);   // Storage's two, side by side
-  const html = read('templates/core/settings.html');
-  assert.match(html, /<div class="card-footer bg-transparent small">\s*<div class="alert alert-info px-3 py-2 mb-0">/);   // General's footer
 });
 
 test('Settings: the block buttons turn a little lighter on hover (not near-black)', () => {
@@ -197,7 +108,7 @@ test('Setup: its steps (General, Storage, then API Keys and the app\'s), with Ne
   assert.ok(at('General') > 0 && at('General') < at('Storage') && at('Storage') < at('API Keys'));
   assert.match(html, /th:text="\|Step 1 of \$\{total\}\|"/);
   assert.doesNotMatch(html, /setup-pill/);
-  ['id="themes"', 'id="storage"', 'id="keys"', 'id="setupFinish"', 'id="apiInfo"', "@slots.in('setupSteps')"]
+  ['id="themes"', 'id="storage"', 'id="keys"', 'id="setupFinish"', "@slots.in('setupSteps')"]
     .forEach(function (id) { assert.ok(html.indexOf(id) >= 0, id); });
   assert.match(html, /window\.SETUP = true/);
   assert.match(html, /\/core\/js\/setup\.js/);
@@ -272,23 +183,18 @@ test('Storage: once saved, a blue block on Setup still says where the data is ke
   assert.match(js, /\} else if \(SETUP\) \{/);   // only on Setup: Settings doesn't need it once set up
 });
 
-test('Settings: the Reset / Clear / Delete blocks sit in their cards\' footers (Storage\'s side by side, hidden on Cloud Backup)', () => {
-  const js = read('static/core/js/settings.js');
-  const html = read('templates/core/settings.html');
-  assert.match(html, /<div class="card-footer bg-transparent small" id="storageActions"><\/div>/);
-  assert.match(js, /var footer = \$\('storageActions'\);/);
-  assert.match(js, /classList\.toggle\('d-none', t\.getAttribute\('data-bs-target'\) === '#storageCloud'\)/);
-});
-
-test('Templates: Setup and Settings share their General rows and pop-ups from core/parts.html (one copy)', () => {
+test('Templates: Setup and Settings share their General rows, folder picker and scripts from core/parts.html (one copy); the pop-ups are the kit\'s', () => {
   ['settings.html', 'setup.html'].forEach(function (t) {
     const html = read('templates/core/' + t);
-    ['generalRows', 'removeKeyModal', 'apiInfoModal', 'folderPickerModal', 'pageScripts'].forEach(function (f) {
+    ['generalRows', 'folderPickerModal', 'pageScripts'].forEach(function (f) {
       assert.ok(html.indexOf('~{core/parts :: ' + f + '}') >= 0, t + ' uses ' + f);
     });
     assert.ok(html.indexOf('id="themes"') < 0, t + ': no copy of its own');
+    assert.ok(html.indexOf('class="modal') < 0, t + ': no hand-written pop-ups (UI.confirm / UI.modal)');
   });
   const parts = read('templates/core/parts.html');
-  ['generalRows', 'removeKeyModal', 'apiInfoModal', 'folderPickerModal', 'resetModal', 'clearModal', 'deleteModal', 'pageScripts']
-    .forEach(function (f) { assert.ok(parts.indexOf('th:fragment="' + f) >= 0, f); });
+  ['generalRows', 'folderPickerModal', 'pageScripts'].forEach(function (f) { assert.ok(parts.indexOf('th:fragment="' + f) >= 0, f); });
+  ['removeKeyModal', 'apiInfoModal', 'resetModal', 'clearModal', 'deleteModal'].forEach(function (f) { assert.ok(parts.indexOf(f) < 0, f + ' is gone'); });
+  // an app's own boxes for those pop-ups are still taken in, kept for settings.js to put under the pop-up's block
+  ["@slots.in('resetBoxes')", "@slots.in('clearBoxes')", "@slots.in('deleteBoxes')"].forEach(function (x) { assert.ok(parts.indexOf(x) >= 0, x); });
 });

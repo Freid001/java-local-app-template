@@ -946,6 +946,7 @@ window.UI = (function () {
       var parts = [];
       if (opts.block) parts.push(block(opts.danger ? 'danger' : 'info', null, opts.block));
       if (opts.boxes) parts.push(boxes(opts.boxes));
+      if (opts.extra) parts.push(opts.extra);   // anything else under them (e.g. an app's own boxes)
       var typed = null;
       if (opts.typeToConfirm) {
         var label = el('label', 'form-label mb-1 mt-2');

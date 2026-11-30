@@ -3,12 +3,16 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { load, settle } = require('./load-scripts');
 
-const IDS = ['themes', 'storage', 'storageActions', 'keys', 'removeKey', 'removeKeyTitle', 'removeKeyBody', 'removeKeyOk',
-  'apiInfo', 'apiInfoTitle', 'apiInfoBody', 'resetSettings', 'resetSettingsModal', 'resetSettingsOk', 'clearData',
-  'clearDataOk', 'deleteData', 'deleteDataOk', 'folderPicker', 'folderPickerQuick', 'folderPickerPath', 'folderPickerList',
-  'folderPickerNew', 'folderPickerOk'];
-const HTML = IDS.map(id => '<div id="' + id + '"></div>').join('') +
-  '<a id="apiInfoGet"></a><input id="deleteDataConfirm"><input id="folderPickerName"><input id="folderPickerNewName">';
+// the Settings page as the server sends it: General's rows (Theme), the spots for the template cards (Storage, API Keys),
+// General's footer, the folder picker; Setup's: its Storage and API Keys steps' boxes
+const PICKER = ['folderPicker', 'folderPickerQuick', 'folderPickerPath', 'folderPickerList', 'folderPickerNew', 'folderPickerOk']
+  .map(id => '<div id="' + id + '"></div>').join('') + '<input id="folderPickerName"><input id="folderPickerNewName">';
+const HTML = '<div id="themes"></div><div id="generalFooter"></div><div id="storageCard"></div><div id="keysCard"></div>' + PICKER;
+const SETUP_HTML = '<div id="themes"></div><div id="storage"></div><div id="keys"></div>' + PICKER;
+/** The pop-up open now (the kit's: the last one added to the page). */
+const popUp = w => w.document.body.children.filter(c => /\bmodal\b/.test(c.className)).pop();
+/** A pop-up's button by its label. */
+const press = (m, label) => m.querySelectorAll('button').find(b => b.textContent.trim() === label).click();
 
 const THEMES = [{ key: 'black', name: 'Black', color: '#1f2326', hover: '#3a3f45', rgb: '31,35,38', text: '#fff', textRgb: '255,255,255', ink: '#1f2326', accent: '#f2c12e' },
                 { key: 'green', name: 'Racing Green', color: '#1e5631', hover: '#2a7343', rgb: '30,86,49', text: '#fff', textRgb: '255,255,255', ink: '#1e5631', accent: '#e0b84c' }];
@@ -22,7 +26,7 @@ function quiet(w) { w.notify = (message, type) => w.notes.push({ message, type }
 
 function page(opts) {
   opts = opts || {};
-  const w = load(['app.js', 'ui.js', 'folder-picker.js', 'settings.js'], { html: HTML, routes: Object.assign({
+  const w = load(['app.js', 'ui.js', 'cards.js', 'folder-picker.js', 'settings.js'], { html: opts.html || HTML, routes: Object.assign({
     '/api/settings': { keys: [KEY], ready: true, keysSet: true, theme: 'black', themes: THEMES, sounds: true },
     '/api/settings/storage': STORAGE,
     'POST /api/settings/theme?key=green': { theme: 'green' },
@@ -64,7 +68,9 @@ test('Settings: each API key in a masked box with its ⓘ; Remove while unchange
   input.value = 'newkey123456';
   input.dispatchEvent(new w.Event('input'));
   assert.ok(!save.classList.contains('d-none'));
-  assert.ok(keys.querySelector('.btn-link'), 'its ⓘ by the name');
+  assert.ok(keys.querySelector('.icon-button'), 'its ⓘ by the name');
+  assert.match(keys.closest('.card').querySelector('.card-header .ui-title').textContent, /API Keys/, 'in the API Keys card (Cards.inputs)');
+  assert.ok(keys.querySelector('table.ui-rows'), 'a row each, as Settings');
   assert.strictEqual(w.Settings._keyButton(true, 'a', 'a'), false);
   assert.strictEqual(w.Settings._keyButton(false, '', ''), true);
 });
@@ -85,29 +91,31 @@ test('Settings: a key that does not work says so and is not saved; a good one sa
   assert.ok(w.notes.some(n => n.type === 'success' && /Notes API key is valid/.test(n.message)));
 });
 
-test('Settings: the ⓘ pop-up shows the key state, Used for and Plans boxes, and Manage API Key once one is saved', async () => {
+test('Settings: the ⓘ pop-up (the kit\'s) shows the key state, Used for and Plans boxes, and Manage API Key once one is saved', async () => {
   const w = page();
   await settle();
-  w.document.getElementById('keys').querySelector('.btn-link').onclick();
-  const body = w.document.getElementById('apiInfoBody');
+  w.document.getElementById('keys').querySelector('.icon-button').click();
+  const m = popUp(w);
+  assert.strictEqual(m.querySelector('.modal-title').textContent, 'Notes API');
+  const body = m.querySelector('.modal-body');
   assert.match(body.textContent, /Your API Key Is Valid/);
   assert.match(body.textContent, /Used for/);
   assert.match(body.textContent, /Your notes/);
   assert.match(body.textContent, /See the plans/);
-  assert.strictEqual(w.document.getElementById('apiInfoGet').textContent, 'Manage API Key');
+  assert.deepStrictEqual(m.querySelectorAll('.modal-footer button').map(b => b.textContent.trim()), ['Close', 'Manage API Key']);
   assert.deepStrictEqual([...w.Settings._keyState(false)], ['alert-info', 'No API Key Saved']);
   assert.deepStrictEqual([...w.Settings._keyState(true, false)], ['alert-danger', '✗ Your API Key Is Invalid']);
 });
 
 test('Settings: an app can put the ⓘ elsewhere (data-info="app") and gets the settings when they load', async () => {
-  const w = load(['app.js', 'ui.js', 'folder-picker.js'], { html: HTML.replace('<div id="keys">', '<div id="keys" data-info="app">'),
+  const w = load(['app.js', 'ui.js', 'cards.js', 'folder-picker.js'], { html: HTML.replace('<div id="keysCard"></div>', '<div id="keys" data-info="app"></div>'),
     routes: { '/api/settings': { keys: [KEY], ready: true, theme: 'black', themes: THEMES, sounds: false }, '/api/settings/storage': STORAGE } });
   const fs = require('fs'), path = require('path'), vm = require('vm');
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'settings.js'), 'utf8'), w);
   const got = [];
   w.Settings.onLoad(s => got.push(s.sounds));
   await settle();
-  assert.strictEqual(w.document.getElementById('keys').querySelector('.btn-link'), null);
+  assert.strictEqual(w.document.getElementById('keys').querySelector('.icon-button'), null);
   assert.deepStrictEqual(got, [false]);
   assert.ok(w.Settings.infoButton(KEY).tagName === 'BUTTON');
   assert.strictEqual(w.Settings.keys['notes-api'].label, 'Notes API');
@@ -122,6 +130,9 @@ test('Settings: Storage shows where the location is remembered and the database,
   assert.strictEqual(boxes[0].disabled, true);
   assert.strictEqual(boxes[1].value, STORAGE.file);
   assert.deepStrictEqual(st.querySelectorAll('button').map(b => b.textContent), ['Browse…', 'Save']);
+  const card = st.closest('.card');
+  assert.match(card.querySelector('.card-header .ui-title').textContent, /Storage/, 'in the Storage card (Cards.tabs)');
+  assert.deepStrictEqual(card.querySelectorAll('.nav-link').map(b => b.textContent), ['Local', 'Cloud Backup']);
   assert.match(st.textContent, /1\.0 MB/);
   assert.strictEqual(st.querySelector('.alert'), null, 'set up: no block');
 });
@@ -135,20 +146,26 @@ test('Settings: Clear Data and Delete Local Storage blocks in the footer, with t
   assert.match(blocks[0].textContent, /Clear your data.*Clears your notes.*Clear Data/);
   assert.match(blocks[1].className, /alert-danger/);
   assert.match(blocks[1].textContent, /Deletes everything.*This can't be undone!/);
+  // Clear Data: asks first (the kit's Confirmation: the page's points, then OK)
   blocks[0].querySelector('button').onclick();
-  assert.ok(w.modals.some(m => m.el.id === 'clearData' && m.shown));
-  w.document.getElementById('clearDataOk').onclick();
+  let m = popUp(w);
+  assert.strictEqual(m.querySelector('.modal-title').textContent, 'Clear Data');
+  assert.match(m.querySelector('.modal-body').textContent, /Clears your notes/);
+  press(m, 'Clear Data');
   await settle();
   assert.ok(w.calls.some(c => c.url === '/api/settings/storage/clear'));
   assert.ok(w.notes.some(n => n.message === 'Notes cleared.'));
-  // Delete: only once DELETE is typed
+  // Delete: the kit's Danger Confirmation: only once DELETE is typed
   blocks[1].querySelector('button').onclick();
-  const confirm = w.document.getElementById('deleteDataConfirm'), ok = w.document.getElementById('deleteDataOk');
+  m = popUp(w);
+  assert.strictEqual(m.querySelector('.modal-title').textContent, 'Delete Local Storage');
+  const ok = m.querySelectorAll('.modal-footer button').find(b => b.textContent.trim() === 'Delete Local Storage');
   assert.strictEqual(ok.disabled, true);
-  confirm.value = 'DELETE';
-  confirm.oninput();
+  const typed = m.querySelector('.modal-body input');
+  typed.value = 'DELETE';
+  typed.dispatchEvent(new w.Event('input'));
   assert.strictEqual(ok.disabled, false);
-  ok.onclick();
+  ok.click();
   await settle();
   assert.ok(w.calls.some(c => c.url === '/api/settings/storage/delete'));
   assert.strictEqual(w.location.reloaded, 1);
@@ -157,15 +174,19 @@ test('Settings: Clear Data and Delete Local Storage blocks in the footer, with t
 test('Settings: Reset Default Settings asks first, then resets and reloads', async () => {
   const w = page();
   await settle();
-  w.document.getElementById('resetSettings').onclick();
-  w.document.getElementById('resetSettingsOk').onclick();
+  const reset = w.document.getElementById('resetSettings');
+  assert.match(reset.closest('.alert').className, /alert-info/, 'in General\'s footer: an Info Zone');
+  reset.onclick();
+  const m = popUp(w);
+  assert.strictEqual(m.querySelector('.modal-title').textContent, 'Reset Default Settings');
+  press(m, 'Reset Default Settings');
   await settle();
   assert.ok(w.calls.some(c => c.url === '/api/settings/reset' && c.method === 'POST'));
   assert.strictEqual(w.location.reloaded, 1);
 });
 
 test('Setup: nothing saved yet, the quick places (Documents recommended, existing data badged) and Somewhere else…', async () => {
-  const w = load(['app.js', 'ui.js', 'folder-picker.js'], { html: HTML, routes: {
+  const w = load(['app.js', 'ui.js', 'cards.js', 'folder-picker.js'], { html: SETUP_HTML, routes: {
     '/api/settings': { keys: [], ready: false, theme: 'black', themes: THEMES },
     '/api/settings/storage': { file: null, size: -1, chosen: false, registry: 'System Registry', registryKey: 'x', suggested: '/home/me/Documents/Notes/notes.db' },
     '/api/settings/storage/places': { places: [{ name: 'Documents', file: '/home/me/Documents/Notes/notes.db', exists: false },
@@ -185,7 +206,7 @@ test('Setup: nothing saved yet, the quick places (Documents recommended, existin
   assert.match(st.textContent, /Documents \(recommended\)/);
   assert.match(st.textContent, /Existing data found: it will be used/);
   assert.strictEqual(st.querySelectorAll('button').filter(b => b.textContent === 'Save').length, 0, 'Setup: its Next saves');
-  assert.strictEqual(w.document.getElementById('storageActions').children.length, 0, 'nothing to clear yet');
+  assert.strictEqual(w.document.getElementById('storageActions'), null, 'Setup: no Clear / Delete');
   await w.setupSaveStorage();
   const sent = w.calls.find(c => c.url === '/api/settings/storage' && c.method === 'POST');
   assert.deepStrictEqual(JSON.parse(sent.body), { path: '/home/me/Documents/Notes/notes.db' });
@@ -201,4 +222,69 @@ test('Settings: the usage bar is green, yellow from 75% and red from 90%', () =>
   assert.match(box.textContent, /50 of 100 calls used.*About 3 a day/);
   w.Settings.usageBar(box, null, 0, null);
   assert.match(box.textContent, /Usage shows after the first call/);
+});
+
+test('Settings: Remove asks first (the kit\'s Confirmation), then removes the key', async () => {
+  const w = page();
+  await settle();
+  w.document.getElementById('keys').querySelectorAll('button').find(b => b.textContent === 'Remove').onclick();
+  const m = popUp(w);
+  assert.strictEqual(m.querySelector('.modal-title').textContent, 'Remove Notes API Key');
+  assert.match(m.querySelector('.modal-body').textContent, /won't be able to use Notes API.*Your saved data is kept/);
+  press(m, 'Remove');
+  await settle();
+  const sent = w.calls.find(c => c.url === '/api/settings/keys/notes-api' && c.method === 'POST');
+  assert.deepStrictEqual(JSON.parse(sent.body), { key: '' });
+  assert.ok(w.notes.some(n => n.message === 'Notes API key removed.'));
+});
+
+test('Settings: an app\'s own boxes (UiSlot clearBoxes…) go in the pop-up under its block', async () => {
+  const w = page({ html: HTML + '<template id="clearBoxes"><div class="app-box">Keeps: your favourites</div></template>', text: { clear: ['Clears your notes'] } });
+  await settle();
+  w.document.getElementById('storageActions').querySelector('button').onclick();
+  const body = popUp(w).querySelector('.modal-body');
+  assert.match(body.textContent, /Clears your notes.*Keeps: your favourites/);
+  assert.ok(body.querySelector('.app-box'));
+});
+
+test('Settings: the Reset / Clear / Delete zones: titled blue and red blocks, their buttons inside in the block\'s colour; pop-ups titled and confirmed like their buttons', async () => {
+  const w = page({ text: { reset: ['Puts settings back'], clear: ['Clears your notes'], delete: ['Deletes everything'] } });
+  await settle();
+  // General's footer: an Info Zone, titled, Reset Default Settings inside it (info)
+  const reset = w.document.getElementById('generalFooter').querySelector('.alert');
+  assert.match(reset.className, /alert-info/);
+  assert.strictEqual(reset.querySelector('.ui-title').textContent, 'Reset your settings');
+  assert.match(reset.querySelector('button').className, /btn-info-emphasis/);
+  // Storage's footer: the two side by side, the whole width (Footers.side)
+  const foot = w.document.getElementById('storageActions');
+  assert.match(foot.firstElementChild.className, /row/);
+  const [clear, del] = foot.querySelectorAll('.alert');
+  assert.strictEqual(clear.querySelector('.ui-title').textContent, 'Clear your data');
+  assert.strictEqual(del.querySelector('.ui-title').textContent, 'Delete your local storage');
+  assert.match(clear.querySelector('button').className, /btn-info-emphasis/);
+  assert.match(del.querySelector('button').className, /btn-danger-emphasis/);
+  // each pop-up: titled like its button, the page's block on top (no title), its OK saying the same as the button
+  for (const [button, kind] of [[reset.querySelector('button'), 'info'], [clear.querySelector('button'), 'info'], [del.querySelector('button'), 'danger']]) {
+    button.onclick();
+    const m = popUp(w), label = button.textContent.trim();
+    assert.strictEqual(m.querySelector('.modal-title').textContent, label);
+    const block = m.querySelector('.modal-body .alert');
+    assert.match(block.className, new RegExp('alert-' + kind));
+    assert.ok(!block.querySelector('.ui-title'), label + ': the block without its title (the pop-up\'s says it)');
+    assert.ok(m.querySelectorAll('.modal-footer button').some(b => b.textContent.trim() === label), label + ': OK says the same');
+  }
+});
+
+test('Settings: the ⓘ pop-up\'s Used for and Plans are boxes side by side; Storage\'s footer hides on Cloud Backup', async () => {
+  const w = page();
+  await settle();
+  w.document.getElementById('keys').querySelector('.icon-button').click();
+  const boxes = popUp(w).querySelector('.modal-body .row');
+  assert.deepStrictEqual(boxes.children.map(c => c.className), ['col-md-6', 'col-md-6']);
+  const card = w.document.getElementById('storage').closest('.card');
+  const [local, cloud] = card.querySelectorAll('.nav-link');
+  cloud.click();
+  assert.match(w.document.getElementById('storageActions').className, /d-none/, 'Clear / Delete are Local\'s');
+  local.click();
+  assert.doesNotMatch(w.document.getElementById('storageActions').className, /d-none/);
 });

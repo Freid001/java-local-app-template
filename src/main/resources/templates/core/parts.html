@@ -22,32 +22,6 @@
                 <th:block th:each="p : ${@slots.in('generalRows')}"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></th:block>
 </tbody></table>
 
-<!-- Remove (an API key): asks first -->
-<div th:fragment="removeKeyModal" class="modal fade" id="removeKey" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-        <div class="modal-header"><h2 class="modal-title h5" id="removeKeyTitle"></h2>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-        <div class="modal-body small" id="removeKeyBody"></div>
-        <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="button" class="btn btn-theme" id="removeKeyOk">Remove</button>
-        </div>
-    </div></div>
-</div>
-
-<!-- ⓘ next to an API: what it's used for, its plans and a link to request a key -->
-<div th:fragment="apiInfoModal" class="modal fade" id="apiInfo" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-        <div class="modal-header"><h2 class="modal-title h5" id="apiInfoTitle"></h2>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-        <div class="modal-body small" id="apiInfoBody"></div>
-        <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
-            <a class="btn btn-theme" id="apiInfoGet" target="_blank" rel="noopener noreferrer">Request API Key</a>
-        </div>
-    </div></div>
-</div>
-
 <!-- Storage's Browse…: the app's own folder browser (it runs on this computer, so it can list its folders) -->
 <div th:fragment="folderPickerModal" class="modal fade" id="folderPicker" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable"><div class="modal-content">
@@ -71,65 +45,13 @@
     </div></div>
 </div>
 
-<!-- A block's points (texts.clear / delete / reset), as the page's block shows them -->
-<ul th:fragment="points(points, bold)" class="mb-0 ps-3">
-    <li th:each="t : ${points}" th:text="${t}"></li>
-    <li th:if="${bold != null}" class="fw-semibold" th:text="${bold}"></li>
-</ul>
-
-<!-- General's Reset Default Settings: asks first. The page's block (without its title: the pop-up's says it), then
-     the app's boxes (UiSlot "resetBoxes") -->
-<div th:fragment="resetModal" class="modal fade" id="resetSettingsModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-        <div class="modal-header"><h2 class="modal-title h5">Reset Default Settings</h2>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-        <div class="modal-body small">
-            <div class="alert alert-info px-3 py-2 mb-2"><ul th:replace="~{core/parts :: points(${texts.reset}, null)}"></ul></div>
-            <th:block th:each="p : ${@slots.in('resetBoxes')}"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></th:block>
-        </div>
-        <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="button" class="btn btn-theme" id="resetSettingsOk">Reset Default Settings</button>
-        </div>
-    </div></div>
-</div>
-
-<!-- Storage's Clear Data: asks first (its boxes: UiSlot "clearBoxes") -->
-<div th:fragment="clearModal" class="modal fade" id="clearData" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-        <div class="modal-header"><h2 class="modal-title h5">Clear Data</h2>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-        <div class="modal-body small">
-            <div class="alert alert-info px-3 py-2 mb-2"><ul th:replace="~{core/parts :: points(${texts.clear}, null)}"></ul></div>
-            <th:block th:each="p : ${@slots.in('clearBoxes')}"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></th:block>
-        </div>
-        <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="button" class="btn btn-theme" id="clearDataOk">Clear Data</button>
-        </div>
-    </div></div>
-</div>
-
-<!-- Storage's Delete Local Storage: asks first, and DELETE has to be typed (its boxes: UiSlot "deleteBoxes") -->
-<div th:fragment="deleteModal" class="modal fade" id="deleteData" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-        <div class="modal-header"><h2 class="modal-title h5">Delete Local Storage</h2>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-        <div class="modal-body small">
-            <div class="alert alert-danger px-3 py-2 mb-2"><ul th:replace="~{core/parts :: points(${texts.delete}, 'This can\'t be undone!')}"></ul></div>
-            <th:block th:each="p : ${@slots.in('deleteBoxes')}"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></th:block>
-            <label class="form-label mb-1 mt-2" for="deleteDataConfirm">Type <span class="fw-semibold">DELETE</span> to confirm</label>
-            <input class="form-control form-control-sm" id="deleteDataConfirm" autocomplete="off" spellcheck="false">
-        </div>
-        <div class="modal-footer">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="button" class="btn btn-danger" id="deleteDataOk" disabled>Delete Local Storage</button>
-        </div>
-    </div></div>
-</div>
-
 <!-- The Setup and Settings pages' scripts: the template's, then the app's (UiSlot "pageEnd") -->
 <th:block th:fragment="pageScripts">
+    <!-- an app's own boxes for the Reset / Clear / Delete pop-ups (UiSlot resetBoxes, clearBoxes, deleteBoxes): kept
+         here, unseen, until settings.js puts them in the pop-up (the kit's UI.confirm), under its block -->
+    <template id="resetBoxes"><th:block th:each="p : ${@slots.in('resetBoxes')}"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></th:block></template>
+    <template id="clearBoxes"><th:block th:each="p : ${@slots.in('clearBoxes')}"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></th:block></template>
+    <template id="deleteBoxes"><th:block th:each="p : ${@slots.in('deleteBoxes')}"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></th:block></template>
     <script th:inline="javascript">window.APP_TEXT = /*[[${texts}]]*/ {};</script>
     <script src="/core/js/folder-picker.js"></script>
     <script src="/core/js/settings.js"></script>
