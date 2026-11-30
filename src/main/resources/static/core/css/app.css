@@ -134,3 +134,8 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 
 /* a sub-heading: no space above it when it comes first */
 .ui-heading:first-child { margin-top:0 !important; }
+
+/* tabs in a pop-up's or card's body (e.g. a details pop-up): the theme's colour, not Bootstrap blue */
+.nav-pills { --bs-nav-link-color:var(--bs-body-color); --bs-nav-link-hover-color:var(--bs-body-color);
+  --bs-nav-pills-link-active-bg:var(--theme); --bs-nav-pills-link-active-color:var(--theme-text); }
+.modal-body .nav-pills .nav-link:not(.active):hover, .card-body .nav-pills .nav-link:not(.active):hover { background:var(--bs-tertiary-bg); }
