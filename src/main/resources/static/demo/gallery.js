@@ -162,14 +162,10 @@
     { date: '2026-11-20', item: 'Electricity', category: 'Bills', amount: 88.4 }
   ];
   section('Tables', null, [
-    sub('Table'),
     UI.table({ totals: true, sort: ['date', 'asc'], rows: spending, columns: [
       { key: 'date', label: 'Date' }, { key: 'item', label: 'Item' },
       { key: 'category', label: 'Category', render: function (v) { return UI.badge(v, 'muted'); } },
-      { key: 'amount', label: 'Amount', align: 'end', total: true, format: money }] }),
-    sub('Settings Rows'),
-    UI.rows([['Sounds', UI.onOff('gallerySounds', true, function () {}), 'Plays a sound when something happens.'],
-             ['Refresh', UI.toggle('galleryRefresh', [[1, '1 min'], [5, '5 min'], [0, 'Off']], 5, function () {}), 'How often it updates.']])
+      { key: 'amount', label: 'Amount', align: 'end', total: true, format: money }] })
   ], "UI.table({ columns: [{ key, label, align: 'end', format, render, total }], rows, search, totals, sort: [key, 'asc'], empty: [title, text] })  ·  " +
      "UI.rows([[label, control, note]])");
 
