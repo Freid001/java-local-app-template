@@ -59,7 +59,7 @@
     sub('Icon buttons'),
     row([UI.iconButton('info', 'What this is'), UI.iconButton('eye', 'Show'), UI.iconButton('x', 'Remove')]),
     sub('Links'),
-    row([UI.link('Link Text', '#', { onClick: function () {} }), UI.link('Opens New Tab', 'https://github.com', { external: true }),
+    row([UI.link('Opens Page', '/home'), UI.link('Opens New Tab', 'https://github.com', { external: true }),
          popupLink(false)])
   ], "UI.button('Save', { kind: 'theme' | 'outline' | 'secondary' | 'danger', size: 'sm', icon, onClick: () => promise })  ·  " +
      "UI.busy(button, promise)  ·  UI.iconButton('info', title, onClick)  ·  UI.link(text, href, { external })");
@@ -102,7 +102,7 @@
     var col = el('div', 'col-md-6');
     var buttons = buttonsRow(k[3]);
     // its links, in the block's colour, as the last point
-    var points = k[2].concat([{ text: 'Links:', points: [UI.link('Link Text', '#', { inBlock: true, onClick: function () {} }),
+    var points = k[2].concat([{ text: 'Links:', points: [UI.link('Opens Page', '/home', { inBlock: true }),
       UI.link('Opens New Tab', 'https://github.com', { inBlock: true, external: true }), popupLink(true)] }]);
     var blk = UI.block(k[0], k[1], points, buttons);
     blk.classList.add('h-100', 'mb-0');
@@ -127,7 +127,7 @@
          } }),
          UI.button('Normal', { kind: 'outline', onClick: function () {
            UI.modal({ title: 'Normal', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
-             UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Link Text', '#', { onClick: function () {} }))])] });
+             UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/home'))])] });
          } }),
          UI.button('Large', { kind: 'outline', onClick: function () { UI.modal({ title: 'Large', size: 'lg', body: lines }); } }),
          UI.button('Ask First', { kind: 'outline', onClick: function () {
