@@ -1,0 +1,235 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <!--
+    java-local-app-parent: the parent POM of an app built on the template. It brings the template and everything an app
+    needs (Spring Boot, Thymeleaf, SQLite), builds the app's jar (target/<the app's name>.jar: double-click it to run),
+    and makes the Windows program and installer, with the app's icon and its own Java (nothing to install first):
+
+      mvn package               target/<name>.jar
+      mvn package -Pwindows     target/dist/<name>/<name>.exe: a folder to zip and hand over (no install)
+      mvn package -Pinstaller   target/dist/<name>-<version>.msi: installs for the user (no admin), with a desktop
+                                shortcut and a Start menu entry; a newer one replaces the old. Needs the WiX Toolset on
+                                the PATH (wixtoolset.org).
+
+    Built with the JDK's own jpackage (run by Apache's antrun plugin), so on Windows for a Windows program.
+    Installed by the template's mvn install. An app sets, in its own pom.xml:
+      <name>                    the app's name: the jar's, the program's, the installer's
+      <description>             shown in the installer (optional)
+      app.version               the program's version, numbers only (default 1.0.0)
+      app.upgradeUuid           a UUID of its own (the installer's id: a newer one replaces the old); make one once
+      app.vendor                who makes it (default: the app's name)
+    and its icon in packaging/icon.ico (a .ico with 16 to 256 px sizes; without one, Java's).
+  -->
+  <groupId>io.github.freid001</groupId>
+  <artifactId>java-local-app-parent</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>Java Local App Parent</name>
+  <description>The parent POM of an app built on the Java Local App Template</description>
+
+  <properties>
+    <java.version>25</java.version>
+    <maven.compiler.release>25</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <spring.boot.version>4.0.0</spring.boot.version>
+    <local-app.version>0.1.0-SNAPSHOT</local-app.version>
+    <!-- the app's own (its pom.xml can change any of these) -->
+    <app.version>1.0.0</app.version>
+    <app.vendor>${project.name}</app.vendor>
+    <app.description>${project.name}</app.description>
+    <app.icon>${project.basedir}/packaging/icon.ico</app.icon>
+    <app.upgradeUuid />
+  </properties>
+
+  <dependencies>
+    <!-- the template: Setup, Settings, Storage, the theme, the UI kit, the desktop start -->
+    <dependency>
+      <groupId>io.github.freid001</groupId>
+      <artifactId>java-local-app-template</artifactId>
+      <version>${local-app.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-web</artifactId>
+      <version>${spring.boot.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-thymeleaf</artifactId>
+      <version>${spring.boot.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.xerial</groupId>
+      <artifactId>sqlite-jdbc</artifactId>
+      <version>3.50.3.0</version>
+    </dependency>
+    <!-- Dev only: restarts the app when compiled classes change, turns off template caching. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-devtools</artifactId>
+      <version>${spring.boot.version}</version>
+      <scope>runtime</scope>
+      <optional>true</optional>
+    </dependency>
+    <!-- Tests only (mvn test): JUnit, AssertJ, Spring test helpers. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <version>${spring.boot.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- target/<the app's name>.jar -->
+    <finalName>${project.name}</finalName>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-antrun-plugin</artifactId>
+          <version>3.1.0</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+        <configuration>
+          <release>${maven.compiler.release}</release>
+          <!-- @RequestParam / @PathVariable names come from the parameter names -->
+          <parameters>true</parameters>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.2</version>
+      </plugin>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+        <version>${spring.boot.version}</version>
+        <configuration>
+          <!-- mvn spring-boot:run serves templates/JS/CSS straight from src/main/resources: edits show on refresh -->
+          <addResources>true</addResources>
+        </configuration>
+        <executions>
+          <execution>
+            <goals>
+              <goal>repackage</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <!-- mvn package -Pwindows: target/dist/<name>/<name>.exe, the app with its own Java -->
+    <profile>
+      <id>windows</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-maven-plugin</artifactId>
+            <configuration>
+              <!-- the jar goes in target/jpackage-input, where jpackage takes it from -->
+              <outputDirectory>${project.build.directory}/jpackage-input</outputDirectory>
+            </configuration>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-antrun-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>windows-program</id>
+                <phase>package</phase>
+                <goals>
+                  <goal>run</goal>
+                </goals>
+                <configuration>
+                  <target xmlns:if="ant:if">
+                    <delete dir="${project.build.directory}/dist" />
+                    <available file="${app.icon}" property="icon.present" />
+                    <exec executable="${java.home}/bin/jpackage" failonerror="true">
+                      <arg value="--type" /><arg value="app-image" />
+                      <arg value="--name" /><arg value="${project.build.finalName}" />
+                      <arg value="--app-version" /><arg value="${app.version}" />
+                      <arg value="--vendor" /><arg value="${app.vendor}" />
+                      <arg value="--description" /><arg value="${app.description}" />
+                      <arg value="--input" /><arg value="${project.build.directory}/jpackage-input" />
+                      <arg value="--main-jar" /><arg value="${project.build.finalName}.jar" />
+                      <arg value="--icon" if:set="icon.present" /><arg value="${app.icon}" if:set="icon.present" />
+                      <!-- a desktop start: the browser opens at the app, its icon by the clock (DesktopMode) -->
+                      <arg value="--java-options" /><arg value="-Dlocal-app.desktop=true" />
+                      <arg value="--dest" /><arg value="${project.build.directory}/dist" />
+                    </exec>
+                  </target>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <!-- mvn package -Pinstaller: target/dist/<name>-<version>.msi (needs the WiX Toolset on the PATH) -->
+    <profile>
+      <id>installer</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-maven-plugin</artifactId>
+            <configuration>
+              <outputDirectory>${project.build.directory}/jpackage-input</outputDirectory>
+            </configuration>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-antrun-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>windows-installer</id>
+                <phase>package</phase>
+                <goals>
+                  <goal>run</goal>
+                </goals>
+                <configuration>
+                  <target xmlns:if="ant:if">
+                    <fail message="Set app.upgradeUuid in the app's pom.xml (a UUID of its own, made once: the installer's id, so a newer one replaces the old)">
+                      <condition><or><equals arg1="${app.upgradeUuid}" arg2="" /><contains string="${app.upgradeUuid}" substring="$" /></or></condition>
+                    </fail>
+                    <delete dir="${project.build.directory}/dist" />
+                    <available file="${app.icon}" property="icon.present" />
+                    <exec executable="${java.home}/bin/jpackage" failonerror="true">
+                      <arg value="--type" /><arg value="msi" />
+                      <arg value="--name" /><arg value="${project.build.finalName}" />
+                      <arg value="--app-version" /><arg value="${app.version}" />
+                      <arg value="--vendor" /><arg value="${app.vendor}" />
+                      <arg value="--description" /><arg value="${app.description}" />
+                      <arg value="--input" /><arg value="${project.build.directory}/jpackage-input" />
+                      <arg value="--main-jar" /><arg value="${project.build.finalName}.jar" />
+                      <arg value="--icon" if:set="icon.present" /><arg value="${app.icon}" if:set="icon.present" />
+                      <arg value="--java-options" /><arg value="-Dlocal-app.desktop=true" />
+                      <!-- a desktop shortcut and a Start menu entry, for the user only (no admin) -->
+                      <arg value="--win-shortcut" />
+                      <arg value="--win-menu" />
+                      <arg value="--win-per-user-install" />
+                      <arg value="--win-upgrade-uuid" /><arg value="${app.upgradeUuid}" />
+                      <arg value="--dest" /><arg value="${project.build.directory}/dist" />
+                    </exec>
+                  </target>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

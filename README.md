@@ -43,17 +43,36 @@ That puts it in your local Maven repository (`~/.m2`), where your apps find it. 
 
 **From GitHub:** use JitPack (public repos) or GitHub Packages.
 
-### 2. Add it to the app's pom.xml
+### 2. Make it the app's parent (pom.xml)
 
 ```xml
-<dependency>
+<parent>
   <groupId>io.github.freid001</groupId>
-  <artifactId>java-local-app-template</artifactId>
+  <artifactId>java-local-app-parent</artifactId>
   <version>0.1.0-SNAPSHOT</version>
-</dependency>
+  <relativePath />
+</parent>
+<artifactId>my-app</artifactId>
+<name>My App</name>
+<properties>
+  <app.version>1.0.0</app.version>
+  <app.upgradeUuid>a UUID of its own, made once</app.upgradeUuid>
+</properties>
 ```
 
-It brings Spring Boot web, Thymeleaf and SQLite with it. Compile with `<parameters>true</parameters>`.
+The parent (`parent/pom.xml`, installed by the template's `mvn install`) brings the template, Spring Boot web,
+Thymeleaf and SQLite, compiles it, and builds it, with the app's icon from `packaging/icon.ico`:
+
+| | |
+|---|---|
+| `mvn package` | `target/My App.jar`: double-click it to run (needs Java) |
+| `mvn package -Pwindows` | `target/dist/My App/My App.exe`: a folder to zip and give to anyone (has its own Java) |
+| `mvn package -Pinstaller` | `target/dist/My App-1.0.0.msi`: installs with a desktop shortcut and a Start menu entry (needs the [WiX Toolset](https://wixtoolset.org)) |
+
+Made with the JDK's own `jpackage` (run by Apache's antrun plugin), so build the Windows ones on Windows. Started any
+of these ways it's a desktop app: the browser opens at it, and its icon sits by the clock.
+
+(Or just add `java-local-app-template` as a dependency and build it yourself.)
 
 ### 3. Start the app with it
 

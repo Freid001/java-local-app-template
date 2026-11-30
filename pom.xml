@@ -6,7 +6,9 @@
     SQLite). Its jar is a library: an app adds it as a dependency and gets Setup, Settings, Storage, the theme and the
     UI kit. On its own (mvn spring-boot:run) it runs as a blank demo app at http://localhost:8600.
 
-    mvn install      puts the jar in your local Maven repository (~/.m2), where your apps on this computer find it
+    mvn install      puts the jar in your local Maven repository (~/.m2), where your apps on this computer find it,
+                     and the apps' parent POM (parent/pom.xml: java-local-app-parent: the template, the jar, and the
+                     Windows program and installer, -Pwindows / -Pinstaller)
   -->
   <groupId>io.github.freid001</groupId>
   <artifactId>java-local-app-template</artifactId>
@@ -69,6 +71,25 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.5.2</version>
+      </plugin>
+      <!-- mvn install also installs the apps' parent POM (parent/pom.xml), which an app names as its <parent> -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-install-plugin</artifactId>
+        <version>3.1.4</version>
+        <executions>
+          <execution>
+            <id>install-parent</id>
+            <phase>install</phase>
+            <goals>
+              <goal>install-file</goal>
+            </goals>
+            <configuration>
+              <file>${project.basedir}/parent/pom.xml</file>
+              <pomFile>${project.basedir}/parent/pom.xml</pomFile>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
       <!-- mvn spring-boot:run: the demo app. No repackage: the jar stays a plain library for apps to use. -->
       <plugin>
