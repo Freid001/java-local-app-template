@@ -41,7 +41,7 @@ test('the scan: only the templates (cards, footers, pop-ups, notifications), nam
   document.body.append(tabs, plainWithTable, handCard, handTable, box, UI.inline([select, toggle]));
   const s = Inspect.scan();
   assert.deepStrictEqual(s.component, [select, toggle], 'components on their own (in a row: each named), not the ones in templates');
-  assert.deepStrictEqual(s.own, [handCard], 'the hand-made card (not a table, not the hidden one)');
+  assert.deepStrictEqual([...s.own], [handCard], 'the hand-made card (not a table, not the hidden one)');
   assert.deepStrictEqual(s.template.map(n => n.getAttribute('data-ui')), ['Card With Tabs', 'Card', 'Footer: Updated & Source'],
     'no Table, Select...: those are Components');
 });
@@ -84,4 +84,24 @@ test('the page\'s outlines sit under the top bar and pop-ups; a pop-up\'s own go
   assert.deepStrictEqual(page.querySelectorAll('.ui-inspect-label').map(l => l.textContent), ['Card'], 'under the pop-up');
   assert.deepStrictEqual(top.querySelectorAll('.ui-inspect-label').map(l => l.textContent), ['Pop-up'], 'over everything');
   Inspect.set(false);
+});
+
+test('custom parts of the page: anything in its main column with no template or component in it (e.g. a match header)', () => {
+  const { UI, Inspect, document } = kit();
+  const main = document.createElement('div');
+  main.className = 'container';
+  const header = document.createElement('div');   // the app's own header: teams, kick-off
+  header.id = 'header';
+  header.textContent = 'Home v Away · Tuesday 20:00';
+  const row = document.createElement('div');      // a row of cards: gone into, not flagged
+  const col = document.createElement('div');
+  col.append(UI.card({ title: 'Records', body: 'x' }));
+  const note = document.createElement('p');
+  note.textContent = 'A note beside the cards';
+  row.append(col, note);
+  const empty = document.createElement('div');    // nothing in it: not flagged
+  main.append(UI.page('Records'), header, row, empty);
+  document.body.append(main);
+  assert.deepStrictEqual([...Inspect.scan().own], [header, note]);
+  assert.deepStrictEqual(Inspect.scan().component.map(n => n.getAttribute('data-ui')), ['Page Title']);
 });

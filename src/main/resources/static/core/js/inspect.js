@@ -2,7 +2,8 @@
 // templates on the page (the Templates page's: cards, card footers, pop-ups, notifications) is outlined and named,
 // e.g. "Card With Table" (green); a component (the Components page's: an input, a table, a toggle) the app put on the
 // page itself, outside any template, in blue (inside a template it's the template's, so only the template is named);
-// a card, pop-up or notification the app made itself (no template behind it) in red, "Custom". Plain Bootstrap isn't
+// a card, pop-up or notification the app made itself (no template behind it), or any part of the page's main column with
+// no template or component in it (e.g. a match's header), in red, "Custom". Plain Bootstrap inside a template isn't
 // labelled.
 // A count sits in the bottom-left corner; click it for the list (with each one's options). Remembered in this browser.
 //   Inspect.isOn()        is it on?
@@ -62,11 +63,33 @@ window.Inspect = (function () {
 
   function list(root, sel) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
+  /**
+   * The app's own parts of the page: anything in the page's main column (body > .container) with no template or
+   * component in it (e.g. a match's header: its teams, crests and kick-off), found by going down into the parts that do
+   * have some (a row of cards) until it reaches ones that don't.
+   */
+  function blocks(root) {
+    var out = [];
+    function walk(n) {
+      Array.prototype.forEach.call(n.children, function (c) {
+        if (/^(SCRIPT|STYLE|TEMPLATE)$/.test(c.tagName) || c.hasAttribute('data-ui') || c.hasAttribute('data-inspect')) return;
+        if (c.querySelector('[data-ui]')) walk(c);
+        else if (visible(c) && (c.textContent || '').trim()) out.push(c);
+      });
+    }
+    var body = (root || document).body || root;
+    Array.prototype.forEach.call(body.children, function (c) { if (c.classList.contains('container')) walk(c); });
+    return out;
+  }
+
   function scan(root) {
+    var own = blocks(root);
     return {
       template: list(root, '[data-ui]').filter(function (n) { return isTemplate(n) && visible(n); }),
       component: list(root, '[data-ui]').filter(function (n) { return isComponent(n) && visible(n); }),
-      own: list(root, KINDS).filter(function (n) { return visible(n) && !n.hasAttribute('data-ui'); })
+      own: own.concat(list(root, KINDS).filter(function (n) {
+        return visible(n) && !n.hasAttribute('data-ui') && !own.some(function (b) { return b.contains(n); });
+      }))
     };
   }
 
@@ -144,7 +167,8 @@ window.Inspect = (function () {
     var rows = tally(s.template, nameOf), parts = tally(s.component, function (n) { return n.getAttribute('data-ui'); });
     var own = {};
     s.own.forEach(function (n) {
-      var what = n.matches('.card') ? 'Card' : n.matches('.modal') ? 'Pop-up' : 'Notification';
+      var what = n.matches('.card') ? 'Card' : n.matches('.modal') ? 'Pop-up' : n.matches('.toast') ? 'Notification'
+        : 'Part of the page' + (n.id ? ' (#' + n.id + ')' : '');
       own[what] = (own[what] || 0) + 1;
     });
     UI.modal({ ui: 'Pop-up: Templates on This Page', title: 'Templates on This Page', size: 'lg', body: [

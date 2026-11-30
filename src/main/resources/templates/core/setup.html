@@ -9,7 +9,7 @@
   the app's home, and from then on it's the Settings page.
 -->
 <div class="container pb-5" th:with="keySteps=${hasKeys ? 1 : 0}, appSteps=${@slots.in('setupSteps')}, total=${2 + (hasKeys ? 1 : 0) + #lists.size(@slots.in('setupSteps'))}">
-    <h1 class="h3 mb-3">Setup</h1>
+    <h1 class="h3 mb-3" data-ui="Page Title">Setup</h1>
     <!-- each step's content (from the server: the app's words and steps); setup.js makes each a card from the templates
          (Cards.basic: its title, "Step n of N" on the right; Footers.steps: Back, Next or Finish) and shows one at a time.
          data-saves: Next (or Finish) saves where to keep the data first -->
