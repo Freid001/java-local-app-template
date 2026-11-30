@@ -36,8 +36,7 @@
     'picked in Settings (change it there and come back).'));
 
   // ---------------------------------------------------------------- layout
-  section('Page and Card', 'A page starts with its title and its buttons (UI.page). Everything else sits in cards: a ' +
-    'title in the theme colour, tabs on its right, a footer for its actions.', [
+  section('Page and Card', null, [
     UI.card({ title: 'A card with tabs', tabs: [
       ['galleryTabA', 'First', [el('div', null, 'The first tab.')]],
       ['galleryTabB', 'Second', [el('div', null, 'The second tab.')]]
@@ -45,9 +44,7 @@
   ], "UI.page('Records', [buttons])  ·  UI.card({ title, tabs: [[id, label, body]], body, footer })");
 
   // ---------------------------------------------------------------- buttons and links
-  section('Buttons and Links', 'Main actions in the theme colour, others outlined; Cancel grey; red for anything that ' +
-    'deletes. A button that takes a while shows a spinner and is off until it\'s done. Buttons and links inside a coloured ' +
-    'block are under Notifications.', [
+  section('Buttons and Links', null, [
     sub('Kinds'),
     row([UI.button('Save'), UI.button('Edit', { kind: 'outline' }), UI.button('Cancel', { kind: 'secondary' }),
          UI.button('Delete', { kind: 'danger' })]),
@@ -114,9 +111,7 @@
     col.appendChild(blk);
     blocks.appendChild(col);
   });
-  section('Notifications', 'Four kinds, each in two forms: a block that stays on the page (a bold title, short points, its ' +
-    'buttons inside, filled with its colour as in Settings), and a notification that comes and goes top right. Each ' +
-    'block says when to use it, and its buttons show its notifications.', [
+  section('Notifications', null, [
     blocks
   ], "UI.block('info' | 'success' | 'warning' | 'danger', title, points, button)  ·  notify(text, 'info' | 'success' | 'warning' | 'danger')  ·  " +
      "progress(id, text, [n, of]) … progress(id, null)  ·  button kinds inside a block: 'info' | 'success' | 'warning' | 'danger-block'  ·  " +
@@ -125,8 +120,7 @@
   // ---------------------------------------------------------------- pop-ups
   var lines = [];
   for (var i = 1; i <= 30; i++) lines.push(el('p', 'mb-1', 'Line ' + i + ' of a long pop-up: it scrolls inside, the title and buttons stay put.'));
-  section('Pop-ups', 'Small for a quick question, normal for most, large for long lists. An action asks first, with what ' +
-    'it does and doesn\'t do; one that can\'t be undone also needs a word typed.', [
+  section('Pop-ups', null, [
     row([UI.button('Small', { kind: 'outline', onClick: function () {
            UI.modal({ title: 'Small', size: 'sm', body: 'A short note or question.' });
          } }),
@@ -168,8 +162,7 @@
     { date: '2026-11-12', item: 'Groceries', category: 'Food', amount: 61.75 },
     { date: '2026-11-20', item: 'Electricity', category: 'Bills', amount: 88.4 }
   ];
-  section('Tables', 'A data table sorts by any heading (click it, again for the other way), searches every column, adds up ' +
-    'the totals and says so when there\'s nothing to show. Settings use label / control / note rows.', [
+  section('Tables', null, [
     UI.table({ search: 'Search spending', totals: true, sort: ['date', 'asc'], rows: spending, columns: [
       { key: 'date', label: 'Date' }, { key: 'item', label: 'Item' },
       { key: 'category', label: 'Category', render: function (v) { return UI.badge(v, 'muted'); } },
@@ -184,7 +177,7 @@
 
   // ---------------------------------------------------------------- inputs
   var picked = el('span', 'text-muted small ms-2');
-  section('Inputs', 'Choices are buttons or tiles rather than drop-downs where they fit; boxes have their buttons inside.', [
+  section('Inputs', null, [
     UI.rows([
       ['Toggle', UI.toggle('galleryPeriod', [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']], 'week', function () {})],
       ['On | Off', UI.onOff('galleryOnOff', false, function () {})],
