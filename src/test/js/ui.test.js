@@ -453,6 +453,10 @@ test('live updates: card.bump shows +N on a tab (adds up while it isn\'t open); 
   assert.match(row.className, /ui-feed-latest/, 'the newest has the live dot');
   assert.doesNotMatch(feed.children[1].className, /ui-feed-latest/);
   assert.match(row.textContent, /09:05AMNew · AlexNEW/);
+  feed.live(false);
+  assert.strictEqual(feed.querySelectorAll('.ui-feed-latest').length, 0, 'paused: no blinking dot');
+  feed.live(true);
+  assert.match(feed.firstElementChild.className, /ui-feed-latest/);
 
   const t = UI.table({ rows: [{ n: 'Old' }], columns: [{ key: 'n', label: 'Name' }] });
   t.add({ n: 'New' });

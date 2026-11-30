@@ -15,7 +15,8 @@
 //               live: card.bump(tabId) +N on a tab; card.updatedAt(date) "Updated 12 seconds ago", counting;
 //               card.nextRefresh(ms) fills the bar under the header until the next refresh
 //             UI.timeline(items, {live})           one thin line per thing that happened, newest on top (the betting app's
-//               commentary): {time, text, detail, initials, kind, flash}; .add(item): slides in, glows, NEW
+//               commentary): {time, text, detail, initials, kind, flash}; .add(item): slides in, glows, NEW; .live(false)
+//               when paused (no blinking dot)
 //             UI.heading(text)                     a sub-heading inside a card, splitting it into parts (no space above the first)
 // Buttons     UI.button(label, {kind, size, icon, title, onClick})   kind: theme | outline | secondary | danger | info |
 //               success | warning | danger-block (the last four: filled with their block's colour, for inside a block).
@@ -124,6 +125,8 @@ window.UI = (function () {
     }
     (items || []).forEach(function (it) { list.appendChild(line(it)); });
     latest();
+    /** Live or not (e.g. paused): the newest line's blinking dot on or off. */
+    list.live = function (on) { opts.live = !!on; latest(); return list; };
     list.add = function (it) {
       var row = line(it);
       row.classList.add('ui-new');

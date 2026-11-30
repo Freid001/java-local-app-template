@@ -120,6 +120,7 @@
       function startLive() {
         if (liveTimer) return;
         setPlay(true);
+        feed.live(true);
         loadCard.nextRefresh(EVERY, 'galleryLoadLive');
         liveTimer = setInterval(function () {
           var e = events[sent++ % events.length];
@@ -132,6 +133,7 @@
         clearInterval(liveTimer);
         liveTimer = null;
         setPlay(false);
+        feed.live(false);
         loadCard.nextRefresh(false);
       }
       loadCard = UI.card({ title: 'A Card Loading', updated: 'Updated 2 minutes ago', actions: [playButton], tabs: [
