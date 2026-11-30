@@ -317,8 +317,10 @@
           var e = EVENTS[n % EVENTS.length];
           return { time: new Date().toTimeString().slice(0, 5), text: e.text, detail: e.detail, initials: e.initials, kind: e.kind, flash: e.flash };
         } } }] }),
-    Cards.grid({ title: 'Card With Grid', tiles: [{ title: 'Records', note: '128 saved' }, { title: 'Reminders', note: '3 due today', kind: 'warning' },
-      { title: 'Backups', note: 'Last one yesterday' }, { title: 'Imports', note: 'None yet' }] })
+    Cards.grid({ title: 'Card With Grid', tiles: [   // each kind: clear, info, success, warning, danger
+      { title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' },
+      { title: 'Backups', note: 'Last one today', kind: 'success' }, { title: 'Reminders', note: '3 due today', kind: 'warning' },
+      { title: 'Uploads', note: '1 failed', kind: 'danger' }] })
   ];
   /** Cards two to a row, each its own height (stretching one to its neighbour's leaves a gap inside it). */
   function pairs(list) {
