@@ -16,13 +16,13 @@ import org.springframework.core.io.ClassPathResource;
  * local-app:
  *   name: Sports Betting Assistant        # the title, nav and messages
  *   slug: sports-betting-assistant        # file and folder names: sports-betting-assistant.db, ~/.publisher/slug/app.log
- *   publisher: freid001                   # the registry node (publisher/id) and the log folder (~/.publisher)
+ *   publisher: io.github.freid001         # the registry node (publisher/id) and the log folder (~/.publisher)
  *   id: sportsbettingassistant            # the registry node's name (default: the slug without dashes)
  *   host: sportsbetting                   # the browser opens http://host.localhost:port
  *   home: /football                       # where the app opens once set up (default /home, the template's page)
  *   about: https://github.com/...         # "Read more" on Setup's welcome (none: no link)
  *   description: ...                      # Setup's welcome text
- *   old-registry-node: com/sportsbettingassistant   # a location kept here before: moved across once
+ *   old-registry-node: freid001/sportsbettingassistant   # a location kept here before: moved across once
  * server:
  *   port: 8517
  * </pre>

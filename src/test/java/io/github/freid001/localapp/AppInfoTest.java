@@ -25,15 +25,22 @@ class AppInfoTest {
 
     @Test
     void anAppCanSayEachOfItsOwn() {
-        AppInfo a = AppInfo.of(Map.of("local-app.name", "Sports Betting Assistant", "local-app.publisher", "freid001",
+        AppInfo a = AppInfo.of(Map.of("local-app.name", "Sports Betting Assistant", "local-app.publisher", "io.github.freid001",
                 "local-app.host", "sportsbetting", "server.port", "8517", "local-app.home", "/football",
-                "local-app.old-registry-node", "com/sportsbettingassistant", "local-app.about", "https://github.com/x"));
-        assertThat(a.registryNode()).isEqualTo("freid001/sportsbettingassistant");
+                "local-app.old-registry-node", "freid001/sportsbettingassistant", "local-app.about", "https://github.com/x"));
+        assertThat(a.registryNode()).isEqualTo("io.github.freid001/sportsbettingassistant");
         assertThat(a.dbFile()).isEqualTo("sports-betting-assistant.db");
         assertThat(a.port()).isEqualTo(8517);
         assertThat(a.home()).isEqualTo("/football");
-        assertThat(a.oldRegistryNode()).isEqualTo("com/sportsbettingassistant");
+        assertThat(a.oldRegistryNode()).isEqualTo("freid001/sportsbettingassistant");
         assertThat(a.about()).isEqualTo("https://github.com/x");
+    }
+
+    @Test
+    void theDemoIsUnderTheGithubPublisher() {
+        AppInfo a = AppInfo.of(io.github.freid001.localappdemo.DemoApplication.SETTINGS.entrySet().stream()
+                .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, e -> String.valueOf(e.getValue()))));
+        assertThat(a.registryNode()).isEqualTo("io.github.freid001/localapp");
     }
 
     @Test
