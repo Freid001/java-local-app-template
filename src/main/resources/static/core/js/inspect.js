@@ -1,7 +1,7 @@
 // Template Overlay (Settings → General): an overlay on every page, for building an app. Each of the template's
 // templates on the page (the Templates page's: cards, card footers, pop-ups, notifications) is outlined and named,
 // e.g. "Card With Table"; a card, pop-up or notification the app made itself (no template behind it) is outlined in
-// red, "App's Own". The smaller pieces inside them (inputs, tables, toggles: Components) and plain Bootstrap aren't
+// red, "Custom". The smaller pieces inside them (inputs, tables, toggles: Components) and plain Bootstrap aren't
 // labelled.
 // A count sits in the bottom-left corner; click it for the list (with each one's options). Remembered in this browser.
 //   Inspect.isOn()        is it on?
@@ -94,8 +94,8 @@ window.Inspect = (function () {
       var opts = n.getAttribute('data-ui-opts');
       outline(n, nameOf(n), 'ui-inspect-tpl', opts ? 'Options: ' + opts : null);
     });
-    s.own.forEach(function (n) { outline(n, 'App\'s Own', 'ui-inspect-own', 'Made by the app, not from a template'); });
-    pill.textContent = UI.plural(s.template.length, 'template') + ' · ' + s.own.length + ' app\'s own';
+    s.own.forEach(function (n) { outline(n, 'Custom', 'ui-inspect-own', 'Made by the app itself, not from a template'); });
+    pill.textContent = UI.plural(s.template.length, 'template') + ' · ' + s.own.length + ' custom';
   }
   /** Draws it again soon (once, however many changes come in a row). */
   function later() {
@@ -124,7 +124,7 @@ window.Inspect = (function () {
     UI.modal({ ui: 'Pop-up: Templates on This Page', title: 'Templates on This Page', size: 'lg', body: [
       UI.table({ columns: [{ key: 'name', label: 'Template' }, { key: 'count', label: 'On this page', align: 'end' },
         { key: 'opts', label: 'Options used', sort: false }], rows: rows }),
-      UI.heading('App\'s Own'),
+      UI.heading('Custom'),
       Object.keys(own).length
         ? UI.table({ columns: [{ key: 'what', label: 'Made by the app' }, { key: 'count', label: 'On this page', align: 'end' }],
             rows: Object.keys(own).sort().map(function (w) { return { what: w, count: own[w] }; }) })
