@@ -555,7 +555,8 @@ window.UI = (function () {
   /**
    * A card: its title in the theme-coloured header (tabs on the right: [[id, label, body], ...], each showing its body),
    * its body and its footer. The footer is usually small and muted: when it was updated on the left (updated: text, e.g.
-   * "Updated 2 minutes ago") and where it's from on the right (source: [name, url], or text). footer: anything else.
+   * "Updated 2 minutes ago") and where it's from on the right (source: [name, url], several [[name, url], ...], or text).
+   * footer: anything else.
    * opts: {title, tabs, body, footer, updated, source, note (muted text on the header's right)}.
    */
   function card(opts) {
@@ -647,9 +648,13 @@ window.UI = (function () {
       var foot = el('div', 'card-footer bg-transparent py-1 small text-muted d-flex justify-content-between gap-2');
       foot.appendChild(el('span', null, opts.updated || ''));
       var src = el('span');
-      if (opts.source) {
+      if (opts.source) {   // [name, url], or several: [[name, url], ...] (joined with ·), or text
         src.appendChild(document.createTextNode('Source: '));
-        src.appendChild(Array.isArray(opts.source) ? link(opts.source[0], opts.source[1], { external: true }) : document.createTextNode(opts.source));
+        var many = Array.isArray(opts.source) && Array.isArray(opts.source[0]) ? opts.source : [opts.source];
+        many.forEach(function (one, i) {
+          if (i) src.appendChild(document.createTextNode(' · '));
+          src.appendChild(Array.isArray(one) ? link(one[0], one[1], { external: true }) : document.createTextNode(one));
+        });
       }
       foot.appendChild(src);
       c.appendChild(foot);

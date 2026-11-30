@@ -10,6 +10,7 @@
 //   Settings.infoButton(key)     an API's ⓘ (what it's for, its plans, Request API Key), e.g. for a usage box's title
 //   Settings.keys                each API's key details by name (from the last load)
 //   Settings.usageBar(box, used, limit, text, right)   a usage bar: green, yellow from 75%, red from 90%
+//   Settings.showInfo(key)                           a key's ⓘ pop-up: what it's for, its plans, getting a key
 // and events on document: 'settings:loaded' (detail: s), 'settings:cleared' (Clear Data done), 'settings:key' (a key
 // saved or removed; detail: its name).
 window.Settings = (function () {
@@ -153,33 +154,13 @@ window.Settings = (function () {
     }));
   }
 
-  /** The usage bar's colour by how much is used, at GitHub's budget alert points: green, yellow from 75%, red from 90%. */
+  /** A usage bar's colour (as the kit's UI.progressBar): green, yellow from 75%, red from 90%. */
   function barColour(pct) {
     return pct >= 90 ? 'bg-danger' : pct >= 75 ? 'bg-warning' : 'bg-success';
   }
-  /** A usage bar in box: used of limit, the text under it, and on its right (if given) [text, tooltip]. */
+  /** A usage bar in box (the kit's UI.progressBar): used of limit, the text under it, and on its right (if given) [text, tooltip]. */
   function usageBar(box, used, limit, text, right) {
-    box.replaceChildren();
-    if (!(limit > 0) || used === null || isNaN(used)) {
-      box.appendChild(el('div', 'small text-muted', text || 'Usage shows after the first call.'));
-      return;
-    }
-    var pct = Math.max(0, Math.min(100, 100 * used / limit));
-    var outer = el('div', 'progress');
-    outer.style.height = '.4rem';
-    outer.setAttribute('role', 'progressbar');
-    outer.setAttribute('aria-valuenow', String(Math.round(pct)));
-    var inner = el('div', 'progress-bar ' + barColour(pct));
-    inner.style.width = pct + '%';
-    outer.appendChild(inner);
-    var under = el('div', 'small text-muted mt-1 d-flex justify-content-between gap-3');
-    under.appendChild(el('span', '', text));
-    if (right) {
-      var r = el('span', 'fw-semibold text-body text-nowrap', right[0]);
-      r.title = right[1];
-      under.appendChild(r);
-    }
-    box.append(outer, under);
+    box.replaceChildren(UI.progressBar(used, limit, text || 'Usage shows after the first call.', right));
   }
 
   // ---------------------------------------------------------------- load
@@ -396,6 +377,7 @@ window.Settings = (function () {
     onOff: onOff,
     infoButton: infoButton,
     usageBar: usageBar,
+    showInfo: function (k) { showInfo(keys[k.name] || k); },
     keyValid: keyValid,
     get keys() { return keys; },
     // for tests

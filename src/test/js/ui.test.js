@@ -190,6 +190,14 @@ test('UI.badge: the kit\'s kinds, or an app\'s own class; a box of figures\' bad
   assert.strictEqual(f.querySelector('.badge').title, 'Top 10% for a forward');
 });
 
+test('UI.card: a footer source can name several, each a link, joined with ·', () => {
+  const w = load(['ui.js']);
+  const c = w.UI.card({ title: 'Records', body: 'x', source: [['Example API', 'https://example.com'], ['Other API', 'https://other.example']] });
+  const foot = c.querySelector('.card-footer');
+  assert.strictEqual(foot.textContent, 'Source: Example API · Other API');
+  assert.deepStrictEqual(foot.querySelectorAll('a').map(a => a.href), ['https://example.com', 'https://other.example']);
+});
+
 test('UI.confirm: true once OK is pressed, false if closed; a word to type before OK works', async () => {
   const w = load(['ui.js']);
   const yes = w.UI.confirm({ title: 'Clear Data', block: ['Clears it'], boxes: [w.UI.box('Clears', ['Odds'])], ok: 'Clear Data' });
