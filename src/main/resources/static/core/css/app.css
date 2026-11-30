@@ -185,7 +185,7 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
   .ui-feed-line.ui-new, tr.ui-new > td { background-color:color-mix(in srgb, var(--theme) 14%, transparent); }
 }
 
-/* a small button in a card's header (e.g. Pause / Play): the header's colours */
-.ui-head-btn { --bs-btn-padding-y:0; --bs-btn-padding-x:.35rem; color:var(--theme-text); border-color:rgba(var(--theme-text-rgb),.45); line-height:1; }
-.ui-head-btn:hover, .ui-head-btn:focus-visible { color:var(--theme-text); background:rgba(var(--theme-text-rgb),.15); border-color:rgba(var(--theme-text-rgb),.7); }
-.ui-head-btn svg { width:12px; height:12px; }
+/* a small icon in a card's header (e.g. Pause / Play): no box, just the icon in the header's colour */
+.ui-head-btn { --bs-btn-padding-y:0; --bs-btn-padding-x:.15rem; border:0; background:none; color:rgba(var(--theme-text-rgb),.8); line-height:1; }
+.ui-head-btn:hover, .ui-head-btn:focus-visible, .ui-head-btn:active { color:var(--theme-text) !important; background:none !important; }
+.ui-head-btn svg { width:14px; height:14px; }

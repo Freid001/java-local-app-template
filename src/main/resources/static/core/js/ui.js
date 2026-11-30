@@ -151,7 +151,7 @@ window.UI = (function () {
     return hours === 1 ? '1 hour ago' : hours + ' hours ago';
   }
 
-  /** A small button for a card's header (e.g. Pause / Play): an icon in the header's colours, its title on hover. */
+  /** A small icon for a card's header (e.g. Pause / Play): no box, the header's colour, its title on hover. */
   function headButton(name, title, onClick) {
     var b = el('button', 'btn btn-sm ui-head-btn');
     b.type = 'button';
