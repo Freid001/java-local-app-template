@@ -51,8 +51,14 @@
            onClick: function () { return work(2000).then(function () { notify('Refreshed.', 'success'); }); } }),
          UI.button('Add', { size: 'sm', kind: 'outline', icon: 'plus' }),
          UI.button('Turned off', { size: 'sm', disabled: true })]),
-    sub('Icon buttons'),
-    row([UI.iconButton('info', 'What this is'), UI.iconButton('eye', 'Show'), UI.iconButton('x', 'Remove')]),
+    sub('Icon button: next to a title, for more about it'),
+    (function () {
+      var t = el('div', 'fw-semibold');
+      t.append(document.createTextNode('Usage'), UI.iconButton('info', 'What this is', function () {
+        UI.modal({ title: 'Usage', size: 'sm', body: 'A little more about it: opened from the ⓘ next to its title.' });
+      }));
+      return t;
+    })(),
     sub('Links'),
     row([UI.link('Opens Page', '/home'), UI.link('Opens New Tab', 'https://github.com', { external: true }),
          popupLink(false)])
