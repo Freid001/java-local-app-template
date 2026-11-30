@@ -56,7 +56,7 @@
 //               value), UI.search(placeholder, onInput), UI.date(value)
 // Bits        UI.badge(text, kind), UI.chip(text, onRemove), UI.progressBar(used, limit, text, right), UI.stat(label,
 //             value, note, kind), UI.empty(title, text, button), UI.loading(text), UI.tooltip(element, text),
-//             UI.code(text)   a block of code, coloured (strings, keywords, option names, calls, comments)
+//             UI.code(text, {format})   a block of code, coloured, laid out neatly (format), copied with one click
 //             UI.plural(3, 'call') "3 calls"
 //             UI.usage({api, info, level, costs, used, limit, text, right}) an API's usage box (as Settings › APIs):
 //               name ⓘ, Low / Medium / High badge, what things cost, its usage bar; UI.usages([...]) two side by side
@@ -101,6 +101,7 @@ window.UI = (function () {
     edit: ['M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325'],
     trash: ['M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z',
       'M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z'],
+    copy: ['M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z'],
     pause: ['M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5m5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5'],
     play: ['m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393'],
     search: ['M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0']
@@ -389,11 +390,87 @@ window.UI = (function () {
   }
 
   /**
-   * A block of code, coloured as an editor shows it: strings, numbers, keywords (function, return…), names before a
-   * colon (option names), what's called (Cards.table, UI.button…) and comments. Scrolls if long.
+   * Code laid out neatly (opts.format): what fits on a line stays on it; a longer object, list or call is broken up,
+   * one option (or statement) a line, two spaces in for each level. Comments are left out.
    */
-  function code(src) {
-    var pre = el('pre', 'ui-code');
+  function pretty(src, width) {
+    width = width || 64;   // (about what a code block in a half-width card shows without scrolling)
+    // the code as text, strings (kept whole) and bracketed groups ({ [ () with what's inside them
+    var root = { kids: [] }, stack = [root], i = 0, closeOf = { '{': '}', '[': ']', '(': ')' };
+    function add(node) { stack[stack.length - 1].kids.push(node); }
+    while (i < src.length) {
+      var ch = src[i];
+      if (ch === '/' && src[i + 1] === '/') { while (i < src.length && src[i] !== '\n') i++; add({ t: 'text', v: ' ' }); continue; }
+      if (ch === "'" || ch === '"') {
+        var j = i + 1;
+        while (j < src.length && src[j] !== ch) j += src[j] === '\\' ? 2 : 1;
+        add({ t: 'str', v: src.slice(i, j + 1) });
+        i = j + 1;
+        continue;
+      }
+      if (closeOf[ch]) { var g = { t: 'group', o: ch, c: closeOf[ch], kids: [] }; add(g); stack.push(g); i++; continue; }
+      if ((ch === '}' || ch === ']' || ch === ')') && stack.length > 1) { stack.pop(); i++; continue; }
+      add({ t: 'text', v: /\s/.test(ch) ? ' ' : ch });
+      i++;
+    }
+    /** A group's contents split at its own commas (or ;) into items. */
+    function items(kids, sep) {
+      var out = [[]];
+      kids.forEach(function (k) {
+        if (k.t === 'text' && k.v === sep) out.push([]); else out[out.length - 1].push(k);
+      });
+      return out.filter(function (it) { return flat(it).trim(); });
+    }
+    function flat(nodes) {
+      return nodes.map(function (k) {
+        if (k.t !== 'group') return k.v;
+        var inner = items(k.kids, ',').map(function (it) { return flat(it).trim(); }).join(', ');
+        return k.o === '{' ? (inner ? '{ ' + inner + ' }' : '{}') : k.o + inner + k.c;
+      }).join('').replace(/ {2,}/g, ' ');
+    }
+    function pad(n) { return new Array(n + 1).join(' '); }
+    /** Nodes laid out from column col at indent: groups that don't fit are broken up. */
+    function layout(nodes, indent, col) {
+      var out = '';
+      nodes.forEach(function (k) {
+        var line = out.slice(out.lastIndexOf('\n') + 1), at = out.indexOf('\n') < 0 ? col + out.length : line.length;
+        if (k.t !== 'group') { out += k.v; return; }
+        var f = flat([k]);
+        if (at + f.length <= width) { out += f; return; }
+        var list = items(k.kids, ',');
+        if (k.o === '(' && list.length === 1) { out += '(' + layout(trim(list[0]), indent, at + 1) + ')'; return; }
+        // a call whose last argument is an object, list or function: the others stay on the line, the last opens there
+        var last = list.length > 1 ? trim(list[list.length - 1]) : null, lastEnd = last && last[last.length - 1];
+        if (k.o === '(' && lastEnd && lastEnd.t === 'group' && lastEnd.o !== '(') {
+          var lead = '(' + list.slice(0, -1).map(function (it) { return flat(it).trim(); }).join(', ') + ', ';
+          if (at + lead.length + flat(last).indexOf(lastEnd.o) + 1 <= width) { out += lead + layout(last, indent, at + lead.length) + ')'; return; }
+        }
+        if (k.o === '{' && list.length === 1 && items(list[0], ';').length > 1) list = items(list[0], ';').map(function (st) { return st.concat([{ t: 'text', v: ';' }]); });
+        var body = list.map(function (it) { return pad(indent + 2) + layout(trim(it), indent + 2, indent + 2); });
+        var semi = list.length && flat(list[0]).trim().slice(-1) === ';';
+        out += k.o + '\n' + body.join(semi ? '\n' : ',\n') + '\n' + pad(indent) + k.c;
+      });
+      return out.replace(/ +\n/g, '\n');
+    }
+    function trim(nodes) {   // without the spaces at its ends
+      nodes = nodes.slice();
+      while (nodes.length && nodes[0].t === 'text' && nodes[0].v === ' ') nodes.shift();
+      while (nodes.length && nodes[nodes.length - 1].t === 'text' && nodes[nodes.length - 1].v === ' ') nodes.pop();
+      return nodes;
+    }
+    return layout(trim(root.kids), 0, 0).replace(/ {2,}(?=\S)/g, function (m, off, all) {
+      return all.lastIndexOf('\n', off) === off - 1 || off === 0 ? m : ' ';   // (spaces at a line's start are its indent)
+    });
+  }
+
+  /**
+   * A block of code, coloured as an editor shows it: strings, numbers, keywords (function, return…), names before a
+   * colon (option names), what's called (Cards.table, UI.button…) and comments; a copy icon at its top right copies it
+   * in one click. opts.format lays it out neatly first (see pretty). Scrolls if long.
+   */
+  function code(src, opts) {
+    if (opts && opts.format) src = pretty(src);
+    var box = el('div', 'ui-code-box'), pre = el('pre', 'ui-code');
     var re = /(\/\/[^\n]*)|('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")|\b(function|return|var|new|true|false|null|undefined|if|else)\b|\b(\d+(?:\.\d+)?)\b|([A-Za-z_$][\w$]*)(?=\s*:(?!:))|([A-Za-z_$][\w$.]*)(?=\s*\()/g;
     var kinds = ['comment', 'string', 'keyword', 'number', 'key', 'call'], at = 0, m;
     while ((m = re.exec(src))) {
@@ -404,7 +481,28 @@ window.UI = (function () {
       at = m.index + m[0].length;
     }
     if (at < src.length) pre.appendChild(document.createTextNode(src.slice(at)));
-    return pre;
+    var copy = el('button', 'btn btn-sm ui-code-copy');
+    copy.type = 'button';
+    copy.title = 'Copy';
+    copy.setAttribute('aria-label', 'Copy the code');
+    copy.appendChild(icon('copy'));
+    copy.addEventListener('click', function () {
+      var done = function () {
+        copy.replaceChildren(icon('check'));
+        copy.title = 'Copied';
+        if (window.notify) notify('Copied.', 'success');
+        setTimeout(function () { copy.replaceChildren(icon('copy')); copy.title = 'Copy'; }, 2000);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(src).then(done, function () {});
+      else {   // (an older browser: through a hidden box)
+        var t = el('textarea'); t.value = src; document.body.appendChild(t); t.select();
+        try { document.execCommand('copy'); done(); } catch (e) { /* not copied */ }
+        t.remove();
+      }
+    });
+    box.copyText = src;
+    box.append(copy, pre);
+    return box;
   }
 
   /** A small icon for a card's header (e.g. Pause / Play): no box, the header's colour, its title on hover. */

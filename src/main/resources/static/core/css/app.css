@@ -246,3 +246,8 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 /* its colours (as an editor shows code): strings, numbers, keywords, option names, what's called, comments */
 .ui-code-string { color:#0a3069; } .ui-code-number { color:#0550ae; } .ui-code-keyword { color:#cf222e; }
 .ui-code-key { color:#953800; } .ui-code-call { color:#8250df; } .ui-code-comment { color:#6e7781; font-style:italic; }
+/* its copy icon: top right, faint until it's hovered */
+.ui-code-box { position:relative; }
+.ui-code-copy { position:absolute; top:.25rem; right:.25rem; --bs-btn-padding-x:.35rem; --bs-btn-padding-y:.15rem; color:var(--bs-secondary-color);
+  background:var(--bs-body-bg); border:1px solid var(--bs-border-color); opacity:.7; }
+.ui-code-copy:hover, .ui-code-copy:focus-visible { opacity:1; color:var(--bs-body-color); }

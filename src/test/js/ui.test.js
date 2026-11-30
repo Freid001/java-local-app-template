@@ -686,3 +686,31 @@ test('UI.code: the code as it is, coloured: calls, option names, strings, number
   assert.deepStrictEqual(kind('keyword'), ['function', 'return']);
   assert.deepStrictEqual(kind('comment'), ['// a table']);
 });
+
+test('UI.code format: what fits stays on a line; longer objects and lists break, one option a line, two spaces in', () => {
+  const UI = load(['ui.js']).UI;
+  const box = UI.code("Cards.grid({ title: 'Card With Grid', tiles: [   // each kind\n { title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' }] })", { format: true });
+  assert.strictEqual(box.copyText, [
+    'Cards.grid({',
+    "  title: 'Card With Grid',",
+    '  tiles: [',
+    "    { title: 'Records', note: '128 saved' },",
+    "    { title: 'Sync', note: 'Syncing now', kind: 'info' }",
+    '  ]',
+    '})'].join('\n'));
+  assert.strictEqual(UI.code("UI.badge('Done', 'success')", { format: true }).copyText, "UI.badge('Done', 'success')", 'short: one line');
+});
+
+test('UI.code copy: one click copies the code (as laid out), and says so', async () => {
+  const w = load(['ui.js']);
+  let copied = null;
+  w.navigator = { clipboard: { writeText: t => { copied = t; return Promise.resolve(); } } };
+  const box = w.UI.code("UI.badge('Done', 'success')");
+  const button = box.querySelector('.ui-code-copy');
+  assert.strictEqual(button.title, 'Copy');
+  button.click();
+  await new Promise(r => setTimeout(r, 0));
+  assert.strictEqual(copied, "UI.badge('Done', 'success')");
+  assert.strictEqual(button.title, 'Copied');
+  assert.ok(w.notes.some(n => n.message === 'Copied.'));
+});
