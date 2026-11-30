@@ -65,7 +65,7 @@
      "UI.busy(button, promise)  ·  UI.iconButton('info', title, onClick)  ·  UI.link(text, href, { external })");
 
   // ---------------------------------------------------------------- messages
-  // each kind once: its block says when to use it (as a block on the page), and its buttons show its pop-up messages
+  // each kind once: its block says when to use it (as a block on the page), and its buttons show its notifications
   function buttonsRow(list) { var d = el('div', 'd-flex flex-wrap align-items-center gap-2'); list.forEach(function (x) { d.appendChild(x); }); return d; }
   var importing = function () {
     var steps = 5, n = 0;
@@ -84,18 +84,18 @@
   };
   var kinds = [
     ['info', 'Info', ['Use this for: something good to know, or work that\'s running', 'Work: a bar along the bottom, filling up ' +
-      'when it\'s known how far it\'s got, sliding when it isn\'t', 'Pop-up: goes after 5 seconds'],
-      [UI.button('Show Pop-up', { kind: 'info', size: 'sm', onClick: function () { notify('3 new records since yesterday.', 'info'); } }),
+      'when it\'s known how far it\'s got, sliding when it isn\'t', 'Notification: goes after 5 seconds'],
+      [UI.button('Show Notification', { kind: 'info', size: 'sm', onClick: function () { notify('3 new records since yesterday.', 'info'); } }),
        UI.button('Import', { kind: 'info', size: 'sm', title: 'How far it\'s got is known: the bar fills up', onClick: importing }),
        UI.button('Connect', { kind: 'info', size: 'sm', title: 'How long isn\'t known: the bar slides', onClick: connecting })]],
-    ['success', 'Success', ['Use this for: something that worked (saved, refreshed, imported)', 'Pop-up: goes after 5 seconds'],
-      [UI.button('Show Pop-up', { kind: 'success', size: 'sm', onClick: function () { notify('Saved.', 'success'); } })]],
+    ['success', 'Success', ['Use this for: something that worked (saved, refreshed, imported)', 'Notification: goes after 5 seconds'],
+      [UI.button('Show Notification', { kind: 'success', size: 'sm', onClick: function () { notify('Saved.', 'success'); } })]],
     ['warning', 'Warning', ['Use this for: done, but with a problem worth knowing, or something coming up (an allowance nearly used)',
-      'Pop-up: goes after 10 seconds'],
-      [UI.button('Show Pop-up', { kind: 'warning', size: 'sm', onClick: function () { notify('Done, but 2 records were skipped.', 'warning'); } })]],
+      'Notification: goes after 10 seconds'],
+      [UI.button('Show Notification', { kind: 'warning', size: 'sm', onClick: function () { notify('Done, but 2 records were skipped.', 'warning'); } })]],
     ['danger', 'Danger', ['Use this for: something that failed (say what, and what to do), or before something that can\'t be undone',
-      ['Pop-up: stays until closed', true]],
-      [UI.button('Show Pop-up', { kind: 'danger-block', size: 'sm', onClick: function () { notify('Couldn\'t reach the server. Check your connection and try again.', 'danger'); } })]]
+      ['Notification: stays until closed', true]],
+      [UI.button('Show Notification', { kind: 'danger-block', size: 'sm', onClick: function () { notify('Couldn\'t reach the server. Check your connection and try again.', 'danger'); } })]]
   ];
   var blocks = el('div', 'row g-2 mb-2');
   kinds.forEach(function (k) {
@@ -110,8 +110,8 @@
     blocks.appendChild(col);
   });
   section('Messages', 'Four kinds, each in two forms: a block that stays on the page (a bold title, short points, its ' +
-    'buttons inside, filled with its colour as in Settings), and a pop-up message that comes and goes top right. Each ' +
-    'block says when to use it, and its buttons show its pop-ups.', [
+    'buttons inside, filled with its colour as in Settings), and a notification that comes and goes top right. Each ' +
+    'block says when to use it, and its buttons show its notifications.', [
     blocks
   ], "UI.block('info' | 'success' | 'warning' | 'danger', title, points, button)  ·  notify(text, 'info' | 'success' | 'warning' | 'danger')  ·  " +
      "progress(id, text, [n, of]) … progress(id, null)  ·  button kinds inside a block: 'info' | 'success' | 'warning' | 'danger-block'  ·  " +
