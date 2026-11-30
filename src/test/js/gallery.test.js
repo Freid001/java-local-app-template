@@ -128,3 +128,19 @@ test('Gallery: the Pagination footer: 3 rows a page, ‹ 1 2 3 ›, "Showing 4�
   foot.querySelectorAll('.page-link').find(b => b.textContent === '›').click();
   assert.match(foot.textContent, /Showing 7–8 of 8/);
 });
+
+test('Gallery: each templates section has Visual and Code tabs; Code shows each example\'s own code, under its title', async () => {
+  const w = gallery();
+  await settle();
+  for (const [name, count, first] of [['Card Body Templates', 7, /^Cards\.basic\(\{ title: 'Card'/], ['Card Footer Templates', 4, /^Cards\.basic\(\{ title: 'Updated & Source'/]]) {
+    const sec = sectionOf(w, name);
+    assert.deepStrictEqual(sec.children[0].querySelectorAll('.nav-link').map(b => b.textContent), ['Visual', 'Code'], name);
+    const code = sec.querySelectorAll('pre.ui-code');
+    assert.strictEqual(code.length, count, name + ': a block of code for each example');
+    assert.match(code[0].textContent, first);
+    assert.strictEqual(sec.querySelectorAll('.ui-heading').length >= count, true, 'each under its title');
+  }
+  const table = sectionOf(w, 'Card Body Templates').querySelectorAll('pre.ui-code').find(p => /Card With Table/.test(p.textContent));
+  assert.match(table.textContent, /Cards\.table\(\{ title: 'Card With Table'.*\n\s+columns:/s, 'the real code, line by line');
+  assert.match(sectionOf(w, 'Card Footer Templates').textContent, /footer: Footers\.usage\(\[/);
+});

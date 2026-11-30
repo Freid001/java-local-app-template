@@ -23,6 +23,7 @@
 // Footers.usage([UI.usage options])       the APIs' usage boxes: what the settings above cost (as Settings › APIs)
 // Footers.zone('danger' | 'info', title, points, button)   a Danger Zone (e.g. deleting) or an Info Zone (good to know)
 // Footers.pagination(table)               a table's pages (pageSize): "Showing 1–5 of 12" and ‹ 1 2 3 ›
+// Footers.side([footer, footer])          footers side by side, the same height
 window.Cards = (function () {
   'use strict';
   var el = UI.el;
@@ -199,5 +200,11 @@ window.Footers = (function () {
     });
     return f;
   }
-  return { updated: updated, usage: usage, zone: zone, pagination: pagination };
+  /** Two (or more) footers side by side, the same height (e.g. an Info Zone and a Danger Zone). */
+  function side(list) {
+    var row = el('div', 'row g-2');
+    list.forEach(function (f) { var col = el('div', 'col-md-6'); f.classList.add('h-100'); col.appendChild(f); row.appendChild(col); });
+    return row;
+  }
+  return { updated: updated, usage: usage, zone: zone, pagination: pagination, side: side };
 })();

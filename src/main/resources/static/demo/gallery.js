@@ -293,21 +293,21 @@
     { text: 'Reminder sent', detail: 'Weekly summary', kind: 'info' },
     { text: 'Backup finished', kind: 'theme' }, { text: 'Note changed', detail: 'Alex', initials: 'AM' },
     { text: 'Sync is slow', kind: 'warning' }, { text: 'Upload failed', detail: 'photo.jpg', kind: 'danger', flash: true }];
-  var cards = [
-    Cards.basic({ title: 'Card', image: [picture, 'Hills and a sun'],
-      parts: [['Sub-heading', 'Its content.'], ['Another Part', 'More of its content.']] }),
-    Cards.tabs({ title: 'Card With Tabs', tabs: [['First', 'The first tab.'], ['Second', 'The second tab.']] }),
-    Cards.table({ title: 'Card With Table', source: ['Example API', 'https://example.com'], sort: ['name', 'asc'], totals: true,
+  var cardExamples = [
+    function () { return Cards.basic({ title: 'Card', image: [picture, 'Hills and a sun'],
+      parts: [['Sub-heading', 'Its content.'], ['Another Part', 'More of its content.']] }); },
+    function () { return Cards.tabs({ title: 'Card With Tabs', tabs: [['First', 'The first tab.'], ['Second', 'The second tab.']] }); },
+    function () { return Cards.table({ title: 'Card With Table', source: ['Example API', 'https://example.com'], sort: ['name', 'asc'], totals: true,
       columns: [{ key: 'name', label: 'Name' }, { key: 'type', label: 'Type', render: function (v) { return UI.badge(v, 'muted'); } },
         { key: 'count', label: 'Count', align: 'end', total: true }],
       rows: [{ name: 'Record A', type: 'Done', count: 12 }, { name: 'Record B', type: 'Draft', count: 8 },
-        { name: 'Record C', type: 'Done', count: 30 }, { name: 'Record D', type: 'Draft', count: 3 }, { name: 'Record E', type: 'New', count: 5 }] }),
-    Cards.chart({ title: 'Card With Chart', updated: 'Updated 2 minutes ago', views: [
+        { name: 'Record C', type: 'Done', count: 30 }, { name: 'Record D', type: 'Draft', count: 3 }, { name: 'Record E', type: 'New', count: 5 }] }); },
+    function () { return Cards.chart({ title: 'Card With Chart', updated: 'Updated 2 minutes ago', views: [
       { label: 'Bars', type: 'bar', title: 'Records per month', labels: months, values: added, format: count },
       { label: 'Trend', type: 'line', title: 'Records per month', labels: months, values: added, format: count },
-      { label: 'Pie', type: 'pie', title: 'November by type', labels: ['Done', 'Draft', 'New', 'Other'], values: [120, 65, 30, 15], format: count }] }),
-    Cards.inputs({ title: 'Card With Inputs', rows: settingRows(1) }),
-    Cards.loading({ title: 'Card Loading', updated: 'Updated 2 minutes ago', tabs: [
+      { label: 'Pie', type: 'pie', title: 'November by type', labels: ['Done', 'Draft', 'New', 'Other'], values: [120, 65, 30, 15], format: count }] }); },
+    function () { return Cards.inputs({ title: 'Card With Inputs', rows: settingRows(1) }); },
+    function () { return Cards.loading({ title: 'Card Loading', updated: 'Updated 2 minutes ago', tabs: [
       { label: 'Once', load: function () { return work(2000).then(function () { return 'Loaded.'; }); } },
       { label: 'Steps', steps: 5, step: function () { return work(500); }, done: 'Loaded in 5 steps.' },
       { label: 'Stream', live: { every: 6000, max: 30, items: [{ time: '09:12', text: 'Backup finished', kind: 'theme' },
@@ -315,11 +315,11 @@
         next: function (n) {
           var e = EVENTS[n % EVENTS.length];
           return { time: new Date().toTimeString().slice(0, 5), text: e.text, detail: e.detail, initials: e.initials, kind: e.kind, flash: e.flash };
-        } } }] }),
-    Cards.grid({ title: 'Card With Grid', tiles: [   // each kind: clear, info, success, warning, danger
+        } } }] }); },
+    function () { return Cards.grid({ title: 'Card With Grid', tiles: [   // each kind: clear, info, success, warning, danger
       { title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' },
       { title: 'Backups', note: 'Last one today', kind: 'success' }, { title: 'Reminders', note: '3 due today', kind: 'warning' },
-      { title: 'Uploads', note: '1 failed', kind: 'danger' }] })
+      { title: 'Uploads', note: '1 failed', kind: 'danger' }] }); }
   ];
   /** Cards two to a row, each its own height (stretching one to its neighbour's leaves a gap inside it). */
   function pairs(list) {
@@ -327,37 +327,54 @@
     list.forEach(function (c) { var col = el('div', 'col-md-6'); c.classList.remove('mb-3'); col.appendChild(c); row.appendChild(col); });
     return row;
   }
-  section('Card Body Templates', null, [pairs(cards)]);
+  /** An example's code, as it's written here (the function's own text: it can't drift from what the Visual tab shows). */
+  function codeOf(fn) {
+    var text = fn.toString().replace(/^function\s*\(\)\s*\{\s*return\s*/, '').replace(/;\s*\}\s*$/, '');
+    var lines = text.split('\n');
+    var indent = Math.min.apply(null, [99].concat(lines.slice(1).filter(function (l) { return l.trim(); }).map(function (l) { return l.search(/\S/); })));
+    var cut = indent === 99 ? 0 : Math.max(0, indent - 2);   // (the lines under the first, two spaces in)
+    return lines.map(function (l, i) { return i ? l.slice(cut) : l; }).join('\n');
+  }
+  /** A templates section: Visual (each example, two to a row) and Code (each example's code, under its title). */
+  function templates(title, examples) {
+    var code = el('div');
+    examples.forEach(function (fn) {
+      var src = codeOf(fn), name = (src.match(/title: '([^']+)'/) || [0, ''])[1];
+      code.append(UI.heading(name), el('pre', 'ui-code', src));
+    });
+    var id = 'gallery' + title.replace(/\W/g, '');
+    root.appendChild(UI.card({ title: title, tabs: [[id + 'Visual', 'Visual', [pairs(examples.map(function (fn) { return fn(); }))]],
+      [id + 'Code', 'Code', [code]]] }));
+  }
+  templates('Card Body Templates', cardExamples);
 
   // ---------------------------------------------------------------- footer templates (Footers.* in core/js/cards.js)
   // each under a small card, as an app would use it: footer: Footers.usage([...]) and so on
-  var sample = function (title, footer) { return Cards.basic({ title: title, body: [el('div', 'text-muted', 'The card\'s content.')], footer: footer }); };
-  section('Card Footer Templates', null, [pairs([
-    sample('Updated & Source', Footers.updated('Updated 2 minutes ago', ['Example API', 'https://example.com'])),
-    sample('Usage', Footers.usage([
+  templates('Card Footer Templates', [
+    function () { return Cards.basic({ title: 'Updated & Source', body: 'The card\'s content.',
+      footer: Footers.updated('Updated 2 minutes ago', ['Example API', 'https://example.com']) }); },
+    function () { return Cards.basic({ title: 'Usage', body: 'The card\'s content.', footer: Footers.usage([
       { api: 'Example API Usage', info: about('Example API'), level: ['Low Usage', 'success', 'About 20 refreshes a day on your 100 calls'],
         costs: [['2 calls per list refresh'], ['5 calls per live refresh (about 40 a day)', true]],
         used: 40, limit: 100, text: '40 of 100 calls used · 60 left · resets 00:00', right: ['12 more refreshes today', 'About 20 a day'] },
       { api: 'Other API Usage', info: about('Other API'), level: ['High Usage', 'danger', 'About 2 refreshes a month on your 10,000 credits'],
         costs: [['20 credits per list refresh'], ['300 credits per full refresh', true]],
-        used: 9400, limit: 10000, text: '9,400 of 10,000 credits used · 600 left · resets on the 1st', right: ['2 more refreshes this month', 'About 2 a month'] }])),
-    Cards.table({ title: 'Pagination', search: false, pageSize: 3, columns: [{ key: 'name', label: 'Name' }, { key: 'count', label: 'Count', align: 'end' }],
-      rows: [1, 2, 3, 4, 5, 6, 7, 8].map(function (n) { return { name: 'Record ' + n, count: (n * 7) % 13 + 2 }; }) }),
-    sample('Info & Danger Zones', (function () {   // (a card has one or the other; both here, side by side)
-      var both = el('div', 'row g-2'), left = el('div', 'col-md-6'), right = el('div', 'col-md-6');
-      left.appendChild(Footers.zone('info', 'Info Zone', ['Good to know before changing the settings above.'],
+        used: 9400, limit: 10000, text: '9,400 of 10,000 credits used · 600 left · resets on the 1st',
+        right: ['2 more refreshes this month', 'About 2 a month'] }]) }); },
+    function () { return Cards.table({ title: 'Pagination', search: false, pageSize: 3,
+      columns: [{ key: 'name', label: 'Name' }, { key: 'count', label: 'Count', align: 'end' }],
+      rows: [1, 2, 3, 4, 5, 6, 7, 8].map(function (n) { return { name: 'Record ' + n, count: (n * 7) % 13 + 2 }; }) }); },
+    function () { return Cards.basic({ title: 'Info & Danger Zones', body: 'The card\'s content.', footer: Footers.side([
+      Footers.zone('info', 'Info Zone', ['Good to know before changing the settings above.'],
         UI.button('Learn More', { kind: 'info', size: 'sm', onClick: function () {
           UI.modal({ title: 'Learn More', body: UI.block('info', null, ['A little more about these settings, and what they change.']) });
-        } })));
-      right.appendChild(Footers.zone('danger', 'Danger Zone', ['Deletes every record', ['This can\'t be undone!', true]],
-      UI.button('Delete All Records', { kind: 'danger-block', size: 'sm', onClick: function () {
-        UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
-          ok: 'Delete All Records', typeToConfirm: 'DELETE' })
-          .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });
-      } })));
-      [left, right].forEach(function (c) { c.firstElementChild.classList.add('h-100'); });
-      both.append(left, right);
-      return both;
-    })())])]);
+        } })),
+      Footers.zone('danger', 'Danger Zone', ['Deletes every record', ['This can\'t be undone!', true]],
+        UI.button('Delete All Records', { kind: 'danger-block', size: 'sm', onClick: function () {
+          UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
+            ok: 'Delete All Records', typeToConfirm: 'DELETE' })
+            .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });
+        } }))]) }); }
+  ]);
 
 })();

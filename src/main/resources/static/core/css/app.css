@@ -239,3 +239,7 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 .pagination { --bs-pagination-color:var(--bs-body-color); --bs-pagination-hover-color:var(--bs-body-color);
   --bs-pagination-active-bg:var(--theme); --bs-pagination-active-border-color:var(--theme); --bs-pagination-active-color:var(--theme-text);
   --bs-pagination-focus-box-shadow:0 0 0 .2rem rgba(var(--theme-rgb),.25); }
+
+/* a template's code (the Gallery's Code tabs): small, on a light grey, scrolls if long */
+.ui-code { font-size:.75rem; background:var(--bs-tertiary-bg); border-radius:.375rem; padding:.5rem .75rem; margin:0 0 .75rem;
+  max-height:20rem; overflow:auto; white-space:pre; }
