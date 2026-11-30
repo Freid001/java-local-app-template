@@ -73,6 +73,42 @@
   ], "UI.button('Save', { kind: 'theme' | 'outline' | 'secondary' | 'danger', size: 'sm', icon, onClick: () => promise })  ·  " +
      "UI.busy(button, promise)  ·  UI.iconButton('info', title, onClick)  ·  UI.link(text, href, { external })");
 
+  // ---------------------------------------------------------------- pop-ups
+  var lines = [];
+  for (var i = 1; i <= 30; i++) lines.push(el('p', 'mb-1', 'Line ' + i + ' of a long pop-up: it scrolls inside, the title and buttons stay put.'));
+  section('Pop-ups', null, [
+    row([UI.button('Small', { kind: 'outline', onClick: function () {
+           UI.modal({ title: 'Small', size: 'sm', body: 'A short note or question.' });
+         } }),
+         UI.button('Normal', { kind: 'outline', onClick: function () {
+           UI.modal({ title: 'Normal', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
+             UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/home'))])] });
+         } }),
+         UI.button('Large', { kind: 'outline', onClick: function () { UI.modal({ title: 'Large', size: 'lg', body: lines }); } }),
+         UI.button('Ask First', { kind: 'outline', onClick: function () {
+           UI.confirm({ title: 'Archive Records', block: ['Archives last year\'s records', 'Keeps this year\'s'], ok: 'Archive Records',
+             boxes: [UI.box('Archives', ['Records before 2026']), UI.box('Keeps', ['This year\'s records', 'Your settings'])] })
+             .then(function (yes) { notify(yes ? 'You said yes.' : 'Cancelled.', yes ? 'success' : 'info'); });
+         } }),
+         UI.button('Can\'t Be Undone', { kind: 'danger', onClick: function () {
+           UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
+             ok: 'Delete All Records', typeToConfirm: 'DELETE' })
+             .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });
+         } }),
+         UI.button('Details', { kind: 'outline', onClick: function () {
+           UI.details({ title: 'Alex Morgan', subtitle: 'Team A · Captain', badges: [['Active', 'success'], ['Member since 2021', 'muted']],
+             facts: [['Age', 29], ['Role', 'Lead'], ['Number', 9]],
+             stats: [['Score', '8.4', 'average', 'success'], ['Entries', 42, 'this year'], ['Streak', '6', 'weeks']],
+             tabs: [['This year', [
+               { title: 'Activity', rows: [['Entries', 42], ['Per week', '0.9', ['Good', 'success']], ['Longest streak', '6 weeks']] },
+               { title: 'Results', rows: [['Completed', 38], ['Missed', 4, ['Low', 'muted']], ['Success rate', '90%', ['Excellent', 'success']]] },
+               { title: 'Time', rows: [['Total', '63 h'], ['Average', '1.5 h']] }]],
+               ['Last year', [{ title: 'Activity', rows: [['Entries', 31], ['Per week', '0.6', ['Fair', 'warning']]] }]]] });
+         } })])
+  ], "UI.modal({ title, body, size: 'sm' | 'lg', buttons: [{ label, kind, onClick }] })  ·  " +
+     "UI.confirm({ title, block, boxes, ok, danger, typeToConfirm }).then(yes => …)  ·  UI.box(title, items, link), UI.boxes([...])  ·  " +
+     "UI.details({ title, subtitle, image | initials, badges, facts, stats, sections | tabs: [[label, [{ title, rows: [[label, value, [badge, kind]]] }]]] })");
+
   // ---------------------------------------------------------------- messages
   // each kind once: its block says when to use it (as a block on the page), and its buttons show its notifications
   function buttonsRow(list) { var d = el('div', 'd-flex flex-wrap align-items-center gap-2'); list.forEach(function (x) { d.appendChild(x); }); return d; }
@@ -131,42 +167,6 @@
   ], "UI.block('info' | 'success' | 'warning' | 'danger', title, points, button)  ·  notify(text, 'info' | 'success' | 'warning' | 'danger')  ·  " +
      "progress(id, text, [n, of]) … progress(id, null)  ·  button kinds inside a block: 'info' | 'success' | 'warning' | 'danger-block'  ·  " +
      "UI.link(text, href, { inBlock: true })");
-
-  // ---------------------------------------------------------------- pop-ups
-  var lines = [];
-  for (var i = 1; i <= 30; i++) lines.push(el('p', 'mb-1', 'Line ' + i + ' of a long pop-up: it scrolls inside, the title and buttons stay put.'));
-  section('Pop-ups', null, [
-    row([UI.button('Small', { kind: 'outline', onClick: function () {
-           UI.modal({ title: 'Small', size: 'sm', body: 'A short note or question.' });
-         } }),
-         UI.button('Normal', { kind: 'outline', onClick: function () {
-           UI.modal({ title: 'Normal', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
-             UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/home'))])] });
-         } }),
-         UI.button('Large', { kind: 'outline', onClick: function () { UI.modal({ title: 'Large', size: 'lg', body: lines }); } }),
-         UI.button('Ask First', { kind: 'outline', onClick: function () {
-           UI.confirm({ title: 'Archive Records', block: ['Archives last year\'s records', 'Keeps this year\'s'], ok: 'Archive Records',
-             boxes: [UI.box('Archives', ['Records before 2026']), UI.box('Keeps', ['This year\'s records', 'Your settings'])] })
-             .then(function (yes) { notify(yes ? 'You said yes.' : 'Cancelled.', yes ? 'success' : 'info'); });
-         } }),
-         UI.button('Can\'t Be Undone', { kind: 'danger', onClick: function () {
-           UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
-             ok: 'Delete All Records', typeToConfirm: 'DELETE' })
-             .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });
-         } }),
-         UI.button('Details', { kind: 'outline', onClick: function () {
-           UI.details({ title: 'Alex Morgan', subtitle: 'Team A · Captain', badges: [['Active', 'success'], ['Member since 2021', 'muted']],
-             facts: [['Age', 29], ['Role', 'Lead'], ['Number', 9]],
-             stats: [['Score', '8.4', 'average', 'success'], ['Entries', 42, 'this year'], ['Streak', '6', 'weeks']],
-             tabs: [['This year', [
-               { title: 'Activity', rows: [['Entries', 42], ['Per week', '0.9', ['Good', 'success']], ['Longest streak', '6 weeks']] },
-               { title: 'Results', rows: [['Completed', 38], ['Missed', 4, ['Low', 'muted']], ['Success rate', '90%', ['Excellent', 'success']]] },
-               { title: 'Time', rows: [['Total', '63 h'], ['Average', '1.5 h']] }]],
-               ['Last year', [{ title: 'Activity', rows: [['Entries', 31], ['Per week', '0.6', ['Fair', 'warning']]] }]]] });
-         } })])
-  ], "UI.modal({ title, body, size: 'sm' | 'lg', buttons: [{ label, kind, onClick }] })  ·  " +
-     "UI.confirm({ title, block, boxes, ok, danger, typeToConfirm }).then(yes => …)  ·  UI.box(title, items, link), UI.boxes([...])  ·  " +
-     "UI.details({ title, subtitle, image | initials, badges, facts, stats, sections | tabs: [[label, [{ title, rows: [[label, value, [badge, kind]]] }]]] })");
 
   // ---------------------------------------------------------------- tables
   var money = function (v) { return '£' + Number(v).toFixed(2); };
