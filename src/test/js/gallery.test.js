@@ -40,6 +40,8 @@ test('Gallery: the cards (titles without "A"), the theme picker and the pop-up k
   assert.strictEqual(cardOf(w, 'Usage').querySelectorAll('.card-footer .ui-usage').length, 2, 'the APIs\' usage in a footer, as in the betting app');
   assert.deepStrictEqual(cardOf(w, 'Info & Danger Zones').querySelectorAll('.card-footer .alert').map(a => a.className.match(/alert-(info|danger)/)[1]),
     ['info', 'danger'], 'side by side');
+  assert.deepStrictEqual(cardOf(w, 'Info & Danger Zones').querySelectorAll('.card-footer .alert button').map(b => b.textContent), ['Learn More', 'Delete All Records'],
+    'each zone has its button');
   assert.match(cardOf(w, 'Updated & Source').querySelector('.card-footer').textContent, /Updated 2 minutes agoSource: Example API/);
   const loading = cardOf(w, 'Card Loading');
   assert.deepStrictEqual(loading.querySelectorAll('.nav-link').map(b => b.textContent), ['Once', 'Steps', 'Live']);

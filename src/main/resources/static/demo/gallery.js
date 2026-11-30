@@ -344,7 +344,10 @@
       rows: ['Apples', 'Bananas', 'Carrots', 'Cherries', 'Dates', 'Grapes', 'Leeks', 'Oats'].map(function (n, i) { return { name: n, count: (i * 7) % 13 + 2 }; }) }),
     sample('Info & Danger Zones', (function () {   // (a card has one or the other; both here, side by side)
       var both = el('div', 'row g-2'), left = el('div', 'col-md-6'), right = el('div', 'col-md-6');
-      left.appendChild(Footers.zone('info', 'Info Zone', ['Good to know before changing the settings above.']));
+      left.appendChild(Footers.zone('info', 'Info Zone', ['Good to know before changing the settings above.'],
+        UI.button('Learn More', { kind: 'info', size: 'sm', onClick: function () {
+          UI.modal({ title: 'Learn More', body: UI.block('info', null, ['A little more about these settings, and what they change.']) });
+        } })));
       right.appendChild(Footers.zone('danger', 'Danger Zone', ['Deletes every record', ['This can\'t be undone!', true]],
       UI.button('Delete All Records', { kind: 'danger-block', size: 'sm', onClick: function () {
         UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
