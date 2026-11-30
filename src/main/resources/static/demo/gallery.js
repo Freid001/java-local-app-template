@@ -78,6 +78,194 @@
     });
   }).catch(function () { themeBar.remove(); });
 
+  // ---------------------------------------------------------------- inputs
+  var picked = el('span', 'text-muted small ms-2');
+  var shown = el('span', 'text-muted small ms-2');
+  section('Inputs', null, [
+    listed([
+      ['Toggle', UI.toggle('galleryPeriod', [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']], 'week', function () {})],
+      ['Sticky Toggle', [UI.multiToggle('galleryShow', [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live'],
+        function (v) { shown.textContent = 'Showing: ' + (v.join(', ') || 'nothing'); }), shown]],
+      ['On | Off', UI.onOff('galleryOnOff', false, function () {})],
+      ['Tick tiles', [UI.tiles('galleryExtras', [['a', 'Reminders', 'free'], ['b', 'Weekly summary', '1 call'], ['c', 'Backups']], ['a'],
+        function (v) { picked.textContent = 'Picked: ' + (v.join(', ') || 'none'); }), picked]],
+      ['Choices', [UI.choice('galleryPlace', 'a', 'Documents (recommended)', 'C:\\Users\\you\\Documents\\App\\app.db', true),
+        UI.choice('galleryPlace', 'b', 'OneDrive (synced)', 'C:\\Users\\you\\OneDrive\\Documents\\App\\app.db', false, 'Existing data found: it will be used')]],
+      ['Text', UI.text({ placeholder: 'Type something', buttons: [UI.button('Save', { size: 'sm' })] })],
+      ['Hidden', UI.text({ value: 'abcd1234secret', mask: true, buttons: [UI.button('Remove', { size: 'sm', kind: 'outline' })] })],
+      ['Money', UI.number({ value: 10, prefix: '£', min: 0, step: 1 })],
+      ['Folder Picker', (function () {   // the app's own folder browser, as in Settings › Storage
+        var input = el('input', 'form-control form-control-sm font-monospace');
+        input.placeholder = 'Press Browse… to pick a folder';
+        input.readOnly = true;
+        var browse = UI.button('Browse…', { kind: 'outline', size: 'sm', onClick: function () {
+          if (!window.FolderPicker) return;
+          window.FolderPicker.pick(input.value).then(function (p) { if (p) input.value = p; });
+        } });
+        var group = el('div', 'input-group input-group-sm');
+        group.append(input, browse);
+        return group;
+      })()],
+      ['Drop-down', UI.select([['a', 'Option A'], ['b', 'Option B']], 'a')],
+      ['Search', UI.search('Search records', function () {})],
+      ['Date', UI.date('2026-11-30')]
+    ])
+  ], "UI.toggle(name, [[value, label]], current, onPick)  ·  UI.onOff(name, on, onPick)  ·  UI.tiles(name, [[value, label, note]], picked, onChange)  ·  " +
+     "UI.choice(name, value, title, note, checked, badge)  ·  UI.text({ placeholder, mask, buttons })  ·  UI.number({ prefix: '£' })  ·  UI.select(options, value)  ·  " +
+     "UI.search(placeholder, onInput)  ·  UI.date(value)");
+
+  // ---------------------------------------------------------------- buttons (and links)
+  section('Buttons', null, [
+    listed([
+      ['Styles', line([UI.button('Save'), UI.button('Edit', { kind: 'outline' }), UI.button('Cancel', { kind: 'secondary' }),
+         UI.button('Delete', { kind: 'danger' })])],
+      ['Small', line([UI.button('Refresh', { size: 'sm', icon: 'refresh', title: 'Click: busy for a moment',
+           onClick: function () { return work(2000).then(function () { notify('Refreshed.', 'success'); }); } }),
+         UI.button('Add', { size: 'sm', kind: 'outline', icon: 'plus' }),
+         UI.button('Turned off', { size: 'sm', disabled: true })])],
+      ['Icon Button', (function () {
+        var t = el('div', 'fw-semibold');
+        t.append(document.createTextNode('Usage'), UI.iconButton('info', 'What this is', function () {
+          UI.modal({ title: 'Usage', body: UI.block('info', null, 'A little more about it: opened from the ⓘ next to its title.') });
+        }));
+        return t;
+      })()],
+      ['Links', line([UI.link('Opens Page', '/gallery'), UI.link('Opens New Tab', 'https://github.com', { external: true }),
+         popupLink(false)])]
+    ])
+  ], "UI.button('Save', { kind: 'theme' | 'outline' | 'secondary' | 'danger', size: 'sm', icon, onClick: () => promise })  ·  " +
+     "UI.busy(button, promise)  ·  UI.iconButton('info', title, onClick)  ·  UI.link(text, href, { external })");
+
+  // ---------------------------------------------------------------- bits
+  var stats = el('div', 'row g-2');
+  [['Spent this month', '£239.85', '5 payments', null], ['Budget left', '£160.15', 'of £400', 'success'],
+   ['Over budget', '2', 'categories', 'danger']].forEach(function (s) {
+    var col = el('div', 'col-md-4');
+    col.appendChild(UI.stat(s[0], s[1], s[2], s[3]));
+    stats.appendChild(col);
+  });
+  section('Badges, Chips, Bars and More', null, [
+    listed([
+      ['Badges', line([UI.badge('Theme', 'theme'), UI.badge('Done', 'success'), UI.badge('Due soon', 'warning'), UI.badge('Overdue', 'danger'),
+         UI.badge('New', 'info'), UI.badge('Draft', 'muted')])],
+      ['Chips', line([UI.chip('Work', function () {}), UI.chip('Home', function () {}), UI.chip('Can\'t remove')])],
+      ['Progress Bars', [UI.progressBar(40, 100, '40 of 100 calls used · 60 left', ['About 3 a day', 'At this rate']),
+         UI.progressBar(80, 100, '80 of 100 used'), UI.progressBar(95, 100, '95 of 100 used')]],
+      ['Stat Tiles', stats],
+      ['Figures', UI.columns([UI.figures('This Month', [['Entries', 12], ['Per week', '3.0', ['Good', 'success']], ['Missed', 1]]),
+         UI.figures('This Year', [['Entries', 140], ['Per week', '2.9', ['Good', 'success']]])])],
+      ['Empty and Loading', line([UI.empty('No records yet', 'Add one to get started.', UI.button('Add Record', { size: 'sm', icon: 'plus' })), UI.loading()])],
+      ['Tooltip', UI.tooltip(UI.badge('Hover me', 'info'), 'A tooltip:\nsays a bit more on hover')],
+      ['Icons', line(['info', 'eye', 'eyeOff', 'x', 'plus', 'refresh', 'check', 'warning', 'search'].map(function (n) {
+        var sp = el('span', 'd-inline-flex align-items-center gap-1 small text-muted');
+        sp.append(UI.icon(n), document.createTextNode(n));
+        return sp;
+      }))]
+    ])
+  ], "UI.badge(text, kind)  ·  UI.chip(text, onRemove)  ·  UI.progressBar(used, limit, text, [right, tip])  ·  UI.stat(label, value, note, kind)  ·  " +
+     "UI.figures(title, [[label, value, [badge, kind]]])  ·  UI.columns([boxes])  ·  UI.empty(title, text, button)  ·  UI.loading(text)  ·  " +
+     "UI.tooltip(element, text)  ·  UI.icon(name)");
+  // ---------------------------------------------------------------- messages
+  // each kind once: its block says when to use it (as a block on the page), and its buttons show its notifications
+  function buttonsRow(list) { var d = el('div', 'd-flex flex-wrap align-items-center gap-2'); list.forEach(function (x) { d.appendChild(x); }); return d; }
+  var importing = function () {
+    var steps = 5, n = 0;
+    progress('galleryBar', 'Importing… 0 of ' + steps, [0, steps]);
+    return new Promise(function (resolve) {
+      var timer = setInterval(function () {
+        n++;
+        progress('galleryBar', 'Importing… ' + n + ' of ' + steps, [n, steps]);
+        if (n === steps) { clearInterval(timer); setTimeout(resolve, 400); }
+      }, 700);
+    }).then(function () { progress('galleryBar', null); notify('Imported 5 files.', 'success'); });
+  };
+  var connecting = function () {
+    progress('gallerySpin', 'Connecting…');
+    return work(2500).then(function () { progress('gallerySpin', null); notify('Connected.', 'success'); });
+  };
+  var kinds = [
+    ['info', 'Info', [{ text: 'Use this for:', points: ['something good to know', 'something that takes a while (connecting, importing)'] },
+      { text: 'Progress:', points: ['a bar along the bottom', 'sliding while it isn\'t known how long it\'ll take', 'filling up once it\'s known how far it\'s got'] }, { text: 'Notification:', points: ['clears after 5 seconds'] }],
+      [UI.button('Show Notification', { kind: 'info', size: 'sm', onClick: function () { notify('3 new records since yesterday.', 'info'); } }),
+       UI.button('Connect', { kind: 'info', size: 'sm', title: 'How long isn\'t known: the bar slides', onClick: connecting }),
+       UI.button('Import', { kind: 'info', size: 'sm', title: 'How far it\'s got is known: the bar fills up', onClick: importing })]],
+    ['success', 'Success', [{ text: 'Use this for:', points: ['something that worked (saved, refreshed, imported)'] }, { text: 'Notification:', points: ['clears after 5 seconds'] }],
+      [UI.button('Show Notification', { kind: 'success', size: 'sm', onClick: function () { notify('Saved.', 'success'); } })]],
+    ['warning', 'Warning', [{ text: 'Use this for:', points: ['done, but with a problem worth knowing', 'something coming up (an allowance nearly used)'] },
+      { text: 'Notification:', points: ['clears after 10 seconds'] }],
+      [UI.button('Show Notification', { kind: 'warning', size: 'sm', onClick: function () { notify('Done, but 2 records were skipped.', 'warning'); } })]],
+    ['danger', 'Danger', [{ text: 'Use this for:', points: ['something that failed (say what, and what to do)', 'before something that can\'t be undone'] },
+      { text: 'Notification:', points: ['stays until closed'] }],
+      [UI.button('Show Notification', { kind: 'danger-block', size: 'sm', onClick: function () { notify('Couldn\'t reach the server. Check your connection and try again.', 'danger'); } })]]
+  ];
+  var blocks = el('div', 'row g-2 mb-2');
+  kinds.forEach(function (k) {
+    var col = el('div', 'col-md-6');
+    var buttons = buttonsRow(k[3]);
+    // its links, in the block's colour, as the last point
+    var points = k[2].concat([{ text: 'Links:', points: [UI.link('Opens Page', '/gallery', { inBlock: true }),
+      UI.link('Opens New Tab', 'https://github.com', { inBlock: true, external: true }), popupLink(true)] }]);
+    var blk = UI.block(k[0], k[1], points, buttons);
+    // the buttons at the bottom of the block (blocks side by side are the same height), with room above them
+    blk.classList.add('d-flex', 'flex-column');
+    buttons.classList.replace('mt-2', 'mt-auto');
+    buttons.classList.add('pt-3');
+    // top right: the icon its notification has (as in the notifications top right of the page)
+    var head = blk.firstElementChild;
+    head.classList.add('d-flex', 'align-items-center', 'justify-content-between', 'gap-2');
+    head.appendChild(svgIcon(k[0]));
+    blk.classList.add('h-100', 'mb-0');
+    col.appendChild(blk);
+    blocks.appendChild(col);
+  });
+  section('Notifications', null, [
+    blocks
+  ], "UI.block('info' | 'success' | 'warning' | 'danger', title, points, button)  ·  notify(text, 'info' | 'success' | 'warning' | 'danger')  ·  " +
+     "progress(id, text, [n, of]) … progress(id, null)  ·  button kinds inside a block: 'info' | 'success' | 'warning' | 'danger-block'  ·  " +
+     "UI.link(text, href, { inBlock: true })");
+
+  // ---------------------------------------------------------------- pop-ups
+  section('Pop-ups', null, [
+    UI.rows([
+      ['Basic', [el('div', 'small text-muted mb-1', 'For most things.'), UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
+           UI.modal({ title: 'Basic', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
+             UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/gallery'))])] });
+         } })]],
+      ['Form', [el('div', 'small text-muted mb-1', 'Add or edit a record.'), UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
+        var m, f = UI.form({ fields: [{ key: 'name', label: 'Name', required: true, placeholder: 'What it was' },
+          { key: 'amount', label: 'Amount', type: 'money', required: true, placeholder: '0.00' }, { key: 'date', label: 'Date', type: 'date' },
+          { key: 'category', label: 'Category', type: 'select', options: [['Home', 'Home'], ['Work', 'Work'], ['Food', 'Food']] }],
+          values: { date: new Date().toISOString().slice(0, 10) }, saveLabel: 'Add Record',
+          onCancel: function () { m.close(); },
+          onSave: function (v) { return work(600).then(function () { m.close(); notify('Added ' + v.name + '.', 'success'); }); } });
+        m = UI.modal({ title: 'Add Record', body: f, buttons: [] });
+      } })]],
+      ['Detailed', [el('div', 'small text-muted mb-1', 'Everything about one record.'), UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
+           UI.details({ title: 'Kitchen Renovation', subtitle: 'Home · Started March 2026',
+             badges: [['On Track', 'success'], ['Due June', 'muted']],
+             facts: [['Owner', 'You'], ['Budget', '£8,000'], ['Due', '30 Jun']],
+             stats: [['Done', '60%', 'of tasks', 'success'], ['Spent', '£5,200', 'of £8,000'], ['Days Left', 42, 'until due']],
+             tabs: [['This Month', [
+               { title: 'Tasks', rows: [['Done', 12], ['Open', 5, ['Due Soon', 'warning']], ['Overdue', 1, ['Late', 'danger']]] },
+               { title: 'Spending', rows: [['Materials', '£1,200'], ['Labour', '£800'], ['Total', '£2,000', ['Under Budget', 'success']]] },
+               { title: 'Time', rows: [['Hours', 36], ['Per Week', 9]] }]],
+               ['Overall', [{ title: 'Tasks', rows: [['Done', 30], ['Open', 20, ['On Track', 'success']]] }]]] });
+         } })]],
+      ['Confirmation', [el('div', 'small text-muted mb-1', 'Asks before doing something.'), UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
+           UI.confirm({ title: 'Archive Records', block: ['Archives last year\'s records', 'Keeps this year\'s'], ok: 'Archive Records',
+             boxes: [UI.box('Archives', ['Records before 2026']), UI.box('Keeps', ['This year\'s records', 'Your settings'])] })
+             .then(function (yes) { notify(yes ? 'You said yes.' : 'Cancelled.', yes ? 'success' : 'info'); });
+         } })]],
+      ['Danger Confirmation', [el('div', 'small text-muted mb-1', 'Asks before something that can\'t be undone.'), UI.button('Open Pop-up', { kind: 'danger', size: 'sm', onClick: function () {
+           UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
+             ok: 'Delete All Records', typeToConfirm: 'DELETE' })
+             .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });
+         } })]]
+    ])
+  ], "UI.modal({ title, body, buttons: [{ label, kind, onClick }] })  ·  " +
+     "UI.confirm({ title, block, boxes, ok, danger, typeToConfirm }).then(yes => …)  ·  UI.box(title, items, link), UI.boxes([...])  ·  " +
+     "UI.details({ title, subtitle, image | initials, badges, facts, stats, sections | tabs: [[label, [{ title, rows: [[label, value, [badge, kind]]] }]]] })");
+
   // ---------------------------------------------------------------- layout
   section('Cards', null, [
     (function () {
@@ -189,192 +377,4 @@
     })()
   ]);
 
-  // ---------------------------------------------------------------- inputs
-  var picked = el('span', 'text-muted small ms-2');
-  var shown = el('span', 'text-muted small ms-2');
-  section('Inputs', null, [
-    listed([
-      ['Toggle', UI.toggle('galleryPeriod', [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']], 'week', function () {})],
-      ['Sticky Toggle', [UI.multiToggle('galleryShow', [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live'],
-        function (v) { shown.textContent = 'Showing: ' + (v.join(', ') || 'nothing'); }), shown]],
-      ['On | Off', UI.onOff('galleryOnOff', false, function () {})],
-      ['Tick tiles', [UI.tiles('galleryExtras', [['a', 'Reminders', 'free'], ['b', 'Weekly summary', '1 call'], ['c', 'Backups']], ['a'],
-        function (v) { picked.textContent = 'Picked: ' + (v.join(', ') || 'none'); }), picked]],
-      ['Choices', [UI.choice('galleryPlace', 'a', 'Documents (recommended)', 'C:\\Users\\you\\Documents\\App\\app.db', true),
-        UI.choice('galleryPlace', 'b', 'OneDrive (synced)', 'C:\\Users\\you\\OneDrive\\Documents\\App\\app.db', false, 'Existing data found: it will be used')]],
-      ['Text', UI.text({ placeholder: 'Type something', buttons: [UI.button('Save', { size: 'sm' })] })],
-      ['Hidden', UI.text({ value: 'abcd1234secret', mask: true, buttons: [UI.button('Remove', { size: 'sm', kind: 'outline' })] })],
-      ['Money', UI.number({ value: 10, prefix: '£', min: 0, step: 1 })],
-      ['Folder Picker', (function () {   // the app's own folder browser, as in Settings › Storage
-        var input = el('input', 'form-control form-control-sm font-monospace');
-        input.placeholder = 'Press Browse… to pick a folder';
-        input.readOnly = true;
-        var browse = UI.button('Browse…', { kind: 'outline', size: 'sm', onClick: function () {
-          if (!window.FolderPicker) return;
-          window.FolderPicker.pick(input.value).then(function (p) { if (p) input.value = p; });
-        } });
-        var group = el('div', 'input-group input-group-sm');
-        group.append(input, browse);
-        return group;
-      })()],
-      ['Drop-down', UI.select([['a', 'Option A'], ['b', 'Option B']], 'a')],
-      ['Search', UI.search('Search records', function () {})],
-      ['Date', UI.date('2026-11-30')]
-    ])
-  ], "UI.toggle(name, [[value, label]], current, onPick)  ·  UI.onOff(name, on, onPick)  ·  UI.tiles(name, [[value, label, note]], picked, onChange)  ·  " +
-     "UI.choice(name, value, title, note, checked, badge)  ·  UI.text({ placeholder, mask, buttons })  ·  UI.number({ prefix: '£' })  ·  UI.select(options, value)  ·  " +
-     "UI.search(placeholder, onInput)  ·  UI.date(value)");
-
-  // ---------------------------------------------------------------- buttons (and links)
-  section('Buttons', null, [
-    listed([
-      ['Styles', line([UI.button('Save'), UI.button('Edit', { kind: 'outline' }), UI.button('Cancel', { kind: 'secondary' }),
-         UI.button('Delete', { kind: 'danger' })])],
-      ['Small', line([UI.button('Refresh', { size: 'sm', icon: 'refresh', title: 'Click: busy for a moment',
-           onClick: function () { return work(2000).then(function () { notify('Refreshed.', 'success'); }); } }),
-         UI.button('Add', { size: 'sm', kind: 'outline', icon: 'plus' }),
-         UI.button('Turned off', { size: 'sm', disabled: true })])],
-      ['Icon Button', (function () {
-        var t = el('div', 'fw-semibold');
-        t.append(document.createTextNode('Usage'), UI.iconButton('info', 'What this is', function () {
-          UI.modal({ title: 'Usage', body: UI.block('info', null, 'A little more about it: opened from the ⓘ next to its title.') });
-        }));
-        return t;
-      })()],
-      ['Links', line([UI.link('Opens Page', '/gallery'), UI.link('Opens New Tab', 'https://github.com', { external: true }),
-         popupLink(false)])]
-    ])
-  ], "UI.button('Save', { kind: 'theme' | 'outline' | 'secondary' | 'danger', size: 'sm', icon, onClick: () => promise })  ·  " +
-     "UI.busy(button, promise)  ·  UI.iconButton('info', title, onClick)  ·  UI.link(text, href, { external })");
-
-  // ---------------------------------------------------------------- pop-ups
-  section('Pop-ups', null, [
-    UI.rows([
-      ['Basic', [el('div', 'small text-muted mb-1', 'For most things.'), UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
-           UI.modal({ title: 'Basic', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
-             UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/gallery'))])] });
-         } })]],
-      ['Form', [el('div', 'small text-muted mb-1', 'Add or edit a record.'), UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
-        var m, f = UI.form({ fields: [{ key: 'name', label: 'Name', required: true, placeholder: 'What it was' },
-          { key: 'amount', label: 'Amount', type: 'money', required: true, placeholder: '0.00' }, { key: 'date', label: 'Date', type: 'date' },
-          { key: 'category', label: 'Category', type: 'select', options: [['Home', 'Home'], ['Work', 'Work'], ['Food', 'Food']] }],
-          values: { date: new Date().toISOString().slice(0, 10) }, saveLabel: 'Add Record',
-          onCancel: function () { m.close(); },
-          onSave: function (v) { return work(600).then(function () { m.close(); notify('Added ' + v.name + '.', 'success'); }); } });
-        m = UI.modal({ title: 'Add Record', body: f, buttons: [] });
-      } })]],
-      ['Detailed', [el('div', 'small text-muted mb-1', 'Everything about one record.'), UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
-           UI.details({ title: 'Kitchen Renovation', subtitle: 'Home · Started March 2026',
-             badges: [['On Track', 'success'], ['Due June', 'muted']],
-             facts: [['Owner', 'You'], ['Budget', '£8,000'], ['Due', '30 Jun']],
-             stats: [['Done', '60%', 'of tasks', 'success'], ['Spent', '£5,200', 'of £8,000'], ['Days Left', 42, 'until due']],
-             tabs: [['This Month', [
-               { title: 'Tasks', rows: [['Done', 12], ['Open', 5, ['Due Soon', 'warning']], ['Overdue', 1, ['Late', 'danger']]] },
-               { title: 'Spending', rows: [['Materials', '£1,200'], ['Labour', '£800'], ['Total', '£2,000', ['Under Budget', 'success']]] },
-               { title: 'Time', rows: [['Hours', 36], ['Per Week', 9]] }]],
-               ['Overall', [{ title: 'Tasks', rows: [['Done', 30], ['Open', 20, ['On Track', 'success']]] }]]] });
-         } })]],
-      ['Confirmation', [el('div', 'small text-muted mb-1', 'Asks before doing something.'), UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
-           UI.confirm({ title: 'Archive Records', block: ['Archives last year\'s records', 'Keeps this year\'s'], ok: 'Archive Records',
-             boxes: [UI.box('Archives', ['Records before 2026']), UI.box('Keeps', ['This year\'s records', 'Your settings'])] })
-             .then(function (yes) { notify(yes ? 'You said yes.' : 'Cancelled.', yes ? 'success' : 'info'); });
-         } })]],
-      ['Danger Confirmation', [el('div', 'small text-muted mb-1', 'Asks before something that can\'t be undone.'), UI.button('Open Pop-up', { kind: 'danger', size: 'sm', onClick: function () {
-           UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
-             ok: 'Delete All Records', typeToConfirm: 'DELETE' })
-             .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });
-         } })]]
-    ])
-  ], "UI.modal({ title, body, buttons: [{ label, kind, onClick }] })  ·  " +
-     "UI.confirm({ title, block, boxes, ok, danger, typeToConfirm }).then(yes => …)  ·  UI.box(title, items, link), UI.boxes([...])  ·  " +
-     "UI.details({ title, subtitle, image | initials, badges, facts, stats, sections | tabs: [[label, [{ title, rows: [[label, value, [badge, kind]]] }]]] })");
-
-  // ---------------------------------------------------------------- messages
-  // each kind once: its block says when to use it (as a block on the page), and its buttons show its notifications
-  function buttonsRow(list) { var d = el('div', 'd-flex flex-wrap align-items-center gap-2'); list.forEach(function (x) { d.appendChild(x); }); return d; }
-  var importing = function () {
-    var steps = 5, n = 0;
-    progress('galleryBar', 'Importing… 0 of ' + steps, [0, steps]);
-    return new Promise(function (resolve) {
-      var timer = setInterval(function () {
-        n++;
-        progress('galleryBar', 'Importing… ' + n + ' of ' + steps, [n, steps]);
-        if (n === steps) { clearInterval(timer); setTimeout(resolve, 400); }
-      }, 700);
-    }).then(function () { progress('galleryBar', null); notify('Imported 5 files.', 'success'); });
-  };
-  var connecting = function () {
-    progress('gallerySpin', 'Connecting…');
-    return work(2500).then(function () { progress('gallerySpin', null); notify('Connected.', 'success'); });
-  };
-  var kinds = [
-    ['info', 'Info', [{ text: 'Use this for:', points: ['something good to know', 'something that takes a while (connecting, importing)'] },
-      { text: 'Progress:', points: ['a bar along the bottom', 'sliding while it isn\'t known how long it\'ll take', 'filling up once it\'s known how far it\'s got'] }, { text: 'Notification:', points: ['clears after 5 seconds'] }],
-      [UI.button('Show Notification', { kind: 'info', size: 'sm', onClick: function () { notify('3 new records since yesterday.', 'info'); } }),
-       UI.button('Connect', { kind: 'info', size: 'sm', title: 'How long isn\'t known: the bar slides', onClick: connecting }),
-       UI.button('Import', { kind: 'info', size: 'sm', title: 'How far it\'s got is known: the bar fills up', onClick: importing })]],
-    ['success', 'Success', [{ text: 'Use this for:', points: ['something that worked (saved, refreshed, imported)'] }, { text: 'Notification:', points: ['clears after 5 seconds'] }],
-      [UI.button('Show Notification', { kind: 'success', size: 'sm', onClick: function () { notify('Saved.', 'success'); } })]],
-    ['warning', 'Warning', [{ text: 'Use this for:', points: ['done, but with a problem worth knowing', 'something coming up (an allowance nearly used)'] },
-      { text: 'Notification:', points: ['clears after 10 seconds'] }],
-      [UI.button('Show Notification', { kind: 'warning', size: 'sm', onClick: function () { notify('Done, but 2 records were skipped.', 'warning'); } })]],
-    ['danger', 'Danger', [{ text: 'Use this for:', points: ['something that failed (say what, and what to do)', 'before something that can\'t be undone'] },
-      { text: 'Notification:', points: ['stays until closed'] }],
-      [UI.button('Show Notification', { kind: 'danger-block', size: 'sm', onClick: function () { notify('Couldn\'t reach the server. Check your connection and try again.', 'danger'); } })]]
-  ];
-  var blocks = el('div', 'row g-2 mb-2');
-  kinds.forEach(function (k) {
-    var col = el('div', 'col-md-6');
-    var buttons = buttonsRow(k[3]);
-    // its links, in the block's colour, as the last point
-    var points = k[2].concat([{ text: 'Links:', points: [UI.link('Opens Page', '/gallery', { inBlock: true }),
-      UI.link('Opens New Tab', 'https://github.com', { inBlock: true, external: true }), popupLink(true)] }]);
-    var blk = UI.block(k[0], k[1], points, buttons);
-    // the buttons at the bottom of the block (blocks side by side are the same height), with room above them
-    blk.classList.add('d-flex', 'flex-column');
-    buttons.classList.replace('mt-2', 'mt-auto');
-    buttons.classList.add('pt-3');
-    // top right: the icon its notification has (as in the notifications top right of the page)
-    var head = blk.firstElementChild;
-    head.classList.add('d-flex', 'align-items-center', 'justify-content-between', 'gap-2');
-    head.appendChild(svgIcon(k[0]));
-    blk.classList.add('h-100', 'mb-0');
-    col.appendChild(blk);
-    blocks.appendChild(col);
-  });
-  section('Notifications', null, [
-    blocks
-  ], "UI.block('info' | 'success' | 'warning' | 'danger', title, points, button)  ·  notify(text, 'info' | 'success' | 'warning' | 'danger')  ·  " +
-     "progress(id, text, [n, of]) … progress(id, null)  ·  button kinds inside a block: 'info' | 'success' | 'warning' | 'danger-block'  ·  " +
-     "UI.link(text, href, { inBlock: true })");
-
-  // ---------------------------------------------------------------- bits
-  var stats = el('div', 'row g-2');
-  [['Spent this month', '£239.85', '5 payments', null], ['Budget left', '£160.15', 'of £400', 'success'],
-   ['Over budget', '2', 'categories', 'danger']].forEach(function (s) {
-    var col = el('div', 'col-md-4');
-    col.appendChild(UI.stat(s[0], s[1], s[2], s[3]));
-    stats.appendChild(col);
-  });
-  section('Badges, Chips, Bars and More', null, [
-    listed([
-      ['Badges', line([UI.badge('Theme', 'theme'), UI.badge('Done', 'success'), UI.badge('Due soon', 'warning'), UI.badge('Overdue', 'danger'),
-         UI.badge('New', 'info'), UI.badge('Draft', 'muted')])],
-      ['Chips', line([UI.chip('Work', function () {}), UI.chip('Home', function () {}), UI.chip('Can\'t remove')])],
-      ['Progress Bars', [UI.progressBar(40, 100, '40 of 100 calls used · 60 left', ['About 3 a day', 'At this rate']),
-         UI.progressBar(80, 100, '80 of 100 used'), UI.progressBar(95, 100, '95 of 100 used')]],
-      ['Stat Tiles', stats],
-      ['Figures', UI.columns([UI.figures('This Month', [['Entries', 12], ['Per week', '3.0', ['Good', 'success']], ['Missed', 1]]),
-         UI.figures('This Year', [['Entries', 140], ['Per week', '2.9', ['Good', 'success']]])])],
-      ['Empty and Loading', line([UI.empty('No records yet', 'Add one to get started.', UI.button('Add Record', { size: 'sm', icon: 'plus' })), UI.loading()])],
-      ['Tooltip', UI.tooltip(UI.badge('Hover me', 'info'), 'A tooltip:\nsays a bit more on hover')],
-      ['Icons', line(['info', 'eye', 'eyeOff', 'x', 'plus', 'refresh', 'check', 'warning', 'search'].map(function (n) {
-        var sp = el('span', 'd-inline-flex align-items-center gap-1 small text-muted');
-        sp.append(UI.icon(n), document.createTextNode(n));
-        return sp;
-      }))]
-    ])
-  ], "UI.badge(text, kind)  ·  UI.chip(text, onRemove)  ·  UI.progressBar(used, limit, text, [right, tip])  ·  UI.stat(label, value, note, kind)  ·  " +
-     "UI.figures(title, [[label, value, [badge, kind]]])  ·  UI.columns([boxes])  ·  UI.empty(title, text, button)  ·  UI.loading(text)  ·  " +
-     "UI.tooltip(element, text)  ·  UI.icon(name)");
 })();

@@ -18,7 +18,7 @@ test('Gallery: every section, in order, with no error', async () => {
   const root = w.document.getElementById('gallery');
   assert.strictEqual(root.querySelector('h1').textContent, 'Gallery');
   const sections = root.children.filter(c => /\bcard\b/.test(c.className)).map(c => c.querySelector('.card-header .ui-title').textContent);
-  assert.deepStrictEqual(sections, ['Cards', 'Inputs', 'Buttons', 'Pop-ups', 'Notifications', 'Badges, Chips, Bars and More']);
+  assert.deepStrictEqual(sections, ['Inputs', 'Buttons', 'Badges, Chips, Bars and More', 'Notifications', 'Pop-ups', 'Cards']);
   assert.deepStrictEqual(w.notes.filter(n => n.type === 'danger'), [], 'no errors shown');
 });
 
