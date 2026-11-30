@@ -19,7 +19,7 @@
     return d;
   }
   /** A small heading inside a section. */
-  function sub(text) { return el('div', 'fw-semibold mt-2 mb-1', text); }
+  function sub(text) { return el('div', 'fw-semibold mt-2 mb-1 gallery-sub', text); }   // (the first in a card: no space above)
   /** A link that opens a pop-up (e.g. "what's this?"), not another page. */
   function popupLink(inBlock) {
     return UI.link('Opens Widget', '#', { inBlock: inBlock, onClick: function () {
@@ -43,7 +43,7 @@
 
   // ---------------------------------------------------------------- buttons and links
   section('Buttons and Links', null, [
-    sub('Kinds'),
+    sub('Styles: main, secondary, cancel, delete'),
     row([UI.button('Save'), UI.button('Edit', { kind: 'outline' }), UI.button('Cancel', { kind: 'secondary' }),
          UI.button('Delete', { kind: 'danger' })]),
     sub('Small, with an icon, busy, turned off'),
