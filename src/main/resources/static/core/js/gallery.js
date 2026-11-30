@@ -31,11 +31,9 @@
   };
   /** Pieces as tiles in a grid (UI.grid), as Notifications: a dangerous one red, as its block would be. */
   function grid(rows) {
-    var g = UI.grid(rows.map(function (r) {
+    return rows.map(function (r) {
       return { title: r[0], note: NOTES[r[0]], kind: /^Danger/.test(r[0]) ? 'danger' : null, buttons: r[1] };
-    }), 14);
-    Array.prototype.forEach.call(g.children, function (t, i) { t.id = exId(rows[i][0]); });
-    return g;
+    });
   }
   /** A section of rows (as Settings: the name, the piece, its note under it), and a Code tab with each one's call. */
   function rowsSection(title, rows) {
@@ -261,9 +259,9 @@
         .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the templates page).' : 'Cancelled.', yes ? 'warning' : 'info'); });
     }]
   ];
-  if (on('templates')) tabbed('Pop-ups', [grid(popupExamples.map(function (x) {
+  if (on('templates')) tabbed('Pop-ups', { tiles: grid(popupExamples.map(function (x) {
     return [x[0], [UI.button('Try It', { kind: /^Danger/.test(x[0]) ? 'danger-block' : 'outline', size: 'sm', onClick: x[1] })]];
-  }))], popupExamples);
+  })) }, popupExamples);
 
   // ---------------------------------------------------------------- card templates (core/js/cards.js)
   // each card is a template from the parent (Cards.*): an app uses the same one with its own data
@@ -291,19 +289,19 @@
   var cardExamples = [
     function () { return Cards.basic({ title: 'Card', tabs: [   // tabs: optional (left out, the card has none)
       ['First', [['Sub-heading', 'Its content.'], ['Another Part', 'More of its content.']]], ['Second', 'The second tab.']] }); },
-    function () { return Cards.table({ title: 'Table Card', source: ['Example API', 'https://example.com'], sort: ['name', 'asc'], totals: true,
+    function () { return Cards.table({ title: 'Table Card', sort: ['name', 'asc'], totals: true,
       columns: [{ key: 'name', label: 'Name' }, { key: 'type', label: 'Type', render: function (v) { return UI.badge(v, 'muted'); } },
         { key: 'count', label: 'Count', align: 'end', total: true }],
       rows: [{ name: 'Record A', type: 'Done', count: 12 }, { name: 'Record B', type: 'Draft', count: 8 },
         { name: 'Record C', type: 'Done', count: 30 }, { name: 'Record D', type: 'Draft', count: 3 }, { name: 'Record E', type: 'New', count: 5 }] }); },
-    function () { return Cards.chart({ title: 'Chart Card', updated: 'Updated 2 minutes ago', views: [
+    function () { return Cards.chart({ title: 'Chart Card', views: [
       { label: 'Bars', type: 'bar', title: 'Records per month', labels: months, values: added, format: count },
       { label: 'Trend', type: 'line', title: 'Records per month', labels: months, values: added, format: count },
       { label: 'Pie', type: 'pie', title: 'November by type', labels: ['Done', 'Draft', 'New', 'Other'], values: [120, 65, 30, 15], format: count }] }); },
     function () { return Cards.inputs({ title: 'Input Card', tabs: [   // tabs: optional, as on every card (rows: one set)
       ['General', { rows: settingRows(1) }],
       ['Alerts', { rows: [['Email', UI.onOff('galleryEmail', false, function () {}), 'Sends a summary each morning.']] }]] }); },
-    function () { return Cards.loading({ title: 'Loading Card', updated: 'Updated 2 minutes ago', tabs: [
+    function () { return Cards.loading({ title: 'Loading Card', tabs: [
       { label: 'Once', load: function () { return work(2000).then(function () { return 'Loaded.'; }); } },
       { label: 'Steps', steps: 5, step: function () { return work(500); }, done: 'Loaded in 5 steps.' },
       { label: 'Stream', live: { every: 6000, max: 30, items: [{ time: '09:12', text: 'Backup finished', kind: 'theme' },
@@ -342,8 +340,13 @@
       return Array.isArray(x[1]) ? Cards.tabs({ title: x[0], tabs: x[1].map(function (t) { return [t[0], [show(t[1])]]; }) })
         : UI.card({ title: x[0], body: [show(x[1])] });
     });
-    var id = 'templates' + title.replace(/\W/g, '');
-    var section = UI.card({ title: title, tabs: [[id + 'Visual', 'Visual', visual], [id + 'Code', 'Code', [pairs(code)]]] });
+    var id = 'templates' + title.replace(/\W/g, ''), section;
+    if (visual.tiles) {   // tiles: a Grid Card (Visual: the tiles; Code: the code)
+      section = Cards.grid({ title: title, minRem: 14, tabs: [['Visual', { tiles: visual.tiles }], ['Code', { body: [pairs(code)] }]] });
+      section.querySelectorAll('.ui-tile-box').forEach(function (t, i) { t.id = exId(visual.tiles[i].title); });
+    } else {
+      section = UI.card({ title: title, tabs: [[id + 'Visual', 'Visual', visual], [id + 'Code', 'Code', [pairs(code)]]] });
+    }
     section.id = 'section-' + slug(title);
     root.appendChild(section);
   }

@@ -12,7 +12,7 @@
 // Cards.chart({title, views: [{label, type, labels, values, format, title}], updated, source})   Chart Card
 //   (one view: no tabs; several: a tab each)
 // Cards.inputs({title, rows: [[name, control, note]]})                                         Input Card
-// Cards.grid({title, tiles: [{title, note, kind}], minRem})                                     Grid Card
+// Cards.grid({title, tiles: [{title, note, kind, buttons}], minRem})                                     Grid Card
 // Cards.loading({title, updated, tabs: [...]})                                                  Loading Card
 //   a tab: {label, load: () => promise of its content}  (the bar slides until it's there)
 //          {label, steps: n, step: i => promise, done: content}  (the bar fills a step at a time)
@@ -74,12 +74,15 @@ window.Cards = (function () {
 
   /**
    * Any card type's tabs, as Card's: o.tabs: [[label, the options for that tab's content (as the card's own: columns
-   * and rows, rows, tiles...), onOpen(pane)]]; make(options) builds one: {body: [...], table: (a table, if any)}.
+   * and rows, rows, tiles...; or {body}: content of its own), onOpen(pane)]]; make(options) builds one: {body: [...], table: (a table, if any)}.
    * Without tabs, the card's own options make its one body. The card's tables are on card.tables (and card.table: the
    * first); a search box in the header searches all of them.
    */
   function variant(o, make, extra) {
-    var made = o.tabs ? o.tabs.map(function (t) { return make(Object.assign({}, o, { tabs: null }, t[1] || {}), t[1] || {}); }) : [make(o, o)];
+    var made = o.tabs ? o.tabs.map(function (t) {
+      if (t[1] && t[1].body) return { body: [].concat(t[1].body) };   // a tab with its own content (as Card's)
+      return make(Object.assign({}, o, { tabs: null }, t[1] || {}), t[1] || {});
+    }) : [make(o, o)];
     var tables = made.map(function (m) { return m.table; }).filter(Boolean);
     var x = extra ? extra(tables) : {};
     if (o.tabs) {
@@ -121,10 +124,10 @@ window.Cards = (function () {
     return variant(o, function (t) { return { body: [UI.rows(t.rows || [])] }; });
   }
 
-  /** Grid Card: tiles ({title, note, kind}) as many to a row as fit: a glance at how things stand. Tabs: tiles each. */
+  /** Grid Card: tiles ({title, note, kind, buttons}) as many to a row as fit: a glance at how things stand. Tabs: tiles each. */
   function grid(o) {
     return variant(o, function (t) {
-      return { body: [UI.grid((t.tiles || []).map(function (x) { return { title: x.title, note: x.note, kind: x.kind }; }), t.minRem || o.minRem || 9)] };
+      return { body: [UI.grid((t.tiles || []).map(function (x) { return { title: x.title, note: x.note, kind: x.kind, buttons: x.buttons }; }), t.minRem || o.minRem || 9)] };
     });
   }
 
