@@ -1004,7 +1004,9 @@ window.UI = (function () {
   /**
    * A data table. opts: {columns: [{key, label, align ('end' for numbers, 'center'), width (e.g. '5rem': the same
    * widths in every table, so tables one under another line up), format(value, row), render(value, row) (an element),
-   * sort (false: not sortable), total (true: summed in the totals row)}], rows: [{...}], search (a search box over every column),
+   * sort (false: not sortable), sortValue(row) (what it sorts by, if not the value), desc (true: highest first on the
+   * first click, as a leaderboard), title (the heading's tip), total (true: summed in the totals row)}], rows: [{...}],
+   * limit (only the first so many, after sorting: a top 10), search (a search box over every column),
    * totals (a totals row), empty ([title, text]: what to say with no rows), sort ([key, 'asc' | 'desc'])}.
    * Click a heading to sort by it (again: the other way). Returns the element (its .refresh(rows) draws new rows).
    */
@@ -1032,10 +1034,12 @@ window.UI = (function () {
     opts.columns.forEach(function (c) {
       var th = el('th', (alignOf(c) || '') + (c.sort === false ? '' : ' sortable'), c.label);
       th.setAttribute('scope', 'col');
+      if (c.title) th.title = c.title;
       if (c.sort !== false) {
-        th.title = 'Sort by ' + c.label;
+        if (!c.title) th.title = 'Sort by ' + c.label;
         th.addEventListener('click', function () {
-          dir = sortKey === c.key && dir === 'asc' ? 'desc' : 'asc';
+          var first = c.desc ? 'desc' : 'asc', other = c.desc ? 'asc' : 'desc';
+          dir = sortKey === c.key && dir === first ? other : first;
           sortKey = c.key;
           draw();
         });
@@ -1055,13 +1059,15 @@ window.UI = (function () {
         return !query || opts.columns.some(function (c) { return String(text(c, r)).toLowerCase().indexOf(query) >= 0; });
       });
       if (sortKey) {
+        var col = opts.columns.filter(function (c) { return c.key === sortKey; })[0];
+        var value = col && col.sortValue ? col.sortValue : function (r) { return r[sortKey]; };
         list = list.slice().sort(function (a, b) {
-          var x = a[sortKey], y = b[sortKey];
+          var x = value(a), y = value(b);
           var cmp = typeof x === 'number' && typeof y === 'number' ? x - y : String(x == null ? '' : x).localeCompare(String(y == null ? '' : y));
           return dir === 'asc' ? cmp : -cmp;
         });
       }
-      return list;
+      return opts.limit ? list.slice(0, opts.limit) : list;
     }
     function draw() {
       var all = shown(), pages = size ? Math.max(1, Math.ceil(all.length / size)) : 1;
@@ -1136,6 +1142,40 @@ window.UI = (function () {
     wrap.refresh = function (r) { rows = r || []; draw(); };
     draw();
     return wrap;
+  }
+
+  /**
+   * A side-by-side comparison (A v B: two teams, two plans, this month and last): A's name on the left, B's on the
+   * right, a row each with A's value, what it is in the middle (muted; tip: more about it on hover) and B's value.
+   * opts: {left, right, middle (the middle heading), rows: [{label, left, right, tip, higher (bold the higher of the
+   * two numbers), lower (bold the lower), bold (the whole row)}]}. Values: text, numbers or elements. Returns the
+   * table; .add(row) adds a row (also on its tbody, so a row can be added later).
+   */
+  function compare(opts) {
+    var t = el('table', 'table table-sm align-middle mb-0 ui-compare'), thead = el('thead'), tb = el('tbody'), hr = el('tr');
+    hr.appendChild(fill(el('th', 'text-start text-nowrap'), opts.left));
+    hr.appendChild(fill(el('th', 'text-center text-muted fw-normal'), opts.middle || ''));
+    hr.appendChild(fill(el('th', 'text-end text-nowrap'), opts.right));
+    thead.appendChild(hr);
+    t.append(thead, tb);
+    function add(r) {
+      var tr = el('tr', r.bold ? 'fw-bold' : null);
+      if (r.id) tr.id = r.id;
+      var a = parseFloat(r.left), b = parseFloat(r.right), both = !isNaN(a) && !isNaN(b);
+      var wins = function (x, y) { return both && ((r.higher && x > y) || (r.lower && x < y)); };
+      var cell = function (v, cls, win) {
+        return fill(el('td', cls + ' text-nowrap' + (win ? ' fw-bold' : '')), v == null || v === '' ? '–' : v);
+      };
+      var middle = el('td', 'text-center' + (r.bold ? '' : ' text-muted'), r.label);
+      if (r.tip) { tooltip(middle, r.tip); middle.style.cursor = 'help'; }
+      tr.append(cell(r.left, 'text-start', wins(a, b)), middle, cell(r.right, 'text-end', wins(b, a)));
+      tb.appendChild(tr);
+      return tr;
+    }
+    (opts.rows || []).forEach(add);
+    t.add = tb.add = add;
+    t.body = tb;
+    return t;
   }
 
   /** Settings-style rows: [[label, control (an element or a list), note], ...]: a bold label, its control, a note under. */
@@ -1470,7 +1510,7 @@ window.UI = (function () {
   return {
     el: el, plural: plural, icon: icon, page: page, card: card, button: button, iconButton: iconButton, link: link,
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
-    modal: modal, confirm: confirm, table: table, rows: rows,
+    modal: modal, confirm: confirm, table: table, rows: rows, compare: compare,
     toggle: toggle, multiToggle: multiToggle, pathPicker: pathPicker, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
     date: date, heading: heading, inline: inline, headButton: headButton, code: code, tile: tile, grid: grid, form: form, chart: chart, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip
   };

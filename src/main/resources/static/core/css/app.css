@@ -256,3 +256,9 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 .ui-table-fixed { table-layout:fixed; }
 /* A usage bar's next piece (what's about to be used): a lighter shade of the bar */
 .ui-progress-next { background:color-mix(in srgb, var(--bs-success) 35%, #fff); }
+
+/* A side-by-side comparison (UI.compare): the two sides the same width, whatever their names; the label truly centred */
+.ui-compare { table-layout:fixed; width:100%; }
+.ui-compare tr > :first-child, .ui-compare tr > :last-child { width:30%; overflow:hidden; text-overflow:ellipsis; }
+.ui-compare tr > :nth-child(2) { width:40%; white-space:normal; }
+.ui-compare td, .ui-compare th { padding-top:.3rem; padding-bottom:.3rem; }

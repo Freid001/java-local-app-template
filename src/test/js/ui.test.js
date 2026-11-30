@@ -198,6 +198,43 @@ test('UI.card: a footer source can name several, each a link, joined with ·', (
   assert.deepStrictEqual(foot.querySelectorAll('a').map(a => a.href), ['https://example.com', 'https://other.example']);
 });
 
+test('UI.compare: A on the left, B on the right, the label between; the higher (or lower) in bold; a tip; rows added later', () => {
+  const w = load(['ui.js']);
+  const t = w.UI.compare({ left: 'This month', right: 'Last month', middle: 'A week', rows: [
+    { label: 'Spent', left: 120, right: 95.5, higher: true },
+    { label: 'Saved', left: '20', right: '35', lower: true, tip: 'Less is worse here' },
+    { label: 'Bills', left: null, right: 40 }] });
+  assert.deepStrictEqual(t.querySelectorAll('th').map(th => th.textContent), ['This month', 'A week', 'Last month']);
+  const rows = t.querySelectorAll('tbody tr');
+  assert.deepStrictEqual(rows[0].children.map(td => td.textContent), ['120', 'Spent', '95.5']);
+  assert.ok(rows[0].children[0].classList.contains('fw-bold') && !rows[0].children[2].classList.contains('fw-bold'), 'the higher');
+  assert.ok(rows[1].children[0].classList.contains('fw-bold'), 'lower: the lower one');
+  assert.strictEqual(rows[1].children[1].title, 'Less is worse here');
+  assert.strictEqual(rows[2].children[0].textContent, '–', 'nothing: a dash');
+  t.body.add({ label: 'Total', left: 1, right: 2, bold: true, id: 'totalRow' });
+  assert.ok(t.querySelector('#totalRow').classList.contains('fw-bold'));
+  assert.ok(t.classList.contains('ui-compare'));
+});
+
+test('UI.table as a leaderboard: highest first on the first click, by its own sort value, a top N, heading tips', () => {
+  const w = load(['ui.js']);
+  const rows = [{ name: 'A', goals: 3, conv: '50%', c: 50 }, { name: 'B', goals: 9, conv: '10%', c: 10 },
+    { name: 'C', goals: 5, conv: '30%', c: 30 }];
+  const t = w.UI.table({ rows, limit: 2, columns: [{ key: 'name', label: 'Player', sort: false },
+    { key: 'goals', label: 'Goals', desc: true, title: 'Goals this season' },
+    { key: 'conv', label: 'Conv.', desc: true, sortValue: r => r.c }] });
+  const names = () => t.querySelectorAll('tbody tr').map(tr => tr.children[0].textContent);
+  assert.deepStrictEqual(names(), ['A', 'B'], 'as given, the first 2');
+  const [, goals, conv] = t.querySelectorAll('th');
+  assert.strictEqual(goals.title, 'Goals this season');
+  goals.click();
+  assert.deepStrictEqual(names(), ['B', 'C'], 'most goals first, the top 2');
+  conv.click();
+  assert.deepStrictEqual(names(), ['A', 'C'], 'by its sort value (50, 30), not the text');
+  conv.click();
+  assert.deepStrictEqual(names(), ['B', 'C'], 'again: the other way');
+});
+
 test('UI.confirm: true once OK is pressed, false if closed; a word to type before OK works', async () => {
   const w = load(['ui.js']);
   const yes = w.UI.confirm({ title: 'Clear Data', block: ['Clears it'], boxes: [w.UI.box('Clears', ['Odds'])], ok: 'Clear Data' });
