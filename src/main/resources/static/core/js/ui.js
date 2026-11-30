@@ -132,10 +132,17 @@ window.UI = (function () {
       row.classList.add('ui-new');
       if (it.flash) row.classList.add('ui-flash');
       row.appendChild(el('span', 'ui-new-pill', 'NEW'));
-      row.addEventListener('animationend', function (e) {   // done (it only runs once it's on screen)
-        if (e.animationName === 'uiGlow') { row.classList.remove('ui-new', 'ui-flash'); }
-        if (e.animationName === 'uiPill') { var p = row.querySelector('.ui-new-pill'); if (p) p.remove(); }
-      });
+      // done after 5 seconds on screen (with the +N): in a tab that isn't open it waits until it's opened; paused or
+      // not, it clears
+      var seenMs = 0, check = setInterval(function () {
+        if (row.offsetParent === null) return;   // not on screen
+        seenMs += 250;
+        if (seenMs < 5000) return;
+        clearInterval(check);
+        row.classList.remove('ui-new', 'ui-flash');
+        var p = row.querySelector('.ui-new-pill');
+        if (p) p.remove();
+      }, 250);
       list.prepend(row);
       latest();
       return row;
