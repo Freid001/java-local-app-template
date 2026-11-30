@@ -83,8 +83,8 @@
     return work(2500).then(function () { progress('gallerySpin', null); notify('Connected.', 'success'); });
   };
   var kinds = [
-    ['info', 'Info', ['Use this for: something good to know, or work that\'s running', 'Work: a bar along the bottom, sliding while ' +
-      'it isn\'t known how long it\'ll take, filling up once it\'s known how far it\'s got', 'Notification: goes after 5 seconds'],
+    ['info', 'Info', ['Use this for: something good to know, or something that takes a while (connecting, importing)', 'Progress: a bar ' +
+      'along the bottom, sliding while it isn\'t known how long it\'ll take, filling up once it\'s known how far it\'s got', 'Notification: goes after 5 seconds'],
       [UI.button('Show Notification', { kind: 'info', size: 'sm', onClick: function () { notify('3 new records since yesterday.', 'info'); } }),
        UI.button('Connect', { kind: 'info', size: 'sm', title: 'How long isn\'t known: the bar slides', onClick: connecting }),
        UI.button('Import', { kind: 'info', size: 'sm', title: 'How far it\'s got is known: the bar fills up', onClick: importing })]],
