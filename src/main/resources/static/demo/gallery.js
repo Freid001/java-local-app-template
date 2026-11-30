@@ -23,7 +23,7 @@
   /** A link that opens a pop-up (e.g. "what's this?"), not another page. */
   function popupLink(inBlock) {
     return UI.link('Opens Widget', '#', { inBlock: inBlock, onClick: function () {
-      UI.modal({ title: 'A Pop-up', size: 'sm', body: UI.block('info', null, 'Opened from a link: for a little more detail without leaving the page.') });
+      UI.modal({ title: 'A Pop-up', body: UI.block('info', null, 'Opened from a link: for a little more detail without leaving the page.') });
     } });
   }
   /** Something that takes a while (a refresh, a save...): done after ms. */
@@ -87,7 +87,7 @@
     (function () {
       var t = el('div', 'fw-semibold');
       t.append(document.createTextNode('Usage'), UI.iconButton('info', 'What this is', function () {
-        UI.modal({ title: 'Usage', size: 'sm', body: UI.block('info', null, 'A little more about it: opened from the ⓘ next to its title.') });
+        UI.modal({ title: 'Usage', body: UI.block('info', null, 'A little more about it: opened from the ⓘ next to its title.') });
       }));
       return t;
     })(),
@@ -101,10 +101,7 @@
   var lines = [];
   for (var i = 1; i <= 30; i++) lines.push(el('p', 'mb-1', 'Line ' + i + ' of a long pop-up: it scrolls inside, the title and buttons stay put.'));
   section('Pop-ups', null, [
-    row([UI.button('Small', { kind: 'outline', onClick: function () {
-           UI.modal({ title: 'Small', size: 'sm', body: UI.block('info', null, 'A short note or question.') });
-         } }),
-         UI.button('Normal', { kind: 'outline', onClick: function () {
+    row([UI.button('Normal', { kind: 'outline', onClick: function () {
            UI.modal({ title: 'Normal', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
              UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/settings'))])] });
          } }),

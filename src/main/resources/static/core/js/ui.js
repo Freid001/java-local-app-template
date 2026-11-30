@@ -14,7 +14,7 @@
 // Messages    UI.block(kind, title, points, button) a coloured block (info | success | warning | danger): bold title, short
 //               bullets ([text, true]: bold; {text, points}: with bullets, or links, under it) or a sentence, a button inside
 //             notify(text, kind), progress(id, text)   pop-up messages, top right (app.js)
-// Pop-ups     UI.modal({title, body, size, buttons})   a pop-up made on the spot: size sm | (normal) | lg; scrolls if long
+// Pop-ups     UI.modal({title, body, size, buttons})   a pop-up made on the spot: normal, or size 'lg' (wider; scrolls if long)
 //             UI.confirm({title, block, boxes, ok, danger, typeToConfirm})   asks first: resolves true (OK) or false
 //             UI.details({title, subtitle, initials, image, facts, badges, stats, sections, tabs})   a details pop-up:
 //               a picture (or initials), name and a line under it, badges, stat tiles, then boxes of figures or tabs
@@ -348,16 +348,15 @@ window.UI = (function () {
   }
 
   /**
-   * A pop-up made on the spot (and removed once closed): title, body (an element, text or a list), size ('sm', normal
-   * or 'lg': a long body scrolls) and buttons ([{label, kind, onClick (return false to keep it open)}]; Close if
+   * A pop-up made on the spot (and removed once closed): title, body (an element, text or a list), size (normal, or
+   * 'lg': wider, and a long body scrolls inside) and buttons ([{label, kind, onClick (return false to keep it open)}]; Close if
    * none). Returns {el, close}.
    */
   function modal(opts) {
     var m = el('div', 'modal fade');
     m.tabIndex = -1;
     m.setAttribute('aria-hidden', 'true');
-    var dialog = el('div', 'modal-dialog modal-dialog-centered' + (opts.size === 'lg' ? ' modal-lg modal-dialog-scrollable' :
-      opts.size === 'sm' ? ' modal-sm' : ''));
+    var dialog = el('div', 'modal-dialog modal-dialog-centered' + (opts.size === 'lg' ? ' modal-lg modal-dialog-scrollable' : ''));
     var content = el('div', 'modal-content');
     var head = el('div', 'modal-header');
     head.appendChild(el('h2', 'modal-title h5', opts.title));
