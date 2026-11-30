@@ -76,17 +76,17 @@
     return work(2500).then(function () { progress('gallerySpin', null); notify('Connected.', 'success'); });
   };
   var kinds = [
-    ['info', 'Info: good to know', ['Something neutral worth knowing', 'Work that\'s running: a bar along the bottom, filling up when ' +
-      'it\'s known how far it\'s got, sliding when it isn\'t', 'Pop-up: goes after 5 seconds'],
+    ['info', 'Info', ['Use for: something good to know, or work that\'s running', 'Work: a bar along the bottom, filling up ' +
+      'when it\'s known how far it\'s got, sliding when it isn\'t', 'Pop-up: goes after 5 seconds'],
       [UI.button('Show Pop-up', { kind: 'info', size: 'sm', onClick: function () { notify('3 new records since yesterday.', 'info'); } }),
        UI.button('Import', { kind: 'info', size: 'sm', title: 'How far it\'s got is known: the bar fills up', onClick: importing }),
        UI.button('Connect', { kind: 'info', size: 'sm', title: 'How long isn\'t known: the bar slides', onClick: connecting })]],
-    ['success', 'Success: it worked', ['Something finished: saved, refreshed, imported', 'Pop-up: goes after 5 seconds'],
+    ['success', 'Success', ['Use for: something that worked (saved, refreshed, imported)', 'Pop-up: goes after 5 seconds'],
       [UI.button('Show Pop-up', { kind: 'success', size: 'sm', onClick: function () { notify('Saved.', 'success'); } })]],
-    ['warning', 'Warning: worth a look', ['Done, but with a problem worth knowing', 'Something coming up: an allowance nearly used',
+    ['warning', 'Warning', ['Use for: done, but with a problem worth knowing, or something coming up (an allowance nearly used)',
       'Pop-up: goes after 10 seconds'],
       [UI.button('Show Pop-up', { kind: 'warning', size: 'sm', onClick: function () { notify('Done, but 2 records were skipped.', 'warning'); } })]],
-    ['danger', 'Danger: it failed, or careful', ['Something went wrong (say what, and what to do)', 'Before something that can\'t be undone',
+    ['danger', 'Danger', ['Use for: something that failed (say what, and what to do), or before something that can\'t be undone',
       ['Pop-up: stays until closed', true]],
       [UI.button('Show Pop-up', { kind: 'danger-block', size: 'sm', onClick: function () { notify('Couldn\'t reach the server. Check your connection and try again.', 'danger'); } })]]
   ];
