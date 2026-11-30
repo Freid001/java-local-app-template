@@ -294,15 +294,17 @@ test('UI.button: an action that takes a while makes it busy (a spinner, turned o
   const { settle } = require('./load-scripts');
   const w = load(['ui.js']);
   let finish;
-  const b = w.UI.button('Refresh', { onClick: () => new Promise(r => { finish = r; }) });
+  const b = w.UI.button('Refresh', { icon: 'refresh', onClick: () => new Promise(r => { finish = r; }) });
   b.click();
   assert.strictEqual(b.disabled, true);
   assert.ok(b.querySelector('.spinner-border'));
+  assert.match(b.querySelector('svg').getAttribute('class') || b.querySelector('svg').className, /d-none/, 'the spinner in place of its icon');
   b.click();   // (turned off: nothing more happens)
   finish();
   await settle();
   assert.strictEqual(b.disabled, false);
   assert.strictEqual(b.querySelector('.spinner-border'), null);
+  assert.doesNotMatch(String(b.querySelector('svg').getAttribute('class') || b.querySelector('svg').className), /d-none/, 'its icon back');
   assert.strictEqual(b.textContent, 'Refresh');
   const other = w.UI.button('Save');
   w.UI.busy(other, Promise.reject(new Error('no'))).catch(() => {});

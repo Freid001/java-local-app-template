@@ -150,8 +150,8 @@ window.UI = (function () {
     return b;
   }
   /**
-   * A button that's working: turned off with a spinner in front of its label until the promise is done (whatever the
-   * outcome). Returns the promise.
+   * A button that's working: turned off, with a spinner in place of its icon (or in front of its label), until the
+   * promise is done (whatever the outcome). Returns the promise.
    */
   function busy(b, promise) {
     if (b.disabled) return promise;
@@ -159,11 +159,14 @@ window.UI = (function () {
     b.setAttribute('aria-busy', 'true');
     var sp = el('span', 'spinner-border spinner-border-sm me-1 ui-busy');
     sp.setAttribute('aria-hidden', 'true');
+    var icn = b.querySelector('svg');   // the spinner takes the icon's place while it works
+    if (icn) icn.classList.add('d-none');
     b.prepend(sp);
     function done() {
       b.disabled = false;
       b.removeAttribute('aria-busy');
       sp.remove();
+      if (icn) icn.classList.remove('d-none');
     }
     promise.then(done, done);
     return promise;
