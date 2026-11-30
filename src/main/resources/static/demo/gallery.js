@@ -35,11 +35,19 @@
 
   // ---------------------------------------------------------------- layout
   section('Page and Card', null, [
-    UI.card({ title: 'A card with tabs', tabs: [
-      ['galleryTabA', 'First', [el('div', null, 'The first tab.')]],
-      ['galleryTabB', 'Second', [el('div', null, 'The second tab.')]]
-    ], updated: 'Updated 2 minutes ago', source: ['Example API', 'https://example.com'] })
-  ], "UI.page('Records', [buttons])  ·  UI.card({ title, tabs: [[id, label, body]], body, footer })");
+    (function () {
+      var r = el('div', 'row g-2');
+      var a = el('div', 'col-md-6'), b = el('div', 'col-md-6');
+      a.appendChild(UI.card({ title: 'A card', body: [el('div', null, 'Its content.')],
+        updated: 'Updated 2 minutes ago', source: ['Example API', 'https://example.com'] }));
+      b.appendChild(UI.card({ title: 'A card with tabs', tabs: [
+        ['galleryTabA', 'First', [el('div', null, 'The first tab.')]],
+        ['galleryTabB', 'Second', [el('div', null, 'The second tab.')]]
+      ], updated: 'Updated 2 minutes ago', source: ['Example API', 'https://example.com'] }));
+      r.append(a, b);
+      return r;
+    })()
+  ]);
 
   // ---------------------------------------------------------------- buttons and links
   section('Buttons and Links', null, [
