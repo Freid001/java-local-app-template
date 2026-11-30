@@ -170,20 +170,18 @@ document.addEventListener('submit', function (event) {
         t.setAttribute('role', 'status');
         t.setAttribute('aria-live', 'polite');
         var row = document.createElement('div'); row.className = 'd-flex';
-        var body = document.createElement('div'); body.className = 'toast-body d-flex align-items-center gap-2 w-100';
+        var body = document.createElement('div'); body.className = 'toast-body d-flex align-items-center gap-2';
         var sp = document.createElement('span'); sp.className = 'spinner-border spinner-border-sm flex-shrink-0'; sp.setAttribute('aria-hidden', 'true');
         sp.setAttribute('data-spinner', '');
-        var words = document.createElement('div'); words.className = 'flex-grow-1';
-        var text = document.createElement('div'); text.setAttribute('data-text', '');
-        // the bar (shown once it's known how far the work has got)
-        var bar = document.createElement('div'); bar.className = 'progress mt-1 d-none toast-progress'; bar.setAttribute('role', 'progressbar');
-        bar.setAttribute('data-bar', '');
-        var fill = document.createElement('div'); fill.className = 'progress-bar';
-        bar.appendChild(fill);
-        words.append(text, bar);
-        body.append(sp, words);
+        var text = document.createElement('span'); text.setAttribute('data-text', '');
+        body.append(sp, text);
         row.append(body, closeButton(t, true, function () { delete open[id]; closed[id] = true; }));
-        t.appendChild(row);
+        // the bar along the bottom, like the other pop-ups' time-left bar (shown once it's known how far it's got)
+        var bar = document.createElement('div'); bar.className = 'toast-progress d-none'; bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('data-bar', '');
+        var fill = document.createElement('div'); fill.className = 'toast-progress-fill';
+        bar.appendChild(fill);
+        t.append(row, bar);
         toasts().appendChild(t);
         open[id] = t;
       }
@@ -196,7 +194,7 @@ document.addEventListener('submit', function (event) {
       if (known) {
         var pct = Math.round(100 * Math.max(0, Math.min(1, f)));
         barEl.setAttribute('aria-valuenow', String(pct));
-        barEl.querySelector('.progress-bar').style.width = pct + '%';
+        barEl.querySelector('.toast-progress-fill').style.width = pct + '%';
       }
     };
   })();

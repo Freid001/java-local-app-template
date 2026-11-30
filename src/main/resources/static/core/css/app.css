@@ -113,6 +113,6 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 .ui-columns { column-width:15rem; column-gap:.75rem; }
 .ui-column { break-inside:avoid; }
 .ui-figures td { padding-top:.2rem; padding-bottom:.2rem; }
-/* a work-in-progress pop-up's bar: thin, in the info colour */
-#toasts .toast-progress { height:.35rem; background:rgba(var(--bs-info-rgb),.25); }
-#toasts .toast-progress .progress-bar { background:var(--bs-info-text-emphasis); transition:width .4s ease; }
+/* a work-in-progress pop-up's bar: along the bottom like the time-left bar above, but filling up as the work goes */
+#toasts .toast-progress { height:3px; }
+#toasts .toast-progress-fill { height:100%; width:0; background:currentColor; opacity:.35; transition:width .4s ease; }
