@@ -380,11 +380,11 @@
             .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the templates page).' : 'Cancelled.', yes ? 'warning' : 'info'); });
         } }))]); }]
   ];
-  /** A footer as it sits under a card (just the footer: no title or content). */
+  /** A footer as it sits under a card: the card's title and the footer, no content between. */
   function footerOnly(x) {
-    var card = el('div', 'card'), foot = el('div', 'card-footer bg-transparent small');
-    foot.appendChild(x[1]());
-    card.appendChild(foot);
+    var card = Cards.basic({ title: x[0], footer: x[1]() });
+    var body = card.querySelector('.card-body');
+    if (body) body.remove();
     card.id = exId(x[0]);
     return card;
   }

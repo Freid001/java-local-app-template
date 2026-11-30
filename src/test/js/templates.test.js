@@ -128,14 +128,14 @@ test('Templates page: the Form pop-up: Save checks it first, then the pop-up clo
   assert.strictEqual(w.modals[w.modals.length - 1].shown, false, 'the pop-up closed');
 });
 
-test('Templates page: the footers on their own (no title or content); Pagination: ‹ 1 2 3 ›, "Showing 4–6 of 8" on the second page', async () => {
+test('Templates page: the footers in a card with its title, no content; Pagination: ‹ 1 2 3 ›, "Showing 4–6 of 8" on the second page', async () => {
   const w = page();
   await settle();
   const sec = sectionOf(w, 'Card Footers');
   ['ex-updated-source', 'ex-usage', 'ex-pagination', 'ex-info-danger-zones'].forEach(id => {
     const shell = w.document.getElementById(id);
     assert.ok(shell && sec.contains(shell), id);
-    assert.strictEqual(shell.querySelector('.card-header'), null, id + ': no title');
+    assert.ok(shell.querySelector('.card-header .ui-title'), id + ': its title');
     assert.strictEqual(shell.querySelector('.card-body'), null, id + ': no content');
     assert.ok(shell.querySelector('.card-footer'), id);
   });
