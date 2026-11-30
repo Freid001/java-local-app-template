@@ -66,7 +66,7 @@
       return t;
     })(),
     sub('Links'),
-    row([UI.link('Opens Page', '/home'), UI.link('Opens New Tab', 'https://github.com', { external: true }),
+    row([UI.link('Opens Page', '/settings'), UI.link('Opens New Tab', 'https://github.com', { external: true }),
          popupLink(false)])
   ], "UI.button('Save', { kind: 'theme' | 'outline' | 'secondary' | 'danger', size: 'sm', icon, onClick: () => promise })  ·  " +
      "UI.busy(button, promise)  ·  UI.iconButton('info', title, onClick)  ·  UI.link(text, href, { external })");
@@ -80,7 +80,7 @@
          } }),
          UI.button('Normal', { kind: 'outline', onClick: function () {
            UI.modal({ title: 'Normal', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
-             UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/home'))])] });
+             UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/settings'))])] });
          } }),
          UI.button('Large', { kind: 'outline', onClick: function () { UI.modal({ title: 'Large', size: 'lg', body: lines }); } }),
          UI.button('Ask First', { kind: 'outline', onClick: function () {
@@ -145,7 +145,7 @@
     var col = el('div', 'col-md-6');
     var buttons = buttonsRow(k[3]);
     // its links, in the block's colour, as the last point
-    var points = k[2].concat([{ text: 'Links:', points: [UI.link('Opens Page', '/home', { inBlock: true }),
+    var points = k[2].concat([{ text: 'Links:', points: [UI.link('Opens Page', '/settings', { inBlock: true }),
       UI.link('Opens New Tab', 'https://github.com', { inBlock: true, external: true }), popupLink(true)] }]);
     var blk = UI.block(k[0], k[1], points, buttons);
     // the buttons at the bottom of the block (blocks side by side are the same height), with room above them

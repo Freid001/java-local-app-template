@@ -16,12 +16,8 @@ import io.github.freid001.localapp.web.NavItem;
 public class DemoApplication {
 
     public static void main(String[] args) {
-        LocalApp.run(DemoApplication.class, args, Map.of("local-app.name", "Local App", "server.port", 8600));
-    }
-
-    @Bean
-    NavItem homeLink() {
-        return new NavItem("Home", "/home", 10);
+        LocalApp.run(DemoApplication.class, args, Map.of("local-app.name", "Local App", "server.port", 8600,
+                "local-app.home", "/components"));   // (once set up, it opens at Components)
     }
 
     /** Components: every building block of the UI kit, live (the demo app only). */
