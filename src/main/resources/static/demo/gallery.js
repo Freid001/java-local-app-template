@@ -109,17 +109,7 @@
              UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/settings'))])] });
          } }),
          UI.button('Large', { kind: 'outline', onClick: function () { UI.modal({ title: 'Large', size: 'lg', body: lines }); } }),
-         UI.button('Ask First', { kind: 'outline', onClick: function () {
-           UI.confirm({ title: 'Archive Records', block: ['Archives last year\'s records', 'Keeps this year\'s'], ok: 'Archive Records',
-             boxes: [UI.box('Archives', ['Records before 2026']), UI.box('Keeps', ['This year\'s records', 'Your settings'])] })
-             .then(function (yes) { notify(yes ? 'You said yes.' : 'Cancelled.', yes ? 'success' : 'info'); });
-         } }),
-         UI.button('Can\'t Be Undone', { kind: 'danger', onClick: function () {
-           UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
-             ok: 'Delete All Records', typeToConfirm: 'DELETE' })
-             .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });
-         } }),
-         UI.button('Details', { kind: 'outline', onClick: function () {
+         UI.button('Detailed', { kind: 'outline', onClick: function () {
            UI.details({ title: 'Alex Morgan', subtitle: 'Team A · Captain', badges: [['Active', 'success'], ['Member since 2021', 'muted']],
              facts: [['Age', 29], ['Role', 'Lead'], ['Number', 9]],
              stats: [['Score', '8.4', 'average', 'success'], ['Entries', 42, 'this year'], ['Streak', '6', 'weeks']],
@@ -128,6 +118,16 @@
                { title: 'Results', rows: [['Completed', 38], ['Missed', 4, ['Low', 'muted']], ['Success rate', '90%', ['Excellent', 'success']]] },
                { title: 'Time', rows: [['Total', '63 h'], ['Average', '1.5 h']] }]],
                ['Last year', [{ title: 'Activity', rows: [['Entries', 31], ['Per week', '0.6', ['Fair', 'warning']]] }]]] });
+         } }),
+         UI.button('Confirmation', { kind: 'outline', onClick: function () {
+           UI.confirm({ title: 'Archive Records', block: ['Archives last year\'s records', 'Keeps this year\'s'], ok: 'Archive Records',
+             boxes: [UI.box('Archives', ['Records before 2026']), UI.box('Keeps', ['This year\'s records', 'Your settings'])] })
+             .then(function (yes) { notify(yes ? 'You said yes.' : 'Cancelled.', yes ? 'success' : 'info'); });
+         } }),
+         UI.button('Danger Confirmation', { kind: 'danger', onClick: function () {
+           UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
+             ok: 'Delete All Records', typeToConfirm: 'DELETE' })
+             .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });
          } })])
   ], "UI.modal({ title, body, size: 'sm' | 'lg', buttons: [{ label, kind, onClick }] })  ·  " +
      "UI.confirm({ title, block, boxes, ok, danger, typeToConfirm }).then(yes => …)  ·  UI.box(title, items, link), UI.boxes([...])  ·  " +
