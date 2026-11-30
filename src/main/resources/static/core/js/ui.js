@@ -802,7 +802,7 @@ window.UI = (function () {
     return row;
   }
 
-  /** A box of figures: its name, then [label, value, badge] rows (badge: [text, kind], or nothing). */
+  /** A box of figures: its name, then [label, value, badge] rows (badge: [text, kind, tip on hover], or nothing). */
   function figures(title, list) {
     var d = el('div', 'border rounded px-2 pt-1 ui-figures');
     d.appendChild(el('div', 'small fw-semibold mb-1 ui-title', title));
@@ -812,7 +812,7 @@ window.UI = (function () {
       tr.appendChild(el('td', 'text-muted text-nowrap', r[0]));
       tr.appendChild(el('td', 'text-end fw-semibold text-nowrap', r[1] == null ? '' : String(r[1])));
       var td = el('td', 'text-end');
-      if (r[2]) td.appendChild(badge(r[2][0], r[2][1]));
+      if (r[2]) { var b = badge(r[2][0], r[2][1]); if (r[2][2]) b.title = r[2][2]; td.appendChild(b); }
       tr.appendChild(td);
       tb.appendChild(tr);
     });
@@ -834,6 +834,7 @@ window.UI = (function () {
       var img = el('img', 'rounded-circle');
       img.src = image;
       img.alt = '';
+      img.referrerPolicy = 'no-referrer';   // (some picture servers refuse a request from another site)
       img.addEventListener('error', function () { circle.replaceChildren(document.createTextNode(initials || '')); });
       circle.appendChild(img);
     }
@@ -843,7 +844,8 @@ window.UI = (function () {
   /**
    * A details pop-up for one record (a project, a person, an account...): at the top a picture or initials, the name (the
    * title), a line under it, badges and facts ([[label, value]]: e.g. Owner You); then stat tiles ([[label, value, note, kind]]); then
-   * boxes of figures ({title, rows}) packed in columns, or tabs of them ([[label, content]]). Returns the modal.
+   * boxes of figures ({title, rows}) packed in columns, or tabs of them ([[label, content]]); body: anything else, under
+   * them. Returns the modal.
    */
   function details(opts) {
     var top = el('div', 'd-flex align-items-center gap-3 mb-3 ui-details-head');
@@ -892,14 +894,16 @@ window.UI = (function () {
     } else if (opts.sections) {
       body.push(packed(opts.sections));
     }
+    if (opts.body) body.push(opts.body);
     return modal({ title: opts.title, size: 'lg', body: body, buttons: opts.buttons });
   }
 
   /**
    * A pop-up made on the spot (and removed once closed): title, body (an element, text or a list; a long one scrolls
-   * inside) and buttons ([{label, kind, onClick (return false to keep it open)}]; Close if
+   * inside; opened from another pop-up, that one steps aside and comes back when this one closes) and buttons ([{label, kind, onClick (return false to keep it open)}]; Close if
    * none). note: muted text (or a link) on the footer's left. size: 'lg' for a wide one. Returns {el, body, close, buttons}.
    */
+  var shownModals = [];   // the kit's pop-ups showing (or stepped aside for one opened from them), newest last
   function modal(opts) {
     var m = el('div', 'modal fade');
     m.tabIndex = -1;
@@ -934,11 +938,24 @@ window.UI = (function () {
       foot.appendChild(btn);
       made.push(btn);
     });
+    var me = { el: m, bs: bs, aside: false };
+    var under = shownModals.length ? shownModals[shownModals.length - 1] : null;
     m.addEventListener('hidden.bs.modal', function () {
+      if (me.aside || shownModals.indexOf(me) < 0) return;   // stepped aside for a pop-up opened from it: back when that one closes
+      shownModals.splice(shownModals.indexOf(me), 1);
       if (opts.onClose) opts.onClose();
       m.remove();
+      if (under && under.aside) { under.aside = false; under.bs.show(); }
     });
-    bs.show();
+    shownModals.push(me);
+    if (under) {   // one pop-up at a time: the one under it hides first, then this one shows
+      under.aside = true;
+      var waiting = true;
+      under.el.addEventListener('hidden.bs.modal', function () { if (waiting) { waiting = false; bs.show(); } });
+      under.bs.hide();
+    } else {
+      bs.show();
+    }
     return { el: m, body: body, close: close, buttons: made };
   }
 
@@ -1321,9 +1338,9 @@ window.UI = (function () {
 
   var BADGES = { theme: 'theme-bg', success: 'text-bg-success', warning: 'text-bg-warning', danger: 'text-bg-danger',
                  info: 'text-bg-info', muted: 'text-bg-light border' };
-  /** A badge (a pill): kind theme, success, warning, danger, info or muted. */
+  /** A badge (a pill): kind theme, success, warning, danger, info or muted, or an app's own class (its colours). */
   function badge(text, kind) {
-    return el('span', 'badge rounded-pill ' + (BADGES[kind || 'muted'] || BADGES.muted), text);
+    return el('span', 'badge rounded-pill ' + (BADGES[kind || 'muted'] || kind), text);
   }
   /** A chip: a label with an × to remove it (onRemove; none: no ×). */
   function chip(text, onRemove) {

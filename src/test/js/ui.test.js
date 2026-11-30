@@ -164,6 +164,32 @@ test('UI.modal: normal size, scrolls, body and buttons; a button closes it unles
   assert.strictEqual(w.UI.modal({ title: 'x' }).el.querySelector('.modal-footer button').textContent, 'Close');
 });
 
+test('UI.modal from a pop-up: that one steps aside (hidden, kept), and comes back when this one closes', () => {
+  const w = load(['ui.js']);
+  const market = w.UI.modal({ title: 'All Markets', body: 'x' });
+  const player = w.UI.modal({ title: 'A Player', body: 'y' });
+  const shown = el => w.modals.find(m => m.el === el).shown;
+  assert.strictEqual(shown(market.el), false, 'the first steps aside');
+  assert.ok(w.document.body.contains(market.el), 'kept, to come back to');
+  assert.strictEqual(shown(player.el), true);
+  player.close();
+  assert.ok(!w.document.body.contains(player.el), 'the player pop-up is gone');
+  assert.strictEqual(shown(market.el), true, 'back to the first');
+  market.close();
+  assert.ok(!w.document.body.contains(market.el));
+  const next = w.UI.modal({ title: 'Later', body: 'z' });
+  assert.strictEqual(shown(next.el), true, 'nothing under it now: it just shows');
+});
+
+test('UI.badge: the kit\'s kinds, or an app\'s own class; a box of figures\' badge can have a tip', () => {
+  const w = load(['ui.js']);
+  assert.match(w.UI.badge('Good', 'success').className, /text-bg-success/);
+  assert.match(w.UI.badge('Great', 'grade-great').className, /badge rounded-pill grade-great$/);
+  assert.match(w.UI.badge('x').className, /text-bg-light border/);
+  const f = w.UI.figures('Attacking', [['Goals', 9, ['Great', 'grade-great', 'Top 10% for a forward']]]);
+  assert.strictEqual(f.querySelector('.badge').title, 'Top 10% for a forward');
+});
+
 test('UI.confirm: true once OK is pressed, false if closed; a word to type before OK works', async () => {
   const w = load(['ui.js']);
   const yes = w.UI.confirm({ title: 'Clear Data', block: ['Clears it'], boxes: [w.UI.box('Clears', ['Odds'])], ok: 'Clear Data' });

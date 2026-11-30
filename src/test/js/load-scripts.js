@@ -49,7 +49,10 @@ function load(files, options) {
     progress: (key, text) => { progressed[key] = text; },
     showError: (message) => notes.push({ message, type: 'danger' }),
     bootstrap: {
-      Modal: { getOrCreateInstance: el => { const m = { el, shown: false, show() { this.shown = true; }, hide() { this.shown = false; } }; modals.push(m); return m; } },
+      // (hide: as Bootstrap does once it's gone, 'hidden.bs.modal', so the kit's pop-ups remove themselves)
+      Modal: { getOrCreateInstance: el => { let m = modals.find(x => x.el === el); if (m) return m;
+        m = { el, shown: false, show() { this.shown = true; }, hide() { if (!this.shown) return; this.shown = false; el.dispatchEvent(new Event('hidden.bs.modal')); } };
+        modals.push(m); return m; } },
       Tooltip: { getInstance: () => null, getOrCreateInstance: () => ({ show() {} }) }
     },
     fetch: fakeFetch(options.routes || {}, calls),
