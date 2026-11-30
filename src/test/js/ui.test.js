@@ -659,3 +659,16 @@ test('UI.chart pie: a part per value in the series colours, in order; the total 
   const many = UI.chart({ type: 'pie', labels: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], values: [1, 1, 1, 1, 1, 1, 1] });
   assert.strictEqual(many.querySelectorAll('.ui-pie-legend li').length, 6, 'six parts at most');
 });
+
+test('UI.grid and UI.tile: tiles as many to a row as fit; each its name, note and buttons at the bottom; a kind colours it', () => {
+  const UI = load(['ui.js']).UI;
+  const g = UI.grid([{ title: 'Records', note: '128 saved', buttons: [UI.button('Open')] }, { title: 'Reminders', note: '3 due', kind: 'warning' }], 9);
+  assert.match(g.className, /ui-grid/);
+  assert.match(g.style.gridTemplateColumns, /minmax\(9rem, 1fr\)/);
+  const [a, b] = g.children;
+  assert.match(a.className, /border rounded/);
+  assert.strictEqual(a.querySelector('.ui-title').textContent, 'Records');
+  assert.match(a.textContent, /128 saved/);
+  assert.match(a.lastElementChild.className, /mt-auto/, 'its buttons at the bottom');
+  assert.match(b.className, /alert alert-warning/);
+});

@@ -231,3 +231,6 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
    from the card's top as from its side) */
 .ui-rows > tbody > tr > td { padding-top:.375rem !important; padding-bottom:.375rem !important; }
 .ui-rows > tbody > tr > td > :last-child { margin-bottom:0 !important; }   /* (e.g. the last of several choices) */
+
+/* tiles in a grid (UI.grid): as many to a row as fit, the same height */
+.ui-grid { display:grid; gap:.5rem; }

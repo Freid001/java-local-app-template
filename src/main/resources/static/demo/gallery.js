@@ -38,23 +38,11 @@
   function listed(rows) {
     return UI.rows(rows.map(function (r) { return [r[0], r[1], NOTES[r[0]]]; }));
   }
-  /** Pieces as tiles in a grid (as Notifications): each a bordered box (a red one if it's dangerous), its name, its
-   *  note, its button at the bottom. */
+  /** Pieces as tiles in a grid (UI.grid), as Notifications: a dangerous one red, as its block would be. */
   function grid(rows) {
-    var g = el('div', 'row g-2');
-    rows.forEach(function (r) {
-      // the same size and spacing as Notifications' blocks; a dangerous one red, as its block would be
-      var danger = /^Danger/.test(r[0]);
-      var col = el('div', 'col-md-4'), tile = el('div', (danger ? 'alert alert-danger mb-0' : 'border rounded') +
-        ' px-3 py-2 h-100 d-flex flex-column gallery-tile');
-      tile.append(el('div', 'fw-semibold ui-title mb-1', r[0]), el('div', danger ? null : 'text-muted', NOTES[r[0]] || ''));
-      var bottom = el('div', 'mt-auto pt-3');
-      [].concat(r[1]).forEach(function (x) { bottom.appendChild(x); });
-      tile.appendChild(bottom);
-      col.appendChild(tile);
-      g.appendChild(col);
-    });
-    return g;
+    return UI.grid(rows.map(function (r) {
+      return { title: r[0], note: NOTES[r[0]], kind: /^Danger/.test(r[0]) ? 'danger' : null, buttons: r[1] };
+    }), 14);
   }
   /** A small heading inside a section. */
   function sub(text) { return UI.heading(text); }
@@ -395,6 +383,14 @@
           costs: [['20 credits per list refresh'], ['300 credits per full refresh (about 4,000 a month)', true]],
           used: 9400, limit: 10000, text: '9,400 of 10,000 credits used · 600 left · resets on the 1st',
           right: ['2 more refreshes this month', 'About 2 refreshes a month at these settings'] }])] }));
+      // a card with a grid: tiles as many to a row as fit, each with its name, a short status and its button
+      var gridCol = el('div', 'col-md-6');
+      var open = function (name) { return UI.button('Open', { kind: 'outline', size: 'sm', onClick: function () { notify('Opens ' + name + '.', 'info'); } }); };
+      gridCol.appendChild(UI.card({ title: 'Card With Grid', body: [UI.grid([
+        { title: 'Records', note: '128 saved', buttons: [open('Records')] },
+        { title: 'Reminders', note: '3 due today', kind: 'warning', buttons: [open('Reminders')] },
+        { title: 'Backups', note: 'Last one yesterday', buttons: [open('Backups')] },
+        { title: 'Imports', note: 'None yet', buttons: [open('Imports')] }], 9)] }));
       var hCol = el('div', 'col-md-6');
       // a chart: spending per month, as bars or the trend as a line
       var months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], spent = [310, 280, 365, 240, 295, 230];
@@ -404,7 +400,7 @@
         ['galleryChartLine', 'Trend', [UI.chart({ type: 'line', title: 'Spending per month', labels: months, values: spent, format: money0 })]],
         ['galleryChartPie', 'Pie', [UI.chart({ type: 'pie', title: 'November by category', labels: ['Home', 'Food', 'Work', 'Other'],
           values: [120, 65, 30, 15], format: money0 })]]] }));
-      r.append(a, b, cc, hCol, sCol, d);
+      r.append(a, b, cc, hCol, sCol, d, gridCol);
       return r;
     })()
   ]);

@@ -26,7 +26,7 @@ test('Gallery: the cards (titles without "A"), the theme picker and the pop-up k
   const w = gallery();
   await settle();
   const cards = titles(w, '#gallery .card .card .card-header .ui-title');
-  assert.deepStrictEqual(cards, ['Card', 'Card With Tabs', 'Card With Table', 'Card With Chart', 'Card With Settings', 'Card Loading']);
+  assert.deepStrictEqual(cards, ['Card', 'Card With Tabs', 'Card With Table', 'Card With Chart', 'Card With Settings', 'Card Loading', 'Card With Grid']);
   assert.deepStrictEqual(w.document.querySelectorAll('#gallery input[name="galleryTheme"]').map(i => i.checked), [false, true], 'the theme in use is picked');
   const settings = w.document.querySelectorAll('#gallery .card .card').find(c => c.querySelector('.ui-title').textContent === 'Card With Settings');
   assert.strictEqual(settings.querySelectorAll('.card-footer .ui-usage').length, 2, 'the APIs\' usage in its footer, as in the betting app');
@@ -35,11 +35,11 @@ test('Gallery: the cards (titles without "A"), the theme picker and the pop-up k
   assert.strictEqual(loading.querySelector('.card-header .ui-head-btn').title, 'Play', 'Play / Pause next to the title, on every tab');
   const section = name => w.document.getElementById('gallery').children.find(c => c.querySelector && c.querySelector('.card-header .ui-title') &&
     c.querySelector('.card-header .ui-title').textContent === name);
-  const popups = section('Pop-ups').querySelectorAll('.gallery-tile .ui-title').map(d => d.textContent);
+  const popups = section('Pop-ups').querySelectorAll('.ui-tile-box .ui-title').map(d => d.textContent);
   assert.deepStrictEqual(popups, ['Basic', 'Form', 'Detailed', 'Confirmation', 'Danger Confirmation'], 'no Small or Large any more');
   assert.deepStrictEqual(section('Pop-ups').querySelectorAll('button').map(b => b.textContent.trim()), ['Try It', 'Try It', 'Try It', 'Try It', 'Try It']);
   assert.ok(!titles(w, '#gallery .ui-title').some(t => /^A /.test(t) || t === 'Tables'), 'no "A ..." titles, no Tables section');
-  section('Pop-ups').querySelectorAll('.gallery-tile').forEach(tile => assert.ok(tile.children[1].textContent, 'each pop-up tile has its note'));
+  section('Pop-ups').querySelectorAll('.ui-tile-box').forEach(tile => assert.ok(tile.children[1].textContent, 'each pop-up tile has its note'));
   for (const name of ['Inputs', 'Buttons', 'Badges, Chips, Bars and More']) {
     section(name).querySelector('table.ui-rows').children[0].children.forEach(tr => {   // (its own rows, not tables inside)
       const cell = tr.children[1];
@@ -83,7 +83,7 @@ test('Gallery: Live: Play adds a line on top (NEW, +1), Pause stops the refresh'
 test('Gallery: the Form pop-up: Save checks it first, then the pop-up closes', async () => {
   const w = gallery();
   await settle();
-  const tile = w.document.querySelectorAll('#gallery .gallery-tile').find(t => t.querySelector('.ui-title').textContent === 'Form');
+  const tile = w.document.querySelectorAll('#gallery .ui-tile-box').find(t => t.querySelector('.ui-title').textContent === 'Form');
   tile.querySelector('button').click();
   const pop = w.document.body.children.filter(c => /\bmodal\b/.test(c.className)).pop();
   assert.strictEqual(pop.querySelector('.modal-title').textContent, 'Add Record');

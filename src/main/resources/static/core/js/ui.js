@@ -39,6 +39,8 @@
 // Tables      UI.table({columns, rows, search, totals, empty, sort, onRow, actions})   (.add(row): a new row on top,
 //               highlighted; onRow(row): the whole row opens it; actions: [[icon, title, onClick(row)]] e.g. edit, trash;
 //               .remove(row), .redraw())
+// Grids       UI.grid([UI.tile({title, note, kind, buttons}) or the same as an object], minRem)   tiles as many to a row
+//               as fit, the same height, their buttons at the bottom
 // Forms       UI.form({fields, values, onSave, onCancel, saveLabel})   a record's fields as rows, Save (checks first) and
 //               Cancel; .values(), .fill(values), .reset()
 // Charts      UI.chart({type: 'bar' | 'line', labels, values, format, title})   one series, in the theme's colour;
@@ -360,6 +362,29 @@ window.UI = (function () {
     });
     wrap.append(svg, legend);
     return wrap;
+  }
+
+  /**
+   * A tile: a bordered box (a coloured block with kind: success, warning, danger, info) with its name, a short note, and
+   * its button(s) at the bottom, so tiles side by side line up. opts: {title, note, kind, buttons}.
+   */
+  function tile(opts) {
+    var d = el('div', (opts.kind ? 'alert alert-' + opts.kind + ' mb-0' : 'border rounded') + ' px-3 py-2 h-100 d-flex flex-column ui-tile-box');
+    d.appendChild(el('div', 'fw-semibold ui-title mb-1', opts.title));
+    if (opts.note) d.appendChild(fill(el('div', opts.kind ? null : 'text-muted'), opts.note));
+    if (opts.buttons) {
+      var bottom = el('div', 'mt-auto pt-3 d-flex flex-wrap gap-2');
+      fill(bottom, opts.buttons);
+      d.appendChild(bottom);
+    }
+    return d;
+  }
+  /** Tiles in a grid: as many to a row as fit (each at least minRem wide, 12 by default), all the same height. */
+  function grid(tiles, minRem) {
+    var g = el('div', 'ui-grid');
+    g.style.gridTemplateColumns = 'repeat(auto-fill, minmax(' + (minRem || 12) + 'rem, 1fr))';
+    tiles.forEach(function (t) { g.appendChild(t && t.nodeType ? t : tile(t)); });
+    return g;
   }
 
   /** A small icon for a card's header (e.g. Pause / Play): no box, the header's colour, its title on hover. */
@@ -1223,6 +1248,6 @@ window.UI = (function () {
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
     modal: modal, confirm: confirm, table: table, rows: rows,
     toggle: toggle, multiToggle: multiToggle, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
-    date: date, heading: heading, headButton: headButton, form: form, chart: chart, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip
+    date: date, heading: heading, headButton: headButton, tile: tile, grid: grid, form: form, chart: chart, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip
   };
 })();
