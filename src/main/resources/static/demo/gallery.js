@@ -183,11 +183,11 @@
   // ---------------------------------------------------------------- pop-ups
   section('Pop-ups', null, [
     UI.rows([
-      ['Basic', UI.button('Open', { kind: 'outline', onClick: function () {
+      ['Basic', UI.button('Open', { kind: 'outline', size: 'sm', onClick: function () {
            UI.modal({ title: 'Basic', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
              UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/gallery'))])] });
          } }), 'For most things.'],
-      ['Detailed', UI.button('Open', { kind: 'outline', onClick: function () {
+      ['Detailed', UI.button('Open', { kind: 'outline', size: 'sm', onClick: function () {
            UI.details({ title: 'Kitchen Renovation', subtitle: 'Home · Started March 2026',
              badges: [['On Track', 'success'], ['Due June', 'muted']],
              facts: [['Owner', 'You'], ['Budget', '£8,000'], ['Due', '30 Jun']],
@@ -198,12 +198,12 @@
                { title: 'Time', rows: [['Hours', 36], ['Per Week', 9]] }]],
                ['Overall', [{ title: 'Tasks', rows: [['Done', 30], ['Open', 20, ['On Track', 'success']]] }]]] });
          } }), 'Everything about one record.'],
-      ['Confirmation', UI.button('Open', { kind: 'outline', onClick: function () {
+      ['Confirmation', UI.button('Open', { kind: 'outline', size: 'sm', onClick: function () {
            UI.confirm({ title: 'Archive Records', block: ['Archives last year\'s records', 'Keeps this year\'s'], ok: 'Archive Records',
              boxes: [UI.box('Archives', ['Records before 2026']), UI.box('Keeps', ['This year\'s records', 'Your settings'])] })
              .then(function (yes) { notify(yes ? 'You said yes.' : 'Cancelled.', yes ? 'success' : 'info'); });
          } }), 'Asks before doing something.'],
-      ['Danger Confirmation', UI.button('Open', { kind: 'danger', onClick: function () {
+      ['Danger Confirmation', UI.button('Open', { kind: 'danger', size: 'sm', onClick: function () {
            UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
              ok: 'Delete All Records', typeToConfirm: 'DELETE' })
              .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });
