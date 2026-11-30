@@ -24,7 +24,7 @@ test('Gallery: every section, in order, with no error', async () => {
   const root = w.document.getElementById('gallery');
   assert.strictEqual(root.querySelector('h1').textContent, 'Gallery');
   const sections = root.children.filter(c => /\bcard\b/.test(c.className)).map(c => c.querySelector('.card-header .ui-title').textContent);
-  assert.deepStrictEqual(sections, ['Inputs', 'Buttons', 'Badges, Chips, Bars and More', 'Notifications', 'Pop-ups', 'Card Body Templates', 'Card Footer Templates']);
+  assert.deepStrictEqual(sections, ['Inputs', 'Buttons', 'Badges, Chips, Bars and More', 'Notification Templates', 'Pop-up Templates', 'Card Body Templates', 'Card Footer Templates']);
   assert.deepStrictEqual(w.notes.filter(n => n.type === 'danger'), [], 'no errors shown');
 });
 
@@ -49,11 +49,11 @@ test('Gallery: the cards (titles without "A"), the theme picker and the pop-up k
   assert.deepStrictEqual(loading.querySelectorAll('.nav-link').map(b => b.textContent), ['Once', 'Steps', 'Stream']);
   assert.strictEqual(loading.querySelector('.card-header .ui-head-btn').title, 'Play', 'Play / Pause next to the title, on every tab');
   const section = name => sectionOf(w, name);
-  const popups = section('Pop-ups').querySelectorAll('.ui-tile-box .ui-title').map(d => d.textContent);
+  const popups = section('Pop-up Templates').querySelectorAll('.ui-tile-box .ui-title').map(d => d.textContent);
   assert.deepStrictEqual(popups, ['Basic', 'Form', 'Detailed', 'Confirmation', 'Danger Confirmation'], 'no Small or Large any more');
-  assert.deepStrictEqual(section('Pop-ups').querySelectorAll('button').map(b => b.textContent.trim()), ['Try It', 'Try It', 'Try It', 'Try It', 'Try It']);
+  assert.deepStrictEqual(section('Pop-up Templates').querySelector('.tab-pane').querySelectorAll('button').map(b => b.textContent.trim()), ['Try It', 'Try It', 'Try It', 'Try It', 'Try It']);
   assert.ok(!titles(w, '#gallery .ui-title').some(t => /^A /.test(t) || t === 'Tables'), 'no "A ..." titles, no Tables section');
-  section('Pop-ups').querySelectorAll('.ui-tile-box').forEach(tile => assert.ok(tile.children[1].textContent, 'each pop-up tile has its note'));
+  section('Pop-up Templates').querySelectorAll('.ui-tile-box').forEach(tile => assert.ok(tile.children[1].textContent, 'each pop-up tile has its note'));
   for (const name of ['Inputs', 'Buttons', 'Badges, Chips, Bars and More']) {
     section(name).querySelector('table.ui-rows').children[0].children.forEach(tr => {   // (its own rows, not tables inside)
       const cell = tr.children[1];
@@ -145,4 +145,20 @@ test('Gallery: each templates section has Visual and Code tabs; Code shows each 
   const table = sectionOf(w, 'Card Body Templates').querySelectorAll('pre.ui-code').find(p => /Card With Table/.test(p.textContent));
   assert.match(table.textContent, /Cards\.table\(\{\n  title: 'Card With Table',.*\n  columns: \[\n/s, 'the real code, laid out neatly');
   assert.match(sectionOf(w, 'Card Footer Templates').textContent, /footer: Footers\.usage\(\[/);
+});
+
+test('Gallery: Pop-up and Notification Templates have Visual and Code tabs: each pop-up\'s and notification\'s own code', async () => {
+  const w = gallery();
+  await settle();
+  const pop = sectionOf(w, 'Pop-up Templates');
+  assert.deepStrictEqual(pop.children[0].querySelectorAll('.nav-link').map(b => b.textContent), ['Visual', 'Code']);
+  const popCode = pop.querySelectorAll('pre.ui-code').map(p => p.closest('.card').querySelector('.ui-title').textContent);
+  assert.deepStrictEqual(popCode, ['Basic', 'Form', 'Detailed', 'Confirmation', 'Danger Confirmation']);
+  assert.match(pop.querySelectorAll('pre.ui-code')[3].textContent, /^UI\.confirm\(\{\n  title: 'Archive Records',[^]*\}\)\.then\(function \(yes\)/);
+  const note = sectionOf(w, 'Notification Templates');
+  const noteCode = note.querySelectorAll('pre.ui-code');
+  assert.deepStrictEqual(noteCode.map(p => p.closest('.card').querySelector('.ui-title').textContent),
+    ['Info', 'Info: Progress', 'Info: Steps', 'Success', 'Warning', 'Danger']);
+  assert.strictEqual(noteCode[3].textContent, "notify('Saved.', 'success');");
+  assert.match(noteCode[1].textContent, /^progress\('gallerySpin', 'Connecting…'\);/);
 });

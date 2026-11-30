@@ -434,23 +434,30 @@ window.UI = (function () {
       var out = '';
       nodes.forEach(function (k) {
         var line = out.slice(out.lastIndexOf('\n') + 1), at = out.indexOf('\n') < 0 ? col + out.length : line.length;
-        if (k.t !== 'group') { out += k.v; return; }
+        if (k.t !== 'group') { if (k.v === '.') out = out.replace(/\) +$/, ')'); out += k.v; return; }   // (a .then( on its own line: joined on)
         var f = flat([k]);
         if (at + f.length <= width) { out += f; return; }
         var list = items(k.kids, ',');
         if (k.o === '(' && list.length === 1) { out += '(' + layout(trim(list[0]), indent, at + 1) + ')'; return; }
         // a call whose last argument is an object, list or function: the others stay on the line, the last opens there
         var last = list.length > 1 ? trim(list[list.length - 1]) : null, lastEnd = last && last[last.length - 1];
-        if (k.o === '(' && lastEnd && lastEnd.t === 'group' && lastEnd.o !== '(') {
+        if (k.o === '(' && lastEnd && lastEnd.t === 'group' && lastEnd.o === '{') {
           var lead = '(' + list.slice(0, -1).map(function (it) { return flat(it).trim(); }).join(', ') + ', ';
           if (at + lead.length + flat(last).indexOf(lastEnd.o) + 1 <= width) { out += lead + layout(last, indent, at + lead.length) + ')'; return; }
         }
-        if (k.o === '{' && list.length === 1 && items(list[0], ';').length > 1) list = items(list[0], ';').map(function (st) { return st.concat([{ t: 'text', v: ';' }]); });
+        if (k.o === '{' && list.length === 1 && items(list[0], ';').length > 1) list = items(list[0], ';').map(endStatement);
         var body = list.map(function (it) { return pad(indent + 2) + layout(trim(it), indent + 2, indent + 2); });
         var semi = list.length && flat(list[0]).trim().slice(-1) === ';';
         out += k.o + '\n' + body.join(semi ? '\n' : ',\n') + '\n' + pad(indent) + k.c;
       });
       return out.replace(/ +\n/g, '\n');
+    }
+    /** A statement with its ; (not after a closing brace: if (…) { … } has none). */
+    function endStatement(st) {
+      st = trim(st);
+      var end = st[st.length - 1];
+      return end && end.t === 'group' && end.o === '{' && !/=\s*$/.test(flat(st.slice(0, -1))) && /\)\s*$/.test(flat(st.slice(0, -1))) ? st
+        : st.concat([{ t: 'text', v: ';' }]);
     }
     function trim(nodes) {   // without the spaces at its ends
       nodes = nodes.slice();
@@ -458,7 +465,11 @@ window.UI = (function () {
       while (nodes.length && nodes[nodes.length - 1].t === 'text' && nodes[nodes.length - 1].v === ' ') nodes.pop();
       return nodes;
     }
-    return layout(trim(root.kids), 0, 0).replace(/ {2,}(?=\S)/g, function (m, off, all) {
+    // several statements: one after another, each laid out on its own
+    var statements = items(root.kids, ';');
+    var laidOut = statements.length > 1 ? statements.map(function (st) { return layout(endStatement(st), 0, 0); }).join('\n')
+      : layout(trim(root.kids), 0, 0);
+    return laidOut.replace(/ {2,}(?=\S)/g, function (m, off, all) {
       return all.lastIndexOf('\n', off) === off - 1 || off === 0 ? m : ' ';   // (spaces at a line's start are its indent)
     });
   }
