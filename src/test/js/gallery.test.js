@@ -15,7 +15,7 @@ const titles = (w, sel) => w.document.querySelectorAll(sel).map(e => e.textConte
 const sectionOf = (w, name) => w.document.getElementById('gallery').children.find(c => c.querySelector && c.querySelector('.card-header .ui-title') &&
   c.querySelector('.card-header .ui-title').textContent === name);
 /** The cards in a section (Card Templates, Footer Templates): their titles, or one of them. */
-const cardsIn = (w, name) => sectionOf(w, name).querySelectorAll('.card .card');
+const cardsIn = (w, name) => sectionOf(w, name).querySelector('.tab-pane').querySelectorAll('.card');   // (the Visual tab's)
 const cardOf = (w, title) => w.document.querySelectorAll('#gallery .card .card').find(c => c.querySelector('.ui-title').textContent === title);
 
 test('Gallery: every section, in order, with no error', async () => {
@@ -138,7 +138,9 @@ test('Gallery: each templates section has Visual and Code tabs; Code shows each 
     const code = sec.querySelectorAll('pre.ui-code');
     assert.strictEqual(code.length, count, name + ': a block of code for each example');
     assert.match(code[0].textContent, first);
-    assert.strictEqual(sec.querySelectorAll('.ui-heading').length >= count, true, 'each under its title');
+    const codeCards = code.map(pre => pre.closest('.card'));
+    assert.ok(codeCards.every(c => c.querySelector('.card-header .ui-title').textContent), 'each in a card with its title');
+    assert.ok(codeCards.every(c => !c.querySelector('.nav-link')), 'just the title and the code: no tabs');
   }
   const table = sectionOf(w, 'Card Body Templates').querySelectorAll('pre.ui-code').find(p => /Card With Table/.test(p.textContent));
   assert.match(table.textContent, /Cards\.table\(\{ title: 'Card With Table'.*\n\s+columns:/s, 'the real code, line by line');

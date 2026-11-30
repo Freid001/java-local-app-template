@@ -335,16 +335,18 @@
     var cut = indent === 99 ? 0 : Math.max(0, indent - 2);   // (the lines under the first, two spaces in)
     return lines.map(function (l, i) { return i ? l.slice(cut) : l; }).join('\n');
   }
-  /** A templates section: Visual (each example, two to a row) and Code (each example's code, under its title). */
+  /**
+   * A templates section: Visual (each example, two to a row) and Code (in the same places, a card for each: its title,
+   * and the code that makes it).
+   */
   function templates(title, examples) {
-    var code = el('div');
-    examples.forEach(function (fn) {
+    var code = examples.map(function (fn) {
       var src = codeOf(fn), name = (src.match(/title: '([^']+)'/) || [0, ''])[1];
-      code.append(UI.heading(name), el('pre', 'ui-code', src));
+      return UI.card({ title: name, body: [el('pre', 'ui-code', src)] });
     });
     var id = 'gallery' + title.replace(/\W/g, '');
     root.appendChild(UI.card({ title: title, tabs: [[id + 'Visual', 'Visual', [pairs(examples.map(function (fn) { return fn(); }))]],
-      [id + 'Code', 'Code', [code]]] }));
+      [id + 'Code', 'Code', [pairs(code)]]] }));
   }
   templates('Card Body Templates', cardExamples);
 
