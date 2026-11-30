@@ -240,11 +240,11 @@
   // ---------------------------------------------------------------- pop-ups
   section('Pop-ups', null, [
     grid([
-      ['Basic', [UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
+      ['Basic', [UI.button('Try It', { kind: 'outline', size: 'sm', onClick: function () {
            UI.modal({ title: 'Basic', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
              UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/gallery'))])] });
          } })]],
-      ['Form', [UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
+      ['Form', [UI.button('Try It', { kind: 'outline', size: 'sm', onClick: function () {
         var m, f = UI.form({ fields: [{ key: 'name', label: 'Name', required: true, placeholder: 'What it was' },
           { key: 'amount', label: 'Amount', type: 'money', required: true, placeholder: '0.00' }, { key: 'date', label: 'Date', type: 'date' },
           { key: 'category', label: 'Category', type: 'select', options: [['Home', 'Home'], ['Work', 'Work'], ['Food', 'Food']] }],
@@ -253,7 +253,7 @@
           onSave: function (v) { return work(600).then(function () { m.close(); notify('Added ' + v.name + '.', 'success'); }); } });
         m = UI.modal({ title: 'Add Record', body: f, buttons: [] });
       } })]],
-      ['Detailed', [UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
+      ['Detailed', [UI.button('Try It', { kind: 'outline', size: 'sm', onClick: function () {
            UI.details({ title: 'Kitchen Renovation', subtitle: 'Home · Started March 2026',
              badges: [['On Track', 'success'], ['Due June', 'muted']],
              facts: [['Owner', 'You'], ['Budget', '£8,000'], ['Due', '30 Jun']],
@@ -264,12 +264,12 @@
                { title: 'Time', rows: [['Hours', 36], ['Per Week', 9]] }]],
                ['Overall', [{ title: 'Tasks', rows: [['Done', 30], ['Open', 20, ['On Track', 'success']]] }]]] });
          } })]],
-      ['Confirmation', [UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
+      ['Confirmation', [UI.button('Try It', { kind: 'outline', size: 'sm', onClick: function () {
            UI.confirm({ title: 'Archive Records', block: ['Archives last year\'s records', 'Keeps this year\'s'], ok: 'Archive Records',
              boxes: [UI.box('Archives', ['Records before 2026']), UI.box('Keeps', ['This year\'s records', 'Your settings'])] })
              .then(function (yes) { notify(yes ? 'You said yes.' : 'Cancelled.', yes ? 'success' : 'info'); });
          } })]],
-      ['Danger Confirmation', [UI.button('Open Pop-up', { kind: 'danger', size: 'sm', onClick: function () {
+      ['Danger Confirmation', [UI.button('Try It', { kind: 'danger', size: 'sm', onClick: function () {
            UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
              ok: 'Delete All Records', typeToConfirm: 'DELETE' })
              .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });

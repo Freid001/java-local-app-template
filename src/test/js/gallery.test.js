@@ -37,7 +37,7 @@ test('Gallery: the cards (titles without "A"), the theme picker and the pop-up k
     c.querySelector('.card-header .ui-title').textContent === name);
   const popups = section('Pop-ups').querySelectorAll('.gallery-tile .ui-title').map(d => d.textContent);
   assert.deepStrictEqual(popups, ['Basic', 'Form', 'Detailed', 'Confirmation', 'Danger Confirmation'], 'no Small or Large any more');
-  assert.deepStrictEqual(section('Pop-ups').querySelectorAll('button').map(b => b.textContent.trim()), ['Open Pop-up', 'Open Pop-up', 'Open Pop-up', 'Open Pop-up', 'Open Pop-up']);
+  assert.deepStrictEqual(section('Pop-ups').querySelectorAll('button').map(b => b.textContent.trim()), ['Try It', 'Try It', 'Try It', 'Try It', 'Try It']);
   assert.ok(!titles(w, '#gallery .ui-title').some(t => /^A /.test(t) || t === 'Tables'), 'no "A ..." titles, no Tables section');
   section('Pop-ups').querySelectorAll('.gallery-tile').forEach(tile => assert.ok(tile.children[1].textContent, 'each pop-up tile has its note'));
   for (const name of ['Inputs', 'Buttons', 'Badges, Chips, Bars and More']) {
