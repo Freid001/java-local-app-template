@@ -119,6 +119,15 @@ window.Settings = (function () {
 
   // ---------------------------------------------------------------- theme, On | Off, usage bars
 
+  /** Mode: Light | Dark | Auto (as the computer is set), under Theme; picked: the page changes straight away. */
+  function modes(current) {
+    if (!$('modes')) return;
+    $('modes').replaceChildren(UI.toggle('mode', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']], current, function (m) {
+      if (window.applyMode) window.applyMode(m);
+      F.sendJson('/api/settings/mode?key=' + encodeURIComponent(m)).catch(function (e) { notify(e.message, 'danger'); });
+    }));
+  }
+
   /** Theme: one button group, each with a little square of its colour; picked: every page's colours change. */
   function themes(list, current) {
     var group = $('themes');
@@ -175,6 +184,7 @@ window.Settings = (function () {
       (s.keys || []).forEach(function (k) { keys[k.name] = k; });
       if ($('keys')) $('keys').replaceChildren(UI.rows((s.keys || []).map(keyRow)));
       themes(s.themes || [], s.theme);
+      modes(s.mode || 'auto');
       listeners.forEach(function (fn) { fn(s); });
       emit('settings:loaded', s);
       return s;

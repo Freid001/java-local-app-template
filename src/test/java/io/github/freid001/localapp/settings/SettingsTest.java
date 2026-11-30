@@ -103,6 +103,17 @@ class SettingsTest {
     }
 
     @Test
+    void modeIsLightDarkOrAutoAndStartsAuto() {
+        Settings s = TestApp.settings(store);
+        assertThat(s.mode()).as("as the computer is set, to start with").isEqualTo("auto");
+        s.setMode("dark");
+        assertThat(s.mode()).isEqualTo("dark");
+        assertThat(s.saved("mode")).contains("dark");
+        assertThatThrownBy(() -> s.setMode("dim")).isInstanceOf(IllegalArgumentException.class);
+        assertThat(s.mode()).isEqualTo("dark");
+    }
+
+    @Test
     void onlyAThemeThereIsCanBePicked() {
         Settings s = TestApp.settings(store);
         s.setTheme("yellow");

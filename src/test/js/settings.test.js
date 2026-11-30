@@ -7,7 +7,7 @@ const { load, settle } = require('./load-scripts');
 // General's footer, the folder picker; Setup's: its Storage and API Keys steps' boxes
 const PICKER = ['folderPicker', 'folderPickerQuick', 'folderPickerPath', 'folderPickerList', 'folderPickerNew', 'folderPickerOk']
   .map(id => '<div id="' + id + '"></div>').join('') + '<input id="folderPickerName"><input id="folderPickerNewName">';
-const HTML = '<div id="themes"></div><div id="generalFooter"></div><div id="storageCard"></div><div id="keysCard"></div>' + PICKER;
+const HTML = '<div id="themes"></div><div id="modes"></div><div id="generalFooter"></div><div id="storageCard"></div><div id="keysCard"></div>' + PICKER;
 const SETUP_HTML = '<div id="themes"></div><div id="storage"></div><div id="keys"></div>' + PICKER;
 /** The pop-up open now (the kit's: the last one added to the page). */
 const popUp = w => w.document.body.children.filter(c => /\bmodal\b/.test(c.className)).pop();
@@ -27,9 +27,10 @@ function quiet(w) { w.notify = (message, type) => w.notes.push({ message, type }
 function page(opts) {
   opts = opts || {};
   const w = load(['app.js', 'ui.js', 'cards.js', 'folder-picker.js', 'settings.js'], { html: opts.html || HTML, routes: Object.assign({
-    '/api/settings': { keys: [KEY], ready: true, keysSet: true, theme: 'black', themes: THEMES, sounds: true },
+    '/api/settings': { keys: [KEY], ready: true, keysSet: true, theme: 'black', mode: 'auto', themes: THEMES, sounds: true },
     '/api/settings/storage': STORAGE,
     'POST /api/settings/theme?key=green': { theme: 'green' },
+    'POST /api/settings/mode?key=dark': { mode: 'dark' },
     'POST /api/settings/storage/clear': STORAGE,
     'POST /api/settings/storage/delete': {},
     'POST /api/settings/reset': { reset: true },
@@ -40,6 +41,22 @@ function page(opts) {
   quiet(w);
   return w;
 }
+
+test('Settings: Mode under Theme (Light | Dark | Auto), Auto to start with; picking Dark switches the page and saves it', async () => {
+  const w = page();
+  const applied = [];
+  w.applyMode = m => applied.push(m);   // (fragments.html's: sets the page light or dark)
+  await settle();
+  const modes = w.document.getElementById('modes');
+  assert.deepStrictEqual(modes.querySelectorAll('label').map(l => l.textContent), ['Light', 'Dark', 'Auto']);
+  assert.strictEqual(w.document.getElementById('mode-auto').checked, true);
+  const dark = w.document.getElementById('mode-dark');
+  dark.checked = true;
+  dark.dispatchEvent(new w.Event('change'));
+  await settle();
+  assert.deepStrictEqual(applied, ['dark'], 'straight away');
+  assert.ok(w.calls.some(c => c.url === '/api/settings/mode?key=dark'), 'saved');
+});
 
 test('Settings: the themes as buttons, the one picked checked; picking one saves it and recolours the page', async () => {
   const w = page();

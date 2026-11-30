@@ -19,6 +19,12 @@
                             <div class="col-4"><div class="border rounded overflow-hidden h-100 small"><div class="theme-swatch-bar" style="background:color-mix(in srgb, var(--theme) 55%, #fff)"></div><div class="px-2 py-1"><div class="fw-semibold text-body">Light</div><div class="text-muted">Highlights</div></div></div></div>
                         </div></td>
                 </tr>
+                <!-- Mode: Light | Dark | Auto (settings.js), every page -->
+                <tr>
+                    <td class="text-nowrap fw-semibold">Mode</td>
+                    <td><div id="modes"><span class="text-muted">Loading…</span></div>
+                        <div class="text-muted small mt-1">Light or dark pages. Auto follows your computer's setting.</div></td>
+                </tr>
                 <th:block th:each="p : ${@slots.in('generalRows')}"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></th:block>
 </tbody></table>
 

@@ -41,6 +41,7 @@ public class Settings {
         this.store = store;
         this.apps = apps;
         defaults.put("theme", "black");
+        defaults.put("mode", "auto");   // light, dark, or auto: as the computer is set
         apps.forEach(a -> {
             defaults.putAll(a.values());
             defaultLists.putAll(a.lists());
@@ -198,5 +199,22 @@ public class Settings {
         }
         save("theme", key);
         theme = null;
+    }
+
+    // ---------------------------------------------------------------- mode
+
+    /** Light or dark pages, or auto (as the computer is set). */
+    public static final java.util.List<String> MODES = java.util.List.of("light", "dark", "auto");
+
+    public String mode() {
+        String m = get("mode");
+        return MODES.contains(m) ? m : "auto";
+    }
+
+    public void setMode(String key) {
+        if (!MODES.contains(key)) {
+            throw new IllegalArgumentException("Unknown mode: " + key);
+        }
+        save("mode", key);
     }
 }

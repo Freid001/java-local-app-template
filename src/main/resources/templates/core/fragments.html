@@ -30,6 +30,20 @@
                      dbFile: /*[[${app != null ? app.dbFile() : 'local-app.db'}]]*/ 'local-app.db',
                      home: /*[[${app != null ? app.home : '/'}]]*/ '/' };
     </script>
+    <!-- Light or dark (Settings → General → Mode), set before the page draws so it never flashes white; Auto follows
+         the computer's setting, and changes with it. window.applyMode(mode) switches it straight away. -->
+    <script th:inline="javascript">
+      window.applyMode = function (mode) {
+        var media = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+        var dark = mode === 'dark' || (mode !== 'light' && !!media && media.matches);
+        document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-mode', mode || 'auto');
+      };
+      window.applyMode(/*[[${mode}]]*/ 'auto');
+      if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+        if (document.documentElement.getAttribute('data-mode') === 'auto') window.applyMode('auto');
+      });
+    </script>
     <!-- the theme picked in Settings (one of a fixed list, so safe to write out as is) -->
     <style th:if="${theme != null}" th:inline="css">
       :root { --theme:[(${theme.color})]; --theme-hover:[(${theme.hover})]; --theme-rgb:[(${theme.rgb})];

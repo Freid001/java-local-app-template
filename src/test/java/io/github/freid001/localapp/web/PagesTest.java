@@ -141,6 +141,9 @@ class PagesTest {
                 // Template Overlay: the template's setting, in an app's Settings, its overlay on all of the app's pages
                 .contains("Template Overlay").contains("id=\"showTemplates\"");
         assertThat(notes).contains("/core/js/inspect.js");
+        // Mode: under Theme in Settings; every page starts light or dark before it draws
+        assertThat(settings).contains("id=\"modes\"");
+        assertThat(notes).contains("data-bs-theme").contains("window.applyMode(\"auto\")");
         assertThat(get("/setup").headers().firstValue("Location").orElse("")).endsWith("/settings");
         assertThat(get("/home").statusCode()).isEqualTo(200);
         assertThat(List.of(get("/api/app/status").statusCode())).containsExactly(200);

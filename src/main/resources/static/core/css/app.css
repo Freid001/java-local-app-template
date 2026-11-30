@@ -285,3 +285,11 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 .ui-inspect-label:hover { opacity:.25; }   /* hover a label to see what's under it (and its options) */
 .ui-inspect-pill { position:fixed; left:.75rem; bottom:.75rem; z-index:2001; border:0; border-radius:2rem;
   padding:.3rem .8rem; font-size:.8rem; font-weight:700; color:#000; background:#00e676; box-shadow:0 2px 8px rgba(0,0,0,.25); }
+
+/* Dark mode (Settings → General → Mode): Bootstrap's dark colours (data-bs-theme), and the kit's own whites follow.
+   The theme's colour as text (links, outline buttons) is lightened, so a dark theme (Black) still reads on dark. */
+html[data-bs-theme=dark] { --theme-ink:color-mix(in srgb, var(--theme) 35%, #fff); }
+[data-bs-theme=dark] body { color:var(--bs-body-color); background:#15171a; }
+[data-bs-theme=dark] .card { background:var(--bs-body-bg); border-color:var(--bs-border-color); }
+[data-bs-theme=dark] :is(.ui-tile, .ui-chip, .ui-stat, .ui-avatar) { background:var(--bs-body-bg); }
+[data-bs-theme=dark] .site-bar { box-shadow:0 2px 6px rgba(0,0,0,.5); }

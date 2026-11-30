@@ -53,6 +53,12 @@ public class PageModel {
         return app;
     }
 
+    /** Light, dark or auto (as the computer is set): the page starts in it (fragments.html). */
+    @ModelAttribute("mode")
+    public String mode() {
+        return settings.mode();
+    }
+
     /** {key, color, hover, rgb, text, textRgb, ink, accent} (a map, which the page templates read directly). */
     @ModelAttribute("theme")
     public Map<String, Object> theme() {

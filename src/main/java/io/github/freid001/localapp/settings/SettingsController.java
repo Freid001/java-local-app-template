@@ -78,6 +78,7 @@ public class SettingsController {
         out.put("ready", setup.ready());
         out.put("keysSet", keys.allSet());
         out.put("theme", settings.theme().key());
+        out.put("mode", settings.mode());
         List<Map<String, Object>> themes = new ArrayList<>();
         Theme.ALL.forEach(t -> themes.add(t.toMap()));   // as maps: Json.write doesn't write records
         out.put("themes", themes);
@@ -118,6 +119,14 @@ public class SettingsController {
     public ResponseEntity<String> theme(@RequestParam String key) {
         settings.setTheme(key);
         return Json.ok(Map.of("theme", key));
+    }
+
+    /** Light, dark or auto (as the computer is set): every page. */
+    @PostMapping("/api/settings/mode")
+    @ResponseBody
+    public ResponseEntity<String> mode(@RequestParam String key) {
+        settings.setMode(key);
+        return Json.ok(Map.of("mode", key));
     }
 
     /** Reset Default Settings: every setting back to its default (the API keys and data stay). */
