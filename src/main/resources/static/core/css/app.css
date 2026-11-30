@@ -224,3 +224,6 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 .card-body > .ui-table:only-child :is(th, td):first-child { padding-left:1rem; }
 .card-body > .ui-table:only-child :is(th, td):last-child { padding-right:1rem; }
 .card-body > .ui-table:only-child tfoot td { border-bottom:0; }
+
+/* usage boxes: side by side while each has 16rem, else under each other (follows the card, not the window) */
+.ui-usages { display:grid; grid-template-columns:repeat(auto-fit, minmax(16rem, 1fr)); gap:1rem; }

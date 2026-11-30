@@ -264,7 +264,7 @@ window.UI = (function () {
    */
   function chart(opts) {
     if (opts.type === 'pie') return pie(opts);
-    var NS = 'http://www.w3.org/2000/svg', W = 900, H = 220, L = 48, R = 8, T = 10, B = 26;
+    var NS = 'http://www.w3.org/2000/svg', W = 600, H = 220, L = 48, R = 8, T = 10, B = 26;
     var labels = opts.labels || [], values = opts.values || [], fmt = opts.format || function (v) { return String(v); };
     var wrap = el('div', 'ui-chart');
     var svg = document.createElementNS(NS, 'svg');
@@ -1180,10 +1180,10 @@ window.UI = (function () {
     d.appendChild(bar);
     return d;
   }
-  /** Usage boxes side by side (two to a row), the same height. */
+  /** Usage boxes side by side while there's room for them (under each other in a narrow card), the same height. */
   function usages(list) {
-    var grid = el('div', 'row g-3');
-    list.forEach(function (u) { var col = el('div', 'col-md-6'); col.appendChild(usage(u)); grid.appendChild(col); });
+    var grid = el('div', 'ui-usages');
+    list.forEach(function (u) { grid.appendChild(usage(u)); });
     return grid;
   }
   /** A stat tile: a big number, its label, a note (kind colours the number: success, danger...). */

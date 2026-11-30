@@ -566,7 +566,7 @@ test('UI.usage: a box with the API ⓘ, its Low / Medium / High badge, what thin
       text: '40 of 100 calls used · 60 left', right: ['12 more refreshes today', 'About 20 a day'] },
     { api: 'New API Usage' }]);
   const [box, fresh] = grid.querySelectorAll('.ui-usage');
-  assert.match(grid.className, /row/);
+  assert.match(grid.className, /ui-usages/);
   assert.match(box.className, /border rounded/);
   assert.match(box.textContent, /^Example API Usage/);
   box.querySelector('.icon-button').click();

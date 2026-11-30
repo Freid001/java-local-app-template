@@ -161,7 +161,7 @@
       ] });
       d.appendChild(loadCard);
       // Usage: what's left of each API's allowance and what things cost (as the betting app's Settings › APIs)
-      var e = el('div', 'col-12');
+      var e = el('div', 'col-lg-6');
       var about = function (name) {
         return function () { UI.modal({ title: name, body: UI.block('info', null, ['What it\'s for, its plans, and getting a key.']) }); };
       };
@@ -175,7 +175,7 @@
           used: 9400, limit: 10000, text: '9,400 of 10,000 credits used · 600 left · resets on the 1st',
           right: ['2 more refreshes this month', 'About 2 refreshes a month at these settings'] }])] });
       e.appendChild(usageCard);
-      var hCol = el('div', 'col-12');
+      var hCol = el('div', 'col-lg-6');
       // a chart: spending per month, as bars or the trend as a line
       var months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], spent = [310, 280, 365, 240, 295, 230];
       var money0 = function (v) { return '£' + Math.round(v); };
