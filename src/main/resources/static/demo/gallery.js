@@ -32,8 +32,6 @@
   root.appendChild(UI.page('UI Gallery', [
     UI.button('Settings', { kind: 'outline', onClick: function () { location.href = '/settings'; } })
   ]));
-  root.appendChild(UI.block('info', 'The building blocks of every app', 'Each piece below is the real thing, in the theme ' +
-    'picked in Settings (change it there and come back).'));
 
   // ---------------------------------------------------------------- layout
   section('Page and Card', null, [
