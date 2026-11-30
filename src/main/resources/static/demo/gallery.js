@@ -167,8 +167,6 @@
       { key: 'date', label: 'Date' }, { key: 'item', label: 'Item' },
       { key: 'category', label: 'Category', render: function (v) { return UI.badge(v, 'muted'); } },
       { key: 'amount', label: 'Amount', align: 'end', total: true, format: money }] }),
-    sub('Empty Table'),
-    UI.table({ rows: [], empty: ['No records yet', 'Add one, or import a spreadsheet.'], columns: [{ key: 'item', label: 'Item' }] }),
     sub('Settings Rows'),
     UI.rows([['Sounds', UI.onOff('gallerySounds', true, function () {}), 'Plays a sound when something happens.'],
              ['Refresh', UI.toggle('galleryRefresh', [[1, '1 min'], [5, '5 min'], [0, 'Off']], 5, function () {}), 'How often it updates.']])
