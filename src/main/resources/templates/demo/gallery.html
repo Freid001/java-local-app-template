@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{core/fragments :: pageHead}"></head>
+<body>
+<nav th:replace="~{core/fragments :: navbar}"></nav>
+<!--
+  The UI Gallery (the demo app only): every building block of the UI kit (/core/js/ui.js), live, in the theme picked
+  in Settings. Each section shows the pieces, then the call that makes them. Drawn by /demo/gallery.js.
+-->
+<div class="container pb-5" id="gallery"></div>
+<script src="/demo/gallery.js"></script>
+</body>
+</html>

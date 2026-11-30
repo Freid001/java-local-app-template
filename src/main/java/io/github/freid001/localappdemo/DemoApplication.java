@@ -23,4 +23,10 @@ public class DemoApplication {
     NavItem homeLink() {
         return new NavItem("Home", "/home", 10);
     }
+
+    /** The UI Gallery: every building block, live (the demo app only). */
+    @Bean
+    NavItem galleryLink() {
+        return new NavItem("UI Gallery", "/gallery", 20);
+    }
 }

@@ -78,3 +78,38 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 
 /* the template's Home page: a short welcome in the middle */
 .home-hero { max-width:40rem; }
+/* ===== The UI kit's pieces (static/core/js/ui.js; the demo app's UI Gallery shows them all) ===== */
+/* buttons inside a success / warning block: filled with the block's own text colour, like info / danger above */
+.btn-success-emphasis { --bs-btn-color:#fff; --bs-btn-bg:var(--bs-success-text-emphasis); --bs-btn-border-color:var(--bs-success-text-emphasis);
+                        --bs-btn-hover-color:#fff; --bs-btn-hover-bg:color-mix(in srgb, var(--bs-success-text-emphasis) 80%, #fff); --bs-btn-hover-border-color:color-mix(in srgb, var(--bs-success-text-emphasis) 80%, #fff);
+                        --bs-btn-active-color:#fff; --bs-btn-active-bg:color-mix(in srgb, var(--bs-success-text-emphasis) 80%, #fff); --bs-btn-active-border-color:color-mix(in srgb, var(--bs-success-text-emphasis) 80%, #fff); }
+.btn-warning-emphasis { --bs-btn-color:#fff; --bs-btn-bg:var(--bs-warning-text-emphasis); --bs-btn-border-color:var(--bs-warning-text-emphasis);
+                        --bs-btn-hover-color:#fff; --bs-btn-hover-bg:color-mix(in srgb, var(--bs-warning-text-emphasis) 80%, #fff); --bs-btn-hover-border-color:color-mix(in srgb, var(--bs-warning-text-emphasis) 80%, #fff);
+                        --bs-btn-active-color:#fff; --bs-btn-active-bg:color-mix(in srgb, var(--bs-warning-text-emphasis) 80%, #fff); --bs-btn-active-border-color:color-mix(in srgb, var(--bs-warning-text-emphasis) 80%, #fff); }
+/* data tables: a heading you can sort by shows it on hover, and an arrow once sorted */
+.ui-table th.sortable { cursor:pointer; user-select:none; white-space:nowrap; }
+.ui-table th.sortable:hover { color:var(--theme-ink, var(--theme)); }
+.ui-table th.sorted-asc::after { content:" ▲"; font-size:.7em; }
+.ui-table th.sorted-desc::after { content:" ▼"; font-size:.7em; }
+.ui-table tfoot td { border-top:2px solid var(--bs-border-color); }
+.ui-search { max-width:20rem; }
+.ui-number { max-width:10rem; }
+/* tick tiles: a picked one takes a light shade of the theme */
+.ui-tile { cursor:pointer; background:#fff; }
+.ui-tile-on { border-color:var(--theme) !important; background:rgba(var(--theme-rgb),.08); }
+/* chips: a label with an × */
+.ui-chip { background:#fff; line-height:1.6; }
+.ui-chip .icon-button { line-height:1; }
+/* stat tiles: a big number on white */
+.ui-stat { background:#fff; }
+/* links: grey, underlined on hover (in a block: the block's colour, .alert-link) */
+.ui-link { text-decoration:none; }
+.ui-link:hover { text-decoration:underline; }
+/* a card or pop-up inside a small card doesn't get smaller again */
+.small .card-body.small, .small .modal-body.small, .small .ui-figures .small { font-size:inherit; }
+/* details pop-ups: the picture, and boxes of figures packed in columns */
+.ui-avatar { width:4.5rem; height:4.5rem; overflow:hidden; background:#fff; color:var(--theme-ink, var(--theme)); }
+.ui-avatar img { width:100%; height:100%; object-fit:cover; }
+.ui-columns { column-width:15rem; column-gap:.75rem; }
+.ui-column { break-inside:avoid; }
+.ui-figures td { padding-top:.2rem; padding-bottom:.2rem; }

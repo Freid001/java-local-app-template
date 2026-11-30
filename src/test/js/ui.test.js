@@ -85,3 +85,247 @@ test('Folder picker: lists folders and .db files; clicking a .db resolves to its
   items[2].onclick();
   assert.strictEqual(await picked, 'C:\\Users\\me\\Documents\\old.db');
 });
+
+// ---------------------------------------------------------------- the rest of the kit
+
+test('UI.page and UI.card: a title with buttons; a card with its header, tabs (each showing its part), footer', () => {
+  const w = load(['ui.js']);
+  const p = w.UI.page('Football', [w.UI.button('Refresh')]);
+  assert.strictEqual(p.querySelector('h1').textContent, 'Football');
+  assert.strictEqual(p.querySelectorAll('button').length, 1);
+  const c = w.UI.card({ title: 'Storage', tabs: [['a', 'Local', 'here'], ['b', 'Cloud', 'later']], footer: 'foot' });
+  assert.match(c.className, /card/);
+  assert.match(c.querySelector('.card-header').textContent, /Storage/);
+  const tabs = c.querySelectorAll('.nav-link');
+  assert.deepStrictEqual(tabs.map(t => t.getAttribute('data-bs-target')), ['#a', '#b']);
+  assert.match(tabs[0].className, /active/);
+  assert.strictEqual(c.querySelector('#b').textContent, 'later');
+  assert.strictEqual(c.querySelector('.card-footer').textContent, 'foot');
+  assert.strictEqual(w.UI.card({ title: 'Plain', body: 'Hello' }).querySelector('.card-body').textContent, 'Hello');
+});
+
+test('UI.button: its kind, size, icon, title and click; an icon button has a label for screen readers', () => {
+  const w = load(['ui.js']);
+  let clicked = 0;
+  const b = w.UI.button('Save', { kind: 'outline', size: 'sm', icon: 'refresh', title: 'Saves it', onClick: () => clicked++ });
+  assert.match(b.className, /btn btn-outline-theme btn-sm/);
+  assert.ok(b.querySelector('svg'));
+  assert.strictEqual(b.title, 'Saves it');
+  b.click();
+  assert.strictEqual(clicked, 1);
+  assert.match(w.UI.button('Go').className, /btn-theme/);
+  assert.match(w.UI.button('Ok', { kind: 'success' }).className, /btn-success-emphasis/);
+  assert.match(w.UI.button('Del', { kind: 'danger' }).className, /btn-danger/);
+  assert.strictEqual(w.UI.button('x', { disabled: true }).disabled, true);
+  const i = w.UI.iconButton('info', 'What this is');
+  assert.strictEqual(i.getAttribute('aria-label'), 'What this is');
+});
+
+test('UI.link: plain, muted, and external ones open a new tab safely', () => {
+  const w = load(['ui.js']);
+  const a = w.UI.link('GitHub', 'https://github.com', { external: true });
+  assert.strictEqual(a.target, '_blank');
+  assert.strictEqual(a.rel, 'noopener noreferrer');
+  assert.match(w.UI.link('x', '#').className, /link-secondary/, 'grey');
+  assert.match(w.UI.link('x', '#', { inBlock: true }).className, /alert-link/, "a block's colour");
+});
+
+test('UI.block: success and warning too; a sentence instead of points', () => {
+  const w = load(['ui.js']);
+  assert.match(w.UI.block('success', 'Done', ['Saved']).className, /alert-success/);
+  assert.match(w.UI.block('warning', null, 'Nearly out').className, /alert-warning/);
+});
+
+test('UI.modal: its size, body and buttons; a button closes it unless it says not to; removed once closed', () => {
+  const w = load(['ui.js']);
+  let pressed = 0;
+  const m = w.UI.modal({ title: 'Hello', size: 'lg', body: 'Some text', buttons: [{ label: 'Keep open', onClick: () => { pressed++; return false; } }, { label: 'OK' }] });
+  assert.ok(w.document.body.contains(m.el));
+  assert.match(m.el.querySelector('.modal-dialog').className, /modal-lg modal-dialog-scrollable/);
+  assert.strictEqual(m.el.querySelector('.modal-title').textContent, 'Hello');
+  assert.strictEqual(m.body.textContent, 'Some text');
+  const modal = w.modals[w.modals.length - 1];
+  assert.strictEqual(modal.shown, true);
+  const [keep, ok] = m.el.querySelectorAll('.modal-footer button');
+  keep.click();
+  assert.strictEqual(pressed, 1);
+  assert.strictEqual(modal.shown, true, 'kept open');
+  ok.click();
+  assert.strictEqual(modal.shown, false);
+  m.el.dispatchEvent(new w.Event('hidden.bs.modal'));
+  assert.ok(!w.document.body.contains(m.el), 'removed');
+  assert.strictEqual(w.UI.modal({ title: 'x' }).el.querySelector('.modal-footer button').textContent, 'Close');
+});
+
+test('UI.confirm: true once OK is pressed, false if closed; a word to type before OK works', async () => {
+  const w = load(['ui.js']);
+  const yes = w.UI.confirm({ title: 'Clear Data', block: ['Clears it'], boxes: [w.UI.box('Clears', ['Odds'])], ok: 'Clear Data' });
+  let m = w.document.querySelectorAll('.modal').pop();
+  assert.match(m.textContent, /Clears it/);
+  assert.match(m.textContent, /Odds/);
+  const ok = m.querySelectorAll('.modal-footer button')[1];
+  assert.strictEqual(ok.textContent, 'Clear Data');
+  ok.click();
+  assert.strictEqual(await yes, true);
+  const no = w.UI.confirm({ title: 'Delete', danger: true, block: ['Everything'], ok: 'Delete', typeToConfirm: 'DELETE' });
+  m = w.document.querySelectorAll('.modal').pop();
+  assert.match(m.querySelector('.alert').className, /alert-danger/);
+  const del = m.querySelectorAll('.modal-footer button')[1];
+  assert.match(del.className, /btn-danger/);
+  assert.strictEqual(del.disabled, true);
+  const box = m.querySelector('input');
+  box.value = 'DELETE';
+  box.dispatchEvent(new w.Event('input'));
+  assert.strictEqual(del.disabled, false);
+  m.dispatchEvent(new w.Event('hidden.bs.modal'));   // closed without OK
+  assert.strictEqual(await no, false);
+});
+
+test('UI.table: sorts by a heading (again: the other way), searches, adds up totals, says when it is empty', () => {
+  const w = load(['ui.js']);
+  const rows = [{ item: 'Cinema', amount: 12 }, { item: 'Groceries', amount: 54.5 }, { item: 'Bus', amount: 3 }];
+  const t = w.UI.table({ rows, search: true, totals: true, columns: [{ key: 'item', label: 'Item' },
+    { key: 'amount', label: 'Amount', align: 'end', total: true, format: v => '£' + Number(v).toFixed(2) }] });
+  const items = () => t.querySelectorAll('tbody tr').map(tr => tr.children[0].textContent);
+  assert.deepStrictEqual(items(), ['Cinema', 'Groceries', 'Bus']);
+  assert.strictEqual(t.querySelector('tfoot').textContent, 'Total£69.50');
+  const [byItem, byAmount] = t.querySelectorAll('th');
+  byAmount.click();
+  assert.deepStrictEqual(items(), ['Bus', 'Cinema', 'Groceries']);
+  assert.match(byAmount.className, /sorted-asc/);
+  byAmount.click();
+  assert.deepStrictEqual(items(), ['Groceries', 'Cinema', 'Bus']);
+  assert.match(byAmount.className, /sorted-desc/);
+  byItem.click();
+  assert.deepStrictEqual(items(), ['Bus', 'Cinema', 'Groceries']);
+  const q = t.querySelector('input');
+  q.value = 'groc';
+  q.dispatchEvent(new w.Event('input'));
+  assert.deepStrictEqual(items(), ['Groceries']);
+  assert.strictEqual(t.querySelector('tfoot').textContent, 'Total£54.50', 'totals of what is shown');
+  q.value = 'zzz';
+  q.dispatchEvent(new w.Event('input'));
+  assert.match(t.textContent, /No matches/);
+  const none = w.UI.table({ rows: [], empty: ['No spending yet', 'Add some.'], columns: [{ key: 'item', label: 'Item' }] });
+  assert.match(none.textContent, /No spending yet.*Add some\./);
+  assert.match(none.querySelector('table').className, /d-none/);
+  none.refresh([{ item: 'Tea' }]);
+  assert.strictEqual(none.querySelectorAll('tbody tr').length, 1);
+});
+
+test('UI.rows: a bold label, its control, a muted note under it', () => {
+  const w = load(['ui.js']);
+  const t = w.UI.rows([['Sounds', w.UI.onOff('s', true, () => {}), 'Plays a sound.']]);
+  const tds = t.querySelectorAll('td');
+  assert.strictEqual(tds[0].textContent, 'Sounds');
+  assert.match(tds[0].className, /fw-semibold/);
+  assert.ok(tds[1].querySelector('.btn-group'));
+  assert.match(tds[1].textContent, /Plays a sound\./);
+});
+
+test('UI.onOff and UI.tiles: On | Off; tiles pick several, in their order, and show which are on', () => {
+  const w = load(['ui.js']);
+  const on = w.UI.onOff('x', false, () => {});
+  assert.deepStrictEqual(on.querySelectorAll('label').map(l => l.textContent), ['On', 'Off']);
+  assert.strictEqual(on.querySelectorAll('input')[1].checked, true);
+  const seen = [];
+  const t = w.UI.tiles('m', [['a', 'A', '1 credit'], ['b', 'B'], ['c', 'C']], ['c'], v => seen.push([...v]));
+  const boxes = t.querySelectorAll('input');
+  boxes[0].checked = true;
+  boxes[0].dispatchEvent(new w.Event('change'));
+  assert.deepStrictEqual(seen.pop(), ['a', 'c']);
+  assert.match(boxes[0].parentNode.className, /ui-tile-on/);
+  assert.match(t.textContent, /· 1 credit/);
+  boxes[2].checked = false;
+  boxes[2].dispatchEvent(new w.Event('change'));
+  assert.deepStrictEqual(seen.pop(), ['a']);
+});
+
+test('UI.text, number, select, search, date: the boxes, with their buttons and options', () => {
+  const w = load(['ui.js']);
+  const k = w.UI.text({ value: 'secret12', mask: true, buttons: [w.UI.button('Remove')] });
+  assert.strictEqual(k.input.type, 'password');
+  const eye = k.querySelectorAll('button')[0];
+  eye.click();
+  assert.strictEqual(k.input.type, 'text', 'the eye shows it');
+  eye.click();
+  assert.strictEqual(k.input.type, 'password');
+  assert.strictEqual(k.querySelectorAll('button')[1].textContent, 'Remove');
+  const n = w.UI.number({ value: 10, prefix: '£', min: 0 });
+  assert.strictEqual(n.input.type, 'number');
+  assert.strictEqual(n.querySelector('.input-group-text').textContent, '£');
+  const s = w.UI.select([['sky', 'Sky Bet'], ['bw', 'Betway']], 'bw');
+  assert.deepStrictEqual(s.querySelectorAll('option').map(o => o.textContent), ['Sky Bet', 'Betway']);
+  let typed = null;
+  const q = w.UI.search('Search teams', t => { typed = t; });
+  q.input.value = ' ars ';
+  q.input.dispatchEvent(new w.Event('input'));
+  assert.strictEqual(typed, 'ars');
+  assert.strictEqual(w.UI.date('2026-11-30').type, 'date');
+});
+
+test('UI.badge, chip, progressBar, stat, empty, loading, tooltip', () => {
+  const w = load(['ui.js']);
+  assert.match(w.UI.badge('Live', 'danger').className, /badge rounded-pill text-bg-danger/);
+  assert.match(w.UI.badge('Pre').className, /text-bg-light/);
+  let removed = 0;
+  const holder = w.document.createElement('div');
+  const c = w.UI.chip('Arsenal', () => removed++);
+  holder.appendChild(c);
+  c.querySelector('button').click();
+  assert.strictEqual(removed, 1);
+  assert.strictEqual(holder.children.length, 0, 'gone');
+  assert.strictEqual(w.UI.chip('Fixed').querySelector('button'), null);
+  assert.match(w.UI.progressBar(40, 100, 'x').querySelector('.progress-bar').className, /bg-success/);
+  assert.match(w.UI.progressBar(80, 100, 'x').querySelector('.progress-bar').className, /bg-warning/);
+  assert.match(w.UI.progressBar(95, 100, 'x').querySelector('.progress-bar').className, /bg-danger/);
+  assert.match(w.UI.progressBar(null, 0).textContent, /Nothing used yet/);
+  const st = w.UI.stat('Budget left', '£160', 'of £400', 'success');
+  assert.match(st.textContent, /Budget left£160of £400/);
+  assert.match(st.children[1].className, /text-success/);
+  assert.match(w.UI.empty('No matches', 'Refresh.').textContent, /No matchesRefresh\./);
+  assert.ok(w.UI.loading().querySelector('.spinner-border'));
+  const tip = w.UI.tooltip(w.document.createElement('span'), 'More');
+  assert.strictEqual(tip.title, 'More');
+  assert.strictEqual(w.UI.banner, undefined, 'banners are the apps\' own (e.g. a match page\'s Goal!)');
+});
+
+test('UI.button: an action that takes a while makes it busy (a spinner, turned off) until it is done', async () => {
+  const { settle } = require('./load-scripts');
+  const w = load(['ui.js']);
+  let finish;
+  const b = w.UI.button('Refresh', { onClick: () => new Promise(r => { finish = r; }) });
+  b.click();
+  assert.strictEqual(b.disabled, true);
+  assert.ok(b.querySelector('.spinner-border'));
+  b.click();   // (turned off: nothing more happens)
+  finish();
+  await settle();
+  assert.strictEqual(b.disabled, false);
+  assert.strictEqual(b.querySelector('.spinner-border'), null);
+  assert.strictEqual(b.textContent, 'Refresh');
+  const other = w.UI.button('Save');
+  w.UI.busy(other, Promise.reject(new Error('no'))).catch(() => {});
+  assert.strictEqual(other.disabled, true);
+  await settle();
+  assert.strictEqual(other.disabled, false, 'done, whatever the outcome');
+});
+
+test('UI.figures and UI.details: boxes of figures with badges; a details pop-up with initials, badges, facts, stats and tabs', () => {
+  const w = load(['ui.js']);
+  const f = w.UI.figures('This month', [['Entries', 12], ['Per week', '3.0', ['Good', 'success']]]);
+  assert.match(f.textContent, /This monthEntries12Per week3\.0Good/);
+  assert.match(f.querySelector('.badge').className, /text-bg-success/);
+  const m = w.UI.details({ title: 'Alex Morgan', subtitle: 'Team A', badges: [['Active', 'success']], facts: [['Age', 29]],
+    stats: [['Score', '8.4']], tabs: [['This year', [{ title: 'Activity', rows: [['Entries', 42]] }]], ['Notes', 'Some notes']] });
+  const body = m.el.querySelector('.modal-body');
+  assert.strictEqual(m.el.querySelector('.modal-title').textContent, 'Alex Morgan');
+  assert.match(m.el.querySelector('.modal-dialog').className, /modal-lg/);
+  assert.strictEqual(body.querySelector('.ui-avatar').textContent, 'AM', 'initials from the name');
+  assert.match(body.textContent, /Team A.*Active.*Age 29.*Score8\.4/);
+  assert.deepStrictEqual(body.querySelectorAll('.nav-link').map(b => b.textContent), ['This year', 'Notes']);
+  assert.match(body.querySelector('.ui-columns').textContent, /ActivityEntries42/);
+  const withPhoto = w.UI.details({ title: 'X', image: 'https://example.com/a.png', sections: [{ title: 'S', rows: [['a', 1]] }] });
+  assert.ok(withPhoto.el.querySelector('.ui-avatar img'));
+  assert.ok(withPhoto.el.querySelector('.ui-columns'));
+});

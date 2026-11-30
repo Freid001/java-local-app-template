@@ -1,10 +1,38 @@
-// The app's UI kit: the few building blocks its pages are made of, so each looks the same wherever it's used.
-//   UI.plural(3, 'call')                  "3 calls" ("1 call")
-//   UI.block('info', title, points, btn)  a coloured block: bold title, short bullets ([text, true]: bold), a button inside
-//   UI.box(title, items, link)            a bordered box: bold name, muted bullets (and a link as the last one)
-//   UI.toggle(name, options, current, onPick)   a row of theme-coloured buttons, one picked ([[value, label], ...])
-//   UI.choice(name, value, title, note, checked, badge)   a bordered radio choice: title (+ a green badge), muted note
-// Loaded on every page (fragments.html's page head), before the page's own scripts.
+// The UI kit: the building blocks every page is made of, so each looks the same wherever it's used (and in every app
+// built on the template). The demo app's UI Gallery (/gallery) shows each one live, in the theme picked.
+//
+// Layout      UI.page(title, buttons)              the page's title, its buttons on the right (a toolbar)
+//             UI.card({title, tabs, body, footer})  a card: theme header (tabs on its right), body, footer
+// Buttons     UI.button(label, {kind, size, icon, title, onClick})   kind: theme | outline | secondary | danger | info |
+//               success | warning | danger-block (the last four: filled with their block's colour, for inside a block).
+//               An onClick that returns a promise makes the button busy (a spinner, turned off) until it's done.
+//             UI.busy(button, promise)             the same for any button
+//             UI.iconButton(icon, title, onClick)   a small button that's just an icon (ⓘ, eye...)
+//             UI.icon(name)                        an icon: info, eye, eyeOff, x, plus, refresh, check, warning, search
+// Links       UI.link(text, href, {external, inBlock, onClick})   grey (underlined on hover); in a block, its colour
+// Messages    UI.block(kind, title, points, button) a coloured block (info | success | warning | danger): bold title, short
+//               bullets ([text, true]: bold) or a sentence, a button inside
+//             notify(text, kind), progress(id, text)   pop-up messages, top right (app.js)
+// Pop-ups     UI.modal({title, body, size, buttons})   a pop-up made on the spot: size sm | (normal) | lg; scrolls if long
+//             UI.confirm({title, block, boxes, ok, danger, typeToConfirm})   asks first: resolves true (OK) or false
+//             UI.details({title, subtitle, initials, image, facts, badges, stats, sections, tabs})   a details pop-up:
+//               a picture (or initials), name and a line under it, badges, stat tiles, then boxes of figures or tabs
+//               (a player, a team, an account, a workout...)
+//             UI.box(title, items, link)           a bordered box (pop-ups put them side by side): bold name, muted bullets
+//             UI.figures(title, rows)              a box of figures: [[label, value, badge]] (badge: [text, kind])
+// Tables      UI.table({columns, rows, search, totals, empty, sort})   a data table: click a heading to sort, a search box,
+//               a totals row, an empty state
+//             UI.rows([[label, control, note]])    Settings-style rows: a bold label, its control, a muted note under it
+// Inputs      UI.toggle(name, options, current, onPick)   theme-coloured buttons, one picked ([[value, label], ...])
+//             UI.onOff(name, on, onPick)           the On | Off toggle
+//             UI.tiles(name, options, picked, onChange)   tick tiles: several picked ([[value, label, note], ...])
+//             UI.choice(name, value, title, note, checked, badge)   a bordered radio choice: title (+ a green badge), note
+//             UI.text({placeholder, value, mask, buttons}), UI.number({value, prefix, min, step}), UI.select(options,
+//               value), UI.search(placeholder, onInput), UI.date(value)
+// Bits        UI.badge(text, kind), UI.chip(text, onRemove), UI.progressBar(used, limit, text, right), UI.stat(label,
+//             value, note, kind), UI.empty(title, text, button), UI.loading(text), UI.tooltip(element, text),
+//             UI.plural(3, 'call') "3 calls"
+// Loaded on every page (core/fragments.html's page head), after app.js and before the page's own scripts.
 window.UI = (function () {
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -12,10 +40,157 @@ window.UI = (function () {
     if (text != null) e.textContent = text;
     return e;
   }
+  /** Something to put in an element: an element as it is, text as text, a list of either. */
+  function fill(parent, content) {
+    if (content == null) return parent;
+    (Array.isArray(content) ? content : [content]).forEach(function (c) {
+      if (c == null) return;
+      parent.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+    });
+    return parent;
+  }
 
   function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
 
-  /** A coloured block (kind: 'info' or 'danger'), as in Setup and Settings' Clear / Delete / Reset. */
+  // ---------------------------------------------------------------- icons
+
+  // Bootstrap Icons, drawn inline (their colour follows the text's)
+  var ICONS = {
+    info: ['M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16',
+           'm8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0'],
+    eye: ['M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z',
+          'M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4.5 8a3.5 3.5 0 1 1 7 0 3.5 3.5 0 0 1-7 0'],
+    eyeOff: ['M13.359 11.238C15.06 9.72 16 8 16 8s-3-5.5-8-5.5a7 7 0 0 0-2.79.588l.77.771A6 6 0 0 1 8 3.5c2.12 0 3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755q-.247.248-.517.486z',
+             'M11.297 9.176a3.5 3.5 0 0 0-4.474-4.474l.823.823a2.5 2.5 0 0 1 2.829 2.829zm-2.943 1.299.822.822a3.5 3.5 0 0 1-4.474-4.474l.823.823a2.5 2.5 0 0 0 2.829 2.829',
+             'M3.35 5.47q-.27.24-.518.487A13 13 0 0 0 1.172 8l.195.288c.335.48.83 1.12 1.465 1.755C4.121 11.332 5.881 12.5 8 12.5c.716 0 1.39-.133 2.02-.36l.77.772A7 7 0 0 1 8 13.5C3 13.5 0 8 0 8s.939-1.721 2.641-3.238l.708.709zm10.296 8.884-12-12 .708-.708 12 12z'],
+    x: ['M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708'],
+    plus: ['M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4'],
+    refresh: ['M11.534 7h3.932a.25.25 0 0 1 .192.41l-1.966 2.36a.25.25 0 0 1-.384 0l-1.966-2.36a.25.25 0 0 1 .192-.41m-11 2h3.932a.25.25 0 0 0 .192-.41L2.692 6.23a.25.25 0 0 0-.384 0L.342 8.59A.25.25 0 0 0 .534 9',
+              'M8 3c-1.552 0-2.94.707-3.857 1.818a.5.5 0 1 1-.771-.636A6.002 6.002 0 0 1 13.917 7H12.9A5 5 0 0 0 8 3M3.1 9a5.002 5.002 0 0 0 8.757 2.182.5.5 0 1 1 .771.636A6.002 6.002 0 0 1 2.083 9z'],
+    check: ['M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425z'],
+    warning: ['M7.938 2.016A.13.13 0 0 1 8.002 2a.13.13 0 0 1 .063.016.15.15 0 0 1 .054.057l6.857 11.667c.036.06.035.124.002.183a.2.2 0 0 1-.054.06.1.1 0 0 1-.066.017H1.146a.1.1 0 0 1-.066-.017.2.2 0 0 1-.054-.06.18.18 0 0 1 .002-.183L7.884 2.073a.15.15 0 0 1 .054-.057m1.044-.45a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767z',
+              'M7.002 12a1 1 0 1 1 2 0 1 1 0 0 1-2 0M7.1 5.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0z'],
+    search: ['M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0']
+  };
+  function icon(name) {
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('width', '16'); svg.setAttribute('height', '16'); svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('fill', 'currentColor'); svg.setAttribute('aria-hidden', 'true');
+    (ICONS[name] || ICONS.info).forEach(function (d) { var p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.appendChild(p); });
+    return svg;
+  }
+
+  // ---------------------------------------------------------------- layout
+
+  /** The page's title, its buttons on the right. */
+  function page(title, buttons) {
+    var head = el('div', 'd-flex align-items-center flex-wrap gap-2 mb-3 page-head');
+    head.appendChild(el('h1', 'h3 mb-0 me-auto', title));
+    var bar = el('div', 'd-flex flex-wrap gap-2');
+    fill(bar, buttons || []);
+    head.appendChild(bar);
+    return head;
+  }
+
+  /**
+   * A card: its title in the theme-coloured header (tabs on the right: [[id, label], ...], each showing the body part
+   * with that id), its body and its footer. opts: {title, tabs, body, footer, note (muted text on the header's right)}.
+   */
+  function card(opts) {
+    var c = el('div', 'card shadow-sm mb-3');
+    var head = el('div', 'card-header py-2 d-flex align-items-center flex-wrap gap-2');
+    head.appendChild(el('span', 'fw-semibold me-auto', opts.title));
+    if (opts.note) head.appendChild(el('span', 'small text-muted', opts.note));
+    c.appendChild(head);
+    if (opts.tabs) {
+      var pills = el('ul', 'nav nav-pills small');
+      pills.setAttribute('role', 'tablist');
+      var panes = el('div', 'tab-content');
+      opts.tabs.forEach(function (t, i) {
+        var li = el('li', 'nav-item');
+        var b = el('button', 'nav-link py-0 px-2' + (i === 0 ? ' active' : ''), t[1]);
+        b.type = 'button';
+        b.setAttribute('data-bs-toggle', 'tab');
+        b.setAttribute('data-bs-target', '#' + t[0]);
+        li.appendChild(b);
+        pills.appendChild(li);
+        var pane = el('div', 'card-body small tab-pane fade' + (i === 0 ? ' show active' : ''));
+        pane.id = t[0];
+        fill(pane, t[2]);
+        panes.appendChild(pane);
+      });
+      head.appendChild(pills);
+      c.appendChild(panes);
+    } else {
+      c.appendChild(fill(el('div', 'card-body small'), opts.body));
+    }
+    if (opts.footer) c.appendChild(fill(el('div', 'card-footer bg-transparent small'), opts.footer));
+    return c;
+  }
+
+  // ---------------------------------------------------------------- buttons and links
+
+  var KINDS = { theme: 'btn-theme', outline: 'btn-outline-theme', secondary: 'btn-outline-secondary', danger: 'btn-danger',
+                info: 'btn-info-emphasis', success: 'btn-success-emphasis', warning: 'btn-warning-emphasis',
+                'danger-block': 'btn-danger-emphasis' };
+  /** A button. opts: {kind (theme), size ('sm' or normal), icon, title, onClick, disabled}. */
+  function button(label, opts) {
+    opts = opts || {};
+    var b = el('button', 'btn ' + (KINDS[opts.kind || 'theme'] || KINDS.theme) + (opts.size === 'sm' ? ' btn-sm' : '') +
+      (opts.icon ? ' d-inline-flex align-items-center gap-1' : ''));
+    b.type = 'button';
+    if (opts.icon) b.appendChild(icon(opts.icon));
+    if (label) b.appendChild(document.createTextNode(label));
+    if (opts.title) b.title = opts.title;
+    if (opts.disabled) b.disabled = true;
+    if (opts.onClick) b.addEventListener('click', function (e) {
+      var r = opts.onClick(e);
+      if (r && typeof r.then === 'function') busy(b, r);
+    });
+    return b;
+  }
+  /**
+   * A button that's working: turned off with a spinner in front of its label until the promise is done (whatever the
+   * outcome). Returns the promise.
+   */
+  function busy(b, promise) {
+    if (b.disabled) return promise;
+    b.disabled = true;
+    b.setAttribute('aria-busy', 'true');
+    var sp = el('span', 'spinner-border spinner-border-sm me-1 ui-busy');
+    sp.setAttribute('aria-hidden', 'true');
+    b.prepend(sp);
+    function done() {
+      b.disabled = false;
+      b.removeAttribute('aria-busy');
+      sp.remove();
+    }
+    promise.then(done, done);
+    return promise;
+  }
+  /** A small button that's just an icon (its title says what it does, also for screen readers). */
+  function iconButton(name, title, onClick) {
+    var b = el('button', 'btn btn-link p-0 ms-1 align-baseline text-muted icon-button');
+    b.type = 'button';
+    b.title = title;
+    b.setAttribute('aria-label', title);
+    b.appendChild(icon(name));
+    if (onClick) b.addEventListener('click', onClick);
+    return b;
+  }
+  /** A link: grey, underlined on hover. opts: {inBlock (a block's colour), external (opens a new tab), onClick}. */
+  function link(text, href, opts) {
+    opts = opts || {};
+    var a = el('a', opts.inBlock ? 'alert-link' : 'link-secondary ui-link', text);
+    a.href = href || '#';
+    if (opts.external) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+    if (opts.onClick) a.addEventListener('click', function (e) { e.preventDefault(); opts.onClick(e); });
+    return a;
+  }
+
+  // ---------------------------------------------------------------- messages
+
+  /** A coloured block (info, success, warning or danger): its bold title, its points (or a sentence), a button inside. */
   function block(kind, title, points, button) {
     var box = el('div', 'alert alert-' + kind + ' px-3 py-2 mb-2');
     if (title) box.appendChild(el('div', 'fw-semibold mb-1', title));
@@ -24,7 +199,7 @@ window.UI = (function () {
       points.forEach(function (t) { ul.appendChild(Array.isArray(t) ? el('li', 'fw-semibold', t[0]) : el('li', null, t)); });
       box.appendChild(ul);
     } else if (points) {
-      box.appendChild(el('div', null, points));
+      box.appendChild(typeof points === 'string' ? el('div', null, points) : points);
     }
     if (button) {
       button.classList.add('mt-2');   // inside the block, under its points
@@ -32,6 +207,8 @@ window.UI = (function () {
     }
     return box;
   }
+
+  // ---------------------------------------------------------------- pop-ups
 
   /** A bordered box (the pop-ups' boxes, side by side): its name, then muted bullets. */
   function box(title, items, link) {
@@ -43,10 +220,287 @@ window.UI = (function () {
     d.appendChild(ul);
     return d;
   }
+  /** Boxes side by side (two to a row). */
+  function boxes(list) {
+    var row = el('div', 'row g-2');
+    list.forEach(function (b) { var col = el('div', 'col-md-6'); col.appendChild(b); row.appendChild(col); });
+    return row;
+  }
+
+  /** A box of figures: its name, then [label, value, badge] rows (badge: [text, kind], or nothing). */
+  function figures(title, list) {
+    var d = el('div', 'border rounded px-2 pt-1 ui-figures');
+    d.appendChild(el('div', 'small fw-semibold mb-1', title));
+    var t = el('table', 'table table-sm mb-1'), tb = el('tbody');
+    list.forEach(function (r) {
+      var tr = el('tr');
+      tr.appendChild(el('td', 'text-muted text-nowrap', r[0]));
+      tr.appendChild(el('td', 'text-end fw-semibold text-nowrap', r[1] == null ? '' : String(r[1])));
+      var td = el('td', 'text-end');
+      if (r[2]) td.appendChild(badge(r[2][0], r[2][1]));
+      tr.appendChild(td);
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    d.appendChild(t);
+    return d;
+  }
+  /** Boxes packed in columns (a short one under a long one), so a lot fits without much scrolling. */
+  function columns(list) {
+    var grid = el('div', 'ui-columns');
+    list.forEach(function (x) { var c = el('div', 'mb-2 ui-column'); c.appendChild(x); grid.appendChild(c); });
+    return grid;
+  }
+  /** A round picture, or the initials in a circle when there's none (or it doesn't load). */
+  function avatar(image, initials) {
+    var circle = el('div', 'ui-avatar rounded-circle border d-flex align-items-center justify-content-center fw-semibold fs-4 flex-shrink-0',
+      image ? null : initials);
+    if (image) {
+      var img = el('img', 'rounded-circle');
+      img.src = image;
+      img.alt = '';
+      img.addEventListener('error', function () { circle.replaceChildren(document.createTextNode(initials || '')); });
+      circle.appendChild(img);
+    }
+    return circle;
+  }
+
+  /**
+   * A details pop-up (a person, a team, an account...): at the top a picture or initials, the name (the title), a line
+   * under it, badges and facts ([[label, value]]: e.g. Age 24); then stat tiles ([[label, value, note, kind]]); then
+   * boxes of figures ({title, rows}) packed in columns, or tabs of them ([[label, content]]). Returns the modal.
+   */
+  function details(opts) {
+    var top = el('div', 'd-flex align-items-center gap-3 mb-3 ui-details-head');
+    top.appendChild(avatar(opts.image, opts.initials || (opts.title || '').split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase()));
+    var who = el('div');
+    if (opts.subtitle) who.appendChild(el('div', 'text-muted', opts.subtitle));
+    if (opts.badges && opts.badges.length) {
+      var bs = el('div', 'd-flex flex-wrap gap-1 mt-1');
+      opts.badges.forEach(function (b) { bs.appendChild(badge(b[0], b[1])); });
+      who.appendChild(bs);
+    }
+    if (opts.facts && opts.facts.length) {
+      var fs = el('div', 'd-flex flex-wrap gap-3 mt-1 small');
+      opts.facts.forEach(function (f) {
+        var s = el('span');
+        s.append(el('span', 'text-muted', f[0] + ' '), el('span', 'fw-semibold', String(f[1])));
+        fs.appendChild(s);
+      });
+      who.appendChild(fs);
+    }
+    top.appendChild(who);
+    var body = [top];
+    if (opts.stats && opts.stats.length) {
+      var row = el('div', 'row g-2 mb-2');
+      opts.stats.forEach(function (st) { var c = el('div', 'col'); c.appendChild(stat(st[0], st[1], st[2], st[3])); row.appendChild(c); });
+      body.push(row);
+    }
+    var packed = function (sections) { return columns(sections.map(function (sec) { return figures(sec.title, sec.rows); })); };
+    if (opts.tabs && opts.tabs.length) {
+      var id = 'details' + Math.random().toString(36).slice(2, 8);
+      var pills = el('ul', 'nav nav-pills small mb-2'), panes = el('div', 'tab-content');
+      opts.tabs.forEach(function (t, i) {
+        var li = el('li', 'nav-item');
+        var b = el('button', 'nav-link py-0 px-2' + (i === 0 ? ' active' : ''), t[0]);
+        b.type = 'button';
+        b.setAttribute('data-bs-toggle', 'pill');
+        b.setAttribute('data-bs-target', '#' + id + i);
+        li.appendChild(b);
+        pills.appendChild(li);
+        var pane = el('div', 'tab-pane fade' + (i === 0 ? ' show active' : ''));
+        pane.id = id + i;
+        fill(pane, Array.isArray(t[1]) && t[1].length && t[1][0] && t[1][0].rows ? packed(t[1]) : t[1]);
+        panes.appendChild(pane);
+      });
+      body.push(pills, panes);
+    } else if (opts.sections) {
+      body.push(packed(opts.sections));
+    }
+    return modal({ title: opts.title, size: 'lg', body: body, buttons: opts.buttons });
+  }
+
+  /**
+   * A pop-up made on the spot (and removed once closed): title, body (an element, text or a list), size ('sm', normal
+   * or 'lg': a long body scrolls) and buttons ([{label, kind, onClick (return false to keep it open)}]; Close if
+   * none). Returns {el, close}.
+   */
+  function modal(opts) {
+    var m = el('div', 'modal fade');
+    m.tabIndex = -1;
+    m.setAttribute('aria-hidden', 'true');
+    var dialog = el('div', 'modal-dialog modal-dialog-centered' + (opts.size === 'lg' ? ' modal-lg modal-dialog-scrollable' :
+      opts.size === 'sm' ? ' modal-sm' : ''));
+    var content = el('div', 'modal-content');
+    var head = el('div', 'modal-header');
+    head.appendChild(el('h2', 'modal-title h5', opts.title));
+    var x = el('button', 'btn-close');
+    x.type = 'button';
+    x.setAttribute('data-bs-dismiss', 'modal');
+    x.setAttribute('aria-label', 'Close');
+    head.appendChild(x);
+    var body = fill(el('div', 'modal-body small'), opts.body);
+    var foot = el('div', 'modal-footer');
+    content.append(head, body, foot);
+    dialog.appendChild(content);
+    m.appendChild(dialog);
+    document.body.appendChild(m);
+    var bs = bootstrap.Modal.getOrCreateInstance(m);
+    function close() { bs.hide(); }
+    (opts.buttons || [{ label: 'Close', kind: 'secondary' }]).forEach(function (b) {
+      var btn = button(b.label, { kind: b.kind || 'theme', disabled: b.disabled });
+      btn.addEventListener('click', function () {
+        if (b.onClick && b.onClick(btn) === false) return;
+        close();
+      });
+      if (b.id) btn.id = b.id;
+      foot.appendChild(btn);
+    });
+    m.addEventListener('hidden.bs.modal', function () {
+      if (opts.onClose) opts.onClose();
+      m.remove();
+    });
+    bs.show();
+    return { el: m, body: body, close: close };
+  }
+
+  /**
+   * Asks first, in a pop-up: its block (kind info, or danger: {points or text}), boxes side by side (UI.box), Cancel and
+   * the OK button (labelled as the page's button). typeToConfirm: a word to type before OK works (e.g. DELETE).
+   * Resolves true once OK is pressed, false if it's closed.
+   */
+  function confirm(opts) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var parts = [];
+      if (opts.block) parts.push(block(opts.danger ? 'danger' : 'info', null, opts.block));
+      if (opts.boxes) parts.push(boxes(opts.boxes));
+      var typed = null;
+      if (opts.typeToConfirm) {
+        var label = el('label', 'form-label mb-1 mt-2');
+        label.append(document.createTextNode('Type '), el('span', 'fw-semibold', opts.typeToConfirm), document.createTextNode(' to confirm'));
+        typed = el('input', 'form-control form-control-sm');
+        typed.autocomplete = 'off';
+        parts.push(label, typed);
+      }
+      var okButton = null;
+      var m = modal({ title: opts.title, body: parts, onClose: function () { if (!done) resolve(false); }, buttons: [
+        { label: 'Cancel', kind: 'secondary' },
+        { label: opts.ok || 'OK', kind: opts.danger ? 'danger' : 'theme', disabled: !!typed,
+          onClick: function () { done = true; resolve(true); } }
+      ] });
+      okButton = m.el.querySelectorAll('.modal-footer button')[1];
+      if (typed) typed.addEventListener('input', function () { okButton.disabled = typed.value.trim() !== opts.typeToConfirm; });
+    });
+  }
+
+  // ---------------------------------------------------------------- tables
+
+  /**
+   * A data table. opts: {columns: [{key, label, align ('end' for numbers), format(value, row), sort (false: not
+   * sortable), total (true: summed in the totals row)}], rows: [{...}], search (a search box over every column),
+   * totals (a totals row), empty ([title, text]: what to say with no rows), sort ([key, 'asc' | 'desc'])}.
+   * Click a heading to sort by it (again: the other way). Returns the element (its .refresh(rows) draws new rows).
+   */
+  function table(opts) {
+    var wrap = el('div', 'ui-table');
+    var rows = opts.rows || [], query = '', sortKey = opts.sort ? opts.sort[0] : null, dir = opts.sort ? opts.sort[1] : 'asc';
+    var t = el('table', 'table table-sm align-middle mb-0'), thead = el('thead'), tbody = el('tbody'), tfoot = el('tfoot');
+    if (opts.search) {
+      var s = search(opts.search === true ? 'Search' : opts.search, function (q) { query = q.toLowerCase(); draw(); });
+      s.classList.add('mb-2');
+      wrap.appendChild(s);
+    }
+    var hr = el('tr');
+    opts.columns.forEach(function (c) {
+      var th = el('th', (c.align === 'end' ? 'text-end' : '') + (c.sort === false ? '' : ' sortable'), c.label);
+      th.setAttribute('scope', 'col');
+      if (c.sort !== false) {
+        th.title = 'Sort by ' + c.label;
+        th.addEventListener('click', function () {
+          dir = sortKey === c.key && dir === 'asc' ? 'desc' : 'asc';
+          sortKey = c.key;
+          draw();
+        });
+      }
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    t.append(thead, tbody, tfoot);
+    wrap.appendChild(t);
+    var none = el('div');
+    wrap.appendChild(none);
+
+    function text(c, r) { var v = r[c.key]; return c.format ? c.format(v, r) : v == null ? '' : String(v); }
+    function shown() {
+      var list = rows.filter(function (r) {
+        return !query || opts.columns.some(function (c) { return String(text(c, r)).toLowerCase().indexOf(query) >= 0; });
+      });
+      if (sortKey) {
+        list = list.slice().sort(function (a, b) {
+          var x = a[sortKey], y = b[sortKey];
+          var cmp = typeof x === 'number' && typeof y === 'number' ? x - y : String(x == null ? '' : x).localeCompare(String(y == null ? '' : y));
+          return dir === 'asc' ? cmp : -cmp;
+        });
+      }
+      return list;
+    }
+    function draw() {
+      var list = shown();
+      tbody.replaceChildren();
+      list.forEach(function (r) {
+        var tr = el('tr');
+        opts.columns.forEach(function (c) {
+          var v = c.render ? c.render(r[c.key], r) : text(c, r);
+          tr.appendChild(fill(el('td', c.align === 'end' ? 'text-end' : null), v));
+        });
+        tbody.appendChild(tr);
+      });
+      thead.querySelectorAll('th').forEach(function (th, i) {
+        var c = opts.columns[i];
+        th.classList.toggle('sorted-asc', c.key === sortKey && dir === 'asc');
+        th.classList.toggle('sorted-desc', c.key === sortKey && dir === 'desc');
+      });
+      tfoot.replaceChildren();
+      if (opts.totals && list.length) {
+        var tr = el('tr', 'fw-semibold');
+        opts.columns.forEach(function (c, i) {
+          var sum = c.total ? list.reduce(function (a, r) { return a + (Number(r[c.key]) || 0); }, 0) : null;
+          tr.appendChild(el('td', c.align === 'end' ? 'text-end' : null,
+            i === 0 && !c.total ? 'Total' : sum == null ? '' : c.format ? c.format(sum, {}) : String(sum)));
+        });
+        tfoot.appendChild(tr);
+      }
+      none.replaceChildren();
+      t.classList.toggle('d-none', !list.length);
+      if (!list.length) none.appendChild(query ? empty('No matches', 'Nothing matches "' + query + '".')
+        : empty((opts.empty || ['Nothing here yet'])[0], (opts.empty || [])[1]));
+    }
+    wrap.refresh = function (r) { rows = r || []; draw(); };
+    draw();
+    return wrap;
+  }
+
+  /** Settings-style rows: [[label, control (an element or a list), note], ...]: a bold label, its control, a note under. */
+  function rows(list) {
+    var t = el('table', 'table table-sm align-top mb-0'), tb = el('tbody');
+    list.forEach(function (r) {
+      var tr = el('tr');
+      tr.appendChild(el('td', 'text-nowrap fw-semibold pt-2', r[0]));
+      var td = fill(el('td', 'w-100 pt-2'), r[1]);
+      if (r[2]) td.appendChild(el('div', 'text-muted small mt-1', r[2]));
+      tr.appendChild(td);
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    return t;
+  }
+
+  // ---------------------------------------------------------------- inputs
 
   /** A row of theme-coloured toggle buttons; onPick(value) when one's picked. */
   function toggle(name, options, current, onPick) {
-    var group = el('div', 'btn-group btn-group-sm');
+    var group = el('div', 'btn-group btn-group-sm flex-wrap');
     group.setAttribute('role', 'group');
     options.forEach(function (o) {
       var input = el('input', 'btn-check');
@@ -57,6 +511,33 @@ window.UI = (function () {
       group.append(input, label);
     });
     return group;
+  }
+  /** The On | Off toggle. */
+  function onOff(name, on, onPick) {
+    return toggle(name, [[true, 'On'], [false, 'Off']], !!on, onPick);
+  }
+
+  /** Tick tiles: several can be picked ([[value, label, note], ...]); onChange(values picked). */
+  function tiles(name, options, picked, onChange) {
+    var row = el('div', 'd-flex flex-wrap gap-2 ui-tiles');
+    var now = (picked || []).slice();
+    options.forEach(function (o) {
+      var lab = el('label', 'ui-tile border rounded px-2 py-1');
+      var box = el('input', 'form-check-input me-1');
+      box.type = 'checkbox'; box.name = name; box.value = o[0]; box.checked = now.indexOf(o[0]) >= 0;
+      box.addEventListener('change', function () {
+        now = options.map(function (x) { return x[0]; }).filter(function (v) {
+          return v === o[0] ? box.checked : now.indexOf(v) >= 0;
+        });
+        lab.classList.toggle('ui-tile-on', box.checked);
+        if (onChange) onChange(now.slice());
+      });
+      lab.classList.toggle('ui-tile-on', box.checked);
+      lab.append(box, el('span', 'fw-semibold', o[1]));
+      if (o[2]) lab.appendChild(el('span', 'text-muted ms-1', '· ' + o[2]));
+      row.appendChild(lab);
+    });
+    return row;
   }
 
   /** A bordered radio choice (Setup's Storage places): title (and a green badge), a muted note under it. */
@@ -74,5 +555,162 @@ window.UI = (function () {
     return lab;
   }
 
-  return { el: el, plural: plural, block: block, box: box, toggle: toggle, choice: choice };
+  /**
+   * A text box, with buttons in it on the right. opts: {value, placeholder, mask (hidden like a password, with an eye
+   * button to show it), buttons: [elements], mono}. Returns the group; its .input is the box.
+   */
+  function text(opts) {
+    opts = opts || {};
+    var group = el('div', 'input-group input-group-sm');
+    var input = el('input', 'form-control form-control-sm' + (opts.mono || opts.mask ? ' font-monospace' : ''));
+    input.type = opts.mask ? 'password' : 'text';
+    input.autocomplete = 'off';
+    if (opts.value != null) input.value = opts.value;
+    if (opts.placeholder) input.placeholder = opts.placeholder;
+    group.appendChild(input);
+    if (opts.mask) {
+      var eye = button(null, { kind: 'outline', size: 'sm', icon: 'eye', title: 'Show' });
+      eye.addEventListener('click', function () {
+        var hidden = input.type === 'password';
+        input.type = hidden ? 'text' : 'password';
+        eye.replaceChildren(icon(hidden ? 'eyeOff' : 'eye'));
+        eye.title = hidden ? 'Hide' : 'Show';
+      });
+      group.appendChild(eye);
+    }
+    fill(group, opts.buttons || []);
+    group.input = input;
+    return group;
+  }
+  /** A number box. opts: {value, prefix (e.g. '£'), suffix, min, max, step}. Returns the group; .input is the box. */
+  function number(opts) {
+    opts = opts || {};
+    var group = el('div', 'input-group input-group-sm ui-number');
+    if (opts.prefix) group.appendChild(el('span', 'input-group-text', opts.prefix));
+    var input = el('input', 'form-control form-control-sm text-end');
+    input.type = 'number';
+    ['min', 'max', 'step'].forEach(function (k) { if (opts[k] != null) input.setAttribute(k, String(opts[k])); });
+    if (opts.value != null) input.value = String(opts.value);
+    group.appendChild(input);
+    if (opts.suffix) group.appendChild(el('span', 'input-group-text', opts.suffix));
+    group.input = input;
+    return group;
+  }
+  /** A drop-down: options [[value, label], ...] (or plain values), the one picked; onChange(value). */
+  function select(options, value, onChange) {
+    var s = el('select', 'form-select form-select-sm w-auto');
+    options.forEach(function (o) {
+      var v = Array.isArray(o) ? o[0] : o, opt = el('option', null, Array.isArray(o) ? o[1] : o);
+      opt.value = v;
+      if (v === value) opt.selected = true;
+      s.appendChild(opt);
+    });
+    if (value != null) s.value = value;
+    if (onChange) s.addEventListener('change', function () { onChange(s.value); });
+    return s;
+  }
+  /** A search box (a magnifier on its left); onInput(text) as it's typed. Returns the group; .input is the box. */
+  function search(placeholder, onInput) {
+    var group = el('div', 'input-group input-group-sm ui-search');
+    var icn = el('span', 'input-group-text');
+    icn.appendChild(icon('search'));
+    var input = el('input', 'form-control form-control-sm');
+    input.type = 'search';
+    input.placeholder = placeholder || 'Search';
+    input.addEventListener('input', function () { if (onInput) onInput(input.value.trim()); });
+    group.append(icn, input);
+    group.input = input;
+    return group;
+  }
+  /** A date box (yyyy-mm-dd). */
+  function date(value, onChange) {
+    var input = el('input', 'form-control form-control-sm w-auto');
+    input.type = 'date';
+    if (value) input.value = value;
+    if (onChange) input.addEventListener('change', function () { onChange(input.value); });
+    return input;
+  }
+
+  // ---------------------------------------------------------------- bits
+
+  var BADGES = { theme: 'theme-bg', success: 'text-bg-success', warning: 'text-bg-warning', danger: 'text-bg-danger',
+                 info: 'text-bg-info', muted: 'text-bg-light border' };
+  /** A badge (a pill): kind theme, success, warning, danger, info or muted. */
+  function badge(text, kind) {
+    return el('span', 'badge rounded-pill ' + (BADGES[kind || 'muted'] || BADGES.muted), text);
+  }
+  /** A chip: a label with an × to remove it (onRemove; none: no ×). */
+  function chip(text, onRemove) {
+    var c = el('span', 'ui-chip d-inline-flex align-items-center gap-1 border rounded-pill px-2 small', text);
+    if (onRemove) {
+      var x = iconButton('x', 'Remove ' + text, function () { onRemove(); c.remove(); });
+      x.classList.remove('ms-1');
+      c.appendChild(x);
+    }
+    return c;
+  }
+  /** A progress (usage) bar: green, yellow from 75%, red from 90% (as budget alerts are); text under it, right: [text, tip]. */
+  function progressBar(used, limit, text, right) {
+    var box = el('div', 'ui-progress');
+    if (!(limit > 0) || used == null || isNaN(used)) {
+      box.appendChild(el('div', 'small text-muted', text || 'Nothing used yet.'));
+      return box;
+    }
+    var pct = Math.max(0, Math.min(100, 100 * used / limit));
+    var outer = el('div', 'progress');
+    outer.style.height = '.4rem';
+    outer.setAttribute('role', 'progressbar');
+    outer.setAttribute('aria-valuenow', String(Math.round(pct)));
+    var inner = el('div', 'progress-bar ' + (pct >= 90 ? 'bg-danger' : pct >= 75 ? 'bg-warning' : 'bg-success'));
+    inner.style.width = pct + '%';
+    outer.appendChild(inner);
+    var under = el('div', 'small text-muted mt-1 d-flex justify-content-between gap-3');
+    under.appendChild(el('span', '', text));
+    if (right) {
+      var r = el('span', 'fw-semibold text-body text-nowrap', right[0]);
+      if (right[1]) r.title = right[1];
+      under.appendChild(r);
+    }
+    box.append(outer, under);
+    return box;
+  }
+  /** A stat tile: a big number, its label, a note (kind colours the number: success, danger...). */
+  function stat(label, value, note, kind) {
+    var d = el('div', 'ui-stat border rounded px-3 py-2 h-100');
+    d.appendChild(el('div', 'small text-muted', label));
+    d.appendChild(el('div', 'fs-4 fw-semibold' + (kind ? ' text-' + kind : ''), String(value)));
+    if (note) d.appendChild(el('div', 'small text-muted', note));
+    return d;
+  }
+  /** What a page or table says when there's nothing to show: a title, a sentence, a button to do something about it. */
+  function empty(title, text, button) {
+    var d = el('div', 'ui-empty text-center text-muted py-4');
+    d.appendChild(el('div', 'fw-semibold text-body', title));
+    if (text) d.appendChild(el('div', 'small', text));
+    if (button) { button.classList.add('mt-2'); d.appendChild(button); }
+    return d;
+  }
+  /** A spinner and "Loading…" (or the text given). */
+  function loading(text) {
+    var d = el('div', 'ui-loading d-flex align-items-center gap-2 text-muted small');
+    var sp = el('span', 'spinner-border spinner-border-sm');
+    sp.setAttribute('aria-hidden', 'true');
+    d.append(sp, el('span', null, text || 'Loading…'));
+    return d;
+  }
+  /** A tooltip on an element (shown on hover; text on several lines with \n). */
+  function tooltip(element, text) {
+    element.title = text;
+    element.setAttribute('data-bs-toggle', 'tooltip');
+    if (window.bootstrap && bootstrap.Tooltip) bootstrap.Tooltip.getOrCreateInstance(element);
+    return element;
+  }
+
+  return {
+    el: el, plural: plural, icon: icon, page: page, card: card, button: button, iconButton: iconButton, link: link,
+    busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
+    modal: modal, confirm: confirm, table: table, rows: rows,
+    toggle: toggle, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
+    date: date, badge: badge, chip: chip, progressBar: progressBar, stat: stat, empty: empty, loading: loading, tooltip: tooltip
+  };
 })();
