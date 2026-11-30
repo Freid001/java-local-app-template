@@ -347,22 +347,11 @@
         ['galleryLoadLive', 'Live', [feed], function () { if (!sent) startLive(); }]
       ] });
       d.appendChild(loadCard);
-      // Usage: what's left of each API's allowance and what things cost (as the betting app's Settings › APIs)
-      var e = el('div', 'col-md-6');
       var about = function (name) {
         return function () { UI.modal({ title: name, body: UI.block('info', null, ['What it\'s for, its plans, and getting a key.']) }); };
       };
-      var usageCard = UI.card({ title: 'Card With Usage', updated: 'Updated 2 minutes ago', body: [UI.usages([
-        { api: 'Example API Usage', info: about('Example API'), level: ['Low Usage', 'success', 'About 20 refreshes a day on your 100 calls'],
-          costs: [['2 calls per list refresh'], ['1 call per detail refresh'], ['5 calls per live refresh (about 40 a day)', true]],
-          used: 40, limit: 100, text: '40 of 100 calls used · 60 left · resets 00:00',
-          right: ['12 more refreshes today', 'About 20 refreshes a day at these settings'] },
-        { api: 'Other API Usage', info: about('Other API'), level: ['High Usage', 'danger', 'About 2 refreshes a month on your 10,000 credits'],
-          costs: [['20 credits per list refresh'], ['300 credits per full refresh (about 4,000 a month)', true]],
-          used: 9400, limit: 10000, text: '9,400 of 10,000 credits used · 600 left · resets on the 1st',
-          right: ['2 more refreshes this month', 'About 2 refreshes a month at these settings'] }])] });
-      e.appendChild(usageCard);
-      // a card with settings: Settings-style rows (the name on the left; the control, its note under it)
+      // a card with settings: Settings-style rows (the name on the left; the control, its note under it), and in its
+      // footer the usage of the APIs they're about (each one's allowance, and what things cost)
       var sCol = el('div', 'col-md-6');
       sCol.appendChild(UI.card({ title: 'Card With Settings', body: [UI.rows([
         ['Sounds', UI.onOff('gallerySetSounds', true, function () {}), 'Plays a sound when something happens.'],
@@ -377,7 +366,17 @@
             if (window.FolderPicker) window.FolderPicker.pick(input.value).then(function (p) { if (p) input.value = p; });
           } }));
           return group;
-        })(), 'Where it keeps its data.']])] }));
+        })(), 'Where it keeps its data.']])],
+        // its footer: what the settings above cost (as the betting app's Settings › APIs)
+        footer: [UI.usages([
+        { api: 'Example API Usage', info: about('Example API'), level: ['Low Usage', 'success', 'About 20 refreshes a day on your 100 calls'],
+          costs: [['2 calls per list refresh'], ['1 call per detail refresh'], ['5 calls per live refresh (about 40 a day)', true]],
+          used: 40, limit: 100, text: '40 of 100 calls used · 60 left · resets 00:00',
+          right: ['12 more refreshes today', 'About 20 refreshes a day at these settings'] },
+        { api: 'Other API Usage', info: about('Other API'), level: ['High Usage', 'danger', 'About 2 refreshes a month on your 10,000 credits'],
+          costs: [['20 credits per list refresh'], ['300 credits per full refresh (about 4,000 a month)', true]],
+          used: 9400, limit: 10000, text: '9,400 of 10,000 credits used · 600 left · resets on the 1st',
+          right: ['2 more refreshes this month', 'About 2 refreshes a month at these settings'] }])] }));
       var hCol = el('div', 'col-md-6');
       // a chart: spending per month, as bars or the trend as a line
       var months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], spent = [310, 280, 365, 240, 295, 230];
@@ -387,7 +386,7 @@
         ['galleryChartLine', 'Trend', [UI.chart({ type: 'line', title: 'Spending per month', labels: months, values: spent, format: money0 })]],
         ['galleryChartPie', 'Pie', [UI.chart({ type: 'pie', title: 'November by category', labels: ['Home', 'Food', 'Work', 'Other'],
           values: [120, 65, 30, 15], format: money0 })]]] }));
-      r.append(a, b, cc, d, sCol, hCol, e);
+      r.append(a, b, cc, d, sCol, hCol);
       return r;
     })()
   ]);
