@@ -69,16 +69,14 @@
         ['galleryTabB', 'Second', [el('div', null, 'The second tab.')]]
       ], updated: 'Updated 2 minutes ago', source: ['Example API', 'https://example.com'] }));
       var cc = el('div', 'col-md-6'), d = el('div', 'col-md-6');
-      // a card with a search box in its header: the list below narrows as you type
-      var names = ['Apples', 'Bananas', 'Cherries', 'Dates', 'Grapes'], list = el('ul', 'mb-0');
-      function show(q) {
-        list.textContent = '';
-        names.filter(function (n) { return n.toLowerCase().indexOf((q || '').toLowerCase()) >= 0; })
-          .forEach(function (n) { list.appendChild(el('li', null, n)); });
-        if (!list.children.length) list.appendChild(el('li', 'text-muted', 'Nothing found.'));
-      }
-      show('');
-      cc.appendChild(UI.card({ title: 'A card with search', search: ['Search', show], body: [list] }));
+      // a card with a search box in its header: the table below narrows as you type
+      var found = UI.table({ sort: ['name', 'asc'], columns: [
+        { key: 'name', label: 'Name' }, { key: 'type', label: 'Type', render: function (v) { return UI.badge(v, 'muted'); } },
+        { key: 'count', label: 'Count', align: 'end' }], rows: [
+        { name: 'Apples', type: 'Fruit', count: 12 }, { name: 'Carrots', type: 'Vegetable', count: 8 },
+        { name: 'Cherries', type: 'Fruit', count: 30 }, { name: 'Leeks', type: 'Vegetable', count: 3 },
+        { name: 'Oats', type: 'Grain', count: 5 }] });
+      cc.appendChild(UI.card({ title: 'A card with search', search: ['Search', found.find], body: [found] }));
       // a card with a loading bar: slides while loading, fills when it's known how far it's got
       var body = el('div', null, 'Its content.');
       var loadCard = UI.card({ title: 'A card loading', body: [body], updated: 'Updated 2 minutes ago' });

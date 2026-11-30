@@ -24,7 +24,7 @@
 //             UI.box(title, items, link)           a bordered box (pop-ups put them side by side): bold name, muted bullets
 //             UI.figures(title, rows)              a box of figures: [[label, value, badge]] (badge: [text, kind])
 // Tables      UI.table({columns, rows, search, totals, empty, sort})   a data table: click a heading to sort, a search box,
-//               a totals row, an empty state
+//               a totals row, an empty state; table.find(text) narrows it (e.g. from a card's search box), .refresh(rows)
 //             UI.rows([[label, control, note]])    Settings-style rows: a bold label, its control, a muted note under it
 // Inputs      UI.toggle(name, options, current, onPick)   theme-coloured buttons, one picked ([[value, label], ...])
 //             UI.onOff(name, on, onPick)           the On | Off toggle
@@ -522,6 +522,8 @@ window.UI = (function () {
       if (!list.length) none.appendChild(query ? empty('No matches', 'Nothing matches "' + query + '".')
         : empty((opts.empty || ['Nothing here yet'])[0], (opts.empty || [])[1]));
     }
+    /** Shows only the rows matching some text (e.g. from a search box in the card's header). */
+    wrap.find = function (q) { query = (q || '').toLowerCase(); draw(); };
     wrap.refresh = function (r) { rows = r || []; draw(); };
     draw();
     return wrap;

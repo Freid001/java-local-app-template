@@ -374,3 +374,20 @@ test('UI.card: a search box in the header calls back as you type; a loading bar 
   c.loading(false);
   assert.match(bar.className, /d-none/);
 });
+
+test('UI.table.find: a card search box narrows the table, and says when nothing matches', () => {
+  const w = load(['ui.js']);
+  const t = w.UI.table({ rows: [{ n: 'Apples' }, { n: 'Oats' }], columns: [{ key: 'n', label: 'Name' }] });
+  const c = w.UI.card({ title: 'Find', search: ['Search', t.find], body: [t] });
+  const input = c.querySelector('.card-header input');
+  input.value = 'oa';
+  input.dispatchEvent(new w.Event('input'));
+  assert.strictEqual(t.querySelectorAll('tbody tr').length, 1);
+  assert.strictEqual(t.querySelector('tbody td').textContent, 'Oats');
+  input.value = 'zzz';
+  input.dispatchEvent(new w.Event('input'));
+  assert.match(t.textContent, /No matches/);
+  input.value = '';
+  input.dispatchEvent(new w.Event('input'));
+  assert.strictEqual(t.querySelectorAll('tbody tr').length, 2);
+});
