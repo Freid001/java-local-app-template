@@ -63,12 +63,11 @@
       var r = el('div', 'row g-2');
       var a = el('div', 'col-md-6'), b = el('div', 'col-md-6');
       a.appendChild(UI.card({ title: 'A Card', body: [UI.heading('A Sub-heading'), el('div', null, 'Its content.'),
-        UI.heading('Another Part'), el('div', null, 'More of its content.')],
-        updated: 'Updated 2 minutes ago', source: ['Example API', 'https://example.com'] }));
+        UI.heading('Another Part'), el('div', null, 'More of its content.')] }));
       b.appendChild(UI.card({ title: 'A Card With Tabs', tabs: [
         ['galleryTabA', 'First', [el('div', null, 'The first tab.')]],
         ['galleryTabB', 'Second', [el('div', null, 'The second tab.')]]
-      ], updated: 'Updated 2 minutes ago', source: ['Example API', 'https://example.com'] }));
+      ] }));
       var cc = el('div', 'col-md-6'), d = el('div', 'col-md-6');
       // a card with a search box in its header: the table below narrows as you type
       var found = UI.table({ sort: ['name', 'asc'], columns: [
@@ -77,7 +76,8 @@
         { name: 'Apples', type: 'Fruit', count: 12 }, { name: 'Carrots', type: 'Vegetable', count: 8 },
         { name: 'Cherries', type: 'Fruit', count: 30 }, { name: 'Leeks', type: 'Vegetable', count: 3 },
         { name: 'Oats', type: 'Grain', count: 5 }] });
-      cc.appendChild(UI.card({ title: 'A Card With Search', search: ['Search', found.find], body: [found] }));
+      cc.appendChild(UI.card({ title: 'A Card With Search', search: ['Search', found.find], body: [found],
+        source: ['Example API', 'https://example.com'] }));
       // a card with a loading bar: clicking a tab loads it, the bar sliding (not known how long) or filling (in steps)
       var loadCard, loadingNow = false;
       function load(steps) {
@@ -94,6 +94,7 @@
             loadCard.loading(false);
             loadingNow = false;
             pane.textContent = steps ? 'Loaded in ' + steps + ' steps.' : 'Loaded.';
+            loadCard.querySelector('.card-footer span').textContent = 'Updated just now';
           }, 500);
         };
       }
