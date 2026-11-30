@@ -1006,7 +1006,8 @@ window.UI = (function () {
    * widths in every table, so tables one under another line up), format(value, row), render(value, row) (an element),
    * sort (false: not sortable), sortValue(row) (what it sorts by, if not the value), desc (true: highest first on the
    * first click, as a leaderboard), title (the heading's tip), total (true: summed in the totals row)}], rows: [{...}],
-   * limit (only the first so many, after sorting: a top 10), search (a search box over every column),
+   * limit (only the first so many, after sorting: a top 10), headers (false: no heading row, for a list that says
+   * what it is in its first column), search (a search box over every column),
    * totals (a totals row), empty ([title, text]: what to say with no rows), sort ([key, 'asc' | 'desc'])}.
    * Click a heading to sort by it (again: the other way). Returns the element (its .refresh(rows) draws new rows).
    */
@@ -1048,6 +1049,7 @@ window.UI = (function () {
     });
     if (opts.actions) hr.appendChild(el('th', 'text-end'));   // (each row's Edit, Delete... icons)
     thead.appendChild(hr);
+    if (opts.headers === false) thead.classList.add('d-none');
     t.append(thead, tbody, tfoot);
     wrap.appendChild(t);
     var none = el('div');

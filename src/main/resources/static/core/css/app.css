@@ -269,3 +269,5 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 .ui-flush :is(.ui-table, .ui-compare) :is(th, td):first-child { padding-left:1rem; }
 .ui-flush :is(.ui-table, .ui-compare) :is(th, td):last-child { padding-right:1rem; }
 .ui-flush :is(.ui-table, .ui-compare) tr:last-child td { border-bottom:0; }
+.ui-flush > :not(.ui-table):not(.ui-compare) { padding:.5rem 1rem; }   /* anything else in it (a note, Show all) keeps the card's spacing */
+.ui-flush > span { display:block; }

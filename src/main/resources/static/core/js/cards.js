@@ -5,7 +5,7 @@
 // Cards.basic({title, image, parts: [[heading, content]] or body, actions, updated, source})   Card
 // Cards.tabs({title, tabs: [[label, content, onOpen]], actions, updated, source})              Card With Tabs
 // Cards.table({title, columns, rows, sort, totals, search, empty, onRow, actions, pageSize, source, updated})
-//   Card With Table (search: a placeholder, or false for none; pageSize: pages, with Footers.pagination as its footer;
+//   Card With Table (search: a placeholder, or false for none; headers: false for no heading row; pageSize: pages, with Footers.pagination as its footer;
 //   card.table is the table: .add, .remove, .redraw, .refresh)
 // Cards.chart({title, views: [{label, type, labels, values, format, title}], updated, source})   Card With Chart
 //   (one view: no tabs; several: a tab each)
@@ -54,7 +54,7 @@ window.Cards = (function () {
   /** Card With Table: the table edge to edge, a search box in the header (unless search: false), its source below. */
   function table(o) {
     var t = UI.table({ columns: o.columns, rows: o.rows, sort: o.sort, totals: o.totals, empty: o.empty, onRow: o.onRow, actions: o.actions,
-      pageSize: o.pageSize });
+      pageSize: o.pageSize, headers: o.headers, limit: o.limit });
     var c = UI.card(withOpts(o, { body: [t], search: o.search === false ? null : [o.search || 'Search', t.find],
       footer: o.footer || (o.pageSize ? Footers.pagination(t) : null) }));
     c.table = t;

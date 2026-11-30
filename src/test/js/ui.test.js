@@ -235,6 +235,14 @@ test('UI.table as a leaderboard: highest first on the first click, by its own so
   assert.deepStrictEqual(names(), ['B', 'C'], 'again: the other way');
 });
 
+test('UI.table without headings (headers: false): a list that says what it is in its first column', () => {
+  const w = load(['ui.js']);
+  const t = w.UI.table({ headers: false, rows: [{ a: 'Result', b: 'Home Win' }], columns: [{ key: 'a', label: 'What' }, { key: 'b', label: 'Call' }] });
+  assert.ok(t.querySelector('thead').classList.contains('d-none'));
+  assert.strictEqual(t.querySelector('tbody').textContent, 'ResultHome Win');
+  assert.ok(!w.UI.table({ rows: [], columns: [{ key: 'a', label: 'A' }] }).querySelector('thead').classList.contains('d-none'));
+});
+
 test('UI.confirm: true once OK is pressed, false if closed; a word to type before OK works', async () => {
   const w = load(['ui.js']);
   const yes = w.UI.confirm({ title: 'Clear Data', block: ['Clears it'], boxes: [w.UI.box('Clears', ['Odds'])], ok: 'Clear Data' });
