@@ -24,22 +24,22 @@ test('Gallery: every section, in order, with no error', async () => {
   const root = w.document.getElementById('gallery');
   assert.strictEqual(root.querySelector('h1').textContent, 'Gallery');
   const sections = root.children.filter(c => /\bcard\b/.test(c.className)).map(c => c.querySelector('.card-header .ui-title').textContent);
-  assert.deepStrictEqual(sections, ['Inputs', 'Buttons', 'Badges, Chips, Bars and More', 'Notifications', 'Pop-ups', 'Card Templates', 'Footer Templates']);
+  assert.deepStrictEqual(sections, ['Inputs', 'Buttons', 'Badges, Chips, Bars and More', 'Notifications', 'Pop-ups', 'Card Body Templates', 'Card Footer Templates']);
   assert.deepStrictEqual(w.notes.filter(n => n.type === 'danger'), [], 'no errors shown');
 });
 
 test('Gallery: the cards (titles without "A"), the theme picker and the pop-up kinds', async () => {
   const w = gallery();
   await settle();
-  const cards = cardsIn(w, 'Card Templates').map(c => c.querySelector('.card-header .ui-title').textContent);
+  const cards = cardsIn(w, 'Card Body Templates').map(c => c.querySelector('.card-header .ui-title').textContent);
   assert.deepStrictEqual(cards, ['Card', 'Card With Tabs', 'Card With Table', 'Card With Chart', 'Card With Inputs', 'Card Loading', 'Card With Grid']);
-  const footers = cardsIn(w, 'Footer Templates').map(c => c.querySelector('.card-header .ui-title').textContent);
-  assert.deepStrictEqual(footers, ['Updated & Source', 'Info Zone', 'Usage', 'Pagination', 'Danger Zone']);
+  const footers = cardsIn(w, 'Card Footer Templates').map(c => c.querySelector('.card-header .ui-title').textContent);
+  assert.deepStrictEqual(footers, ['Updated & Source', 'Usage', 'Pagination', 'Info & Danger Zones']);
   assert.ok(!cardOf(w, 'Card With Grid').querySelector('button'), 'the grid\'s tiles have no buttons');
   assert.deepStrictEqual(w.document.querySelectorAll('#gallery input[name="galleryTheme"]').map(i => i.checked), [false, true], 'the theme in use is picked');
   assert.strictEqual(cardOf(w, 'Usage').querySelectorAll('.card-footer .ui-usage').length, 2, 'the APIs\' usage in a footer, as in the betting app');
-  assert.match(cardOf(w, 'Danger Zone').querySelector('.card-footer .alert').className, /alert-danger/);
-  assert.match(cardOf(w, 'Info Zone').querySelector('.card-footer .alert').className, /alert-info/);
+  assert.deepStrictEqual(cardOf(w, 'Info & Danger Zones').querySelectorAll('.card-footer .alert').map(a => a.className.match(/alert-(info|danger)/)[1]),
+    ['info', 'danger'], 'side by side');
   assert.match(cardOf(w, 'Updated & Source').querySelector('.card-footer').textContent, /Updated 2 minutes agoSource: Example API/);
   const loading = cardOf(w, 'Card Loading');
   assert.deepStrictEqual(loading.querySelectorAll('.nav-link').map(b => b.textContent), ['Once', 'Steps', 'Live']);

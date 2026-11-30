@@ -326,14 +326,13 @@
     list.forEach(function (c) { var col = el('div', 'col-md-6'); c.classList.remove('mb-3'); c.classList.add('h-100'); col.appendChild(c); row.appendChild(col); });
     return row;
   }
-  section('Card Templates', null, [pairs(cards)]);
+  section('Card Body Templates', null, [pairs(cards)]);
 
   // ---------------------------------------------------------------- footer templates (Footers.* in core/js/cards.js)
   // each under a small card, as an app would use it: footer: Footers.usage([...]) and so on
   var sample = function (title, footer) { return Cards.basic({ title: title, body: [el('div', 'text-muted', 'The card\'s content.')], footer: footer }); };
-  section('Footer Templates', null, [pairs([
+  section('Card Footer Templates', null, [pairs([
     sample('Updated & Source', Footers.updated('Updated 2 minutes ago', ['Example API', 'https://example.com'])),
-    sample('Info Zone', Footers.zone('info', 'Info Zone', ['Good to know before changing the settings above.'])),
     sample('Usage', Footers.usage([
       { api: 'Example API Usage', info: about('Example API'), level: ['Low Usage', 'success', 'About 20 refreshes a day on your 100 calls'],
         costs: [['2 calls per list refresh'], ['5 calls per live refresh (about 40 a day)', true]],
@@ -343,11 +342,18 @@
         used: 9400, limit: 10000, text: '9,400 of 10,000 credits used · 600 left · resets on the 1st', right: ['2 more refreshes this month', 'About 2 a month'] }])),
     Cards.table({ title: 'Pagination', search: false, pageSize: 3, columns: [{ key: 'name', label: 'Name' }, { key: 'count', label: 'Count', align: 'end' }],
       rows: ['Apples', 'Bananas', 'Carrots', 'Cherries', 'Dates', 'Grapes', 'Leeks', 'Oats'].map(function (n, i) { return { name: n, count: (i * 7) % 13 + 2 }; }) }),
-    sample('Danger Zone', Footers.zone('danger', 'Danger Zone', ['Deletes every record', ['This can\'t be undone!', true]],
+    sample('Info & Danger Zones', (function () {   // (a card has one or the other; both here, side by side)
+      var both = el('div', 'row g-2'), left = el('div', 'col-md-6'), right = el('div', 'col-md-6');
+      left.appendChild(Footers.zone('info', 'Info Zone', ['Good to know before changing the settings above.']));
+      right.appendChild(Footers.zone('danger', 'Danger Zone', ['Deletes every record', ['This can\'t be undone!', true]],
       UI.button('Delete All Records', { kind: 'danger-block', size: 'sm', onClick: function () {
         UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
           ok: 'Delete All Records', typeToConfirm: 'DELETE' })
           .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });
-      } })))])]);
+      } })));
+      [left, right].forEach(function (c) { c.firstElementChild.classList.add('h-100'); });
+      both.append(left, right);
+      return both;
+    })())])]);
 
 })();
