@@ -75,11 +75,11 @@
   linkBlock.lastChild.append(document.createTextNode('Links inside a block take its colour: '), UI.link('Read more', '#', { inBlock: true }));
   section('Messages', 'Info, success, warning and danger, each in two forms: a block that stays on the page (a bold ' +
     'title, short points, the button inside, filled with its colour as in Settings), and a pop-up message that comes and ' +
-    'goes top right: each block\'s button shows its own. Work in progress has a pop-up of its own: a bar when it\'s known ' +
-    'how far it\'s got, a spinner when it isn\'t.', [
+    'goes top right: each block\'s button shows its own. Work in progress has a pop-up of its own, with a bar along its ' +
+    'bottom like the others: filling up when it\'s known how far it\'s got (Import), sliding when it isn\'t (Connect).', [
     blocks, linkBlock,
     sub('Work in progress'),
-    row([UI.button('Import (a bar)', { size: 'sm', kind: 'outline', title: 'How far it\'s got is known: a bar', onClick: function () {
+    row([UI.button('Import', { size: 'sm', kind: 'outline', title: 'How far it\'s got is known: the bar fills up', onClick: function () {
            var steps = 5, n = 0;
            progress('galleryBar', 'Importing… 0 of ' + steps, [0, steps]);
            return new Promise(function (resolve) {
@@ -90,7 +90,7 @@
              }, 700);
            }).then(function () { progress('galleryBar', null); notify('Imported 5 files.', 'success'); });
          } }),
-         UI.button('Connect (a spinner)', { size: 'sm', kind: 'outline', title: 'How long isn\'t known: a spinner', onClick: function () {
+         UI.button('Connect', { size: 'sm', kind: 'outline', title: 'How long isn\'t known: the bar slides', onClick: function () {
            progress('gallerySpin', 'Connecting…');
            return work(2500).then(function () { progress('gallerySpin', null); notify('Connected.', 'success'); });
          } })])

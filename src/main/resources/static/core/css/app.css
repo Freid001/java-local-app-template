@@ -116,3 +116,8 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 /* a work-in-progress pop-up's bar: along the bottom like the time-left bar above, but filling up as the work goes */
 #toasts .toast-progress { height:3px; }
 #toasts .toast-progress-fill { height:100%; width:0; background:currentColor; opacity:.35; transition:width .4s ease; }
+#toasts .toast-progress { overflow:hidden; }
+/* not known how far: a piece slides along it */
+#toasts .toast-progress-unknown .toast-progress-fill { width:30%; transition:none; animation:toastSlide 1.2s ease-in-out infinite; }
+@keyframes toastSlide { from { transform:translateX(-100%); } to { transform:translateX(340%); } }
+@media (prefers-reduced-motion: reduce) { #toasts .toast-progress-unknown .toast-progress-fill { animation:none; width:100%; } }

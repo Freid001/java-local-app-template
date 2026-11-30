@@ -2,8 +2,8 @@
 //   App.el(tag, cls, text)        a new element
 //   App.getJson(url) / App.sendJson(url, body, method)   our own server's JSON (rejects with its message)
 //   notify(text, type)            a pop-up message, top right: 'success' | 'warning' | 'danger' | 'info'
-//   progress(id, text, done)      a blue pop-up while work runs: a bar if done (0-1, or [n, of]) is known, else a
-//                                 spinner; progress(id, null) when it's finished
+//   progress(id, text, done)      a blue pop-up while work runs, a bar along its bottom: filling up if done (0-1, or
+//                                 [n, of]) is known, else sliding; progress(id, null) when it's finished
 // and the Restart needed pop-up (Java code changed since the app started), the menu's current page, and a spinner on a
 // form's submit button while it posts.
 window.App = (function () {
@@ -151,8 +151,9 @@ document.addEventListener('submit', function (event) {
   }
 
   /**
-   * progress(id, text, done): a blue pop-up while work runs, updated in place. done: how far it's got, 0 to 1 (or
-   * [n, of]): a bar filling up; without it, a spinner (how long isn't known). progress(id, null) when it's finished.
+   * progress(id, text, done): a blue pop-up while work runs, updated in place, with a bar along its bottom. done: how
+   * far it's got, 0 to 1 (or [n, of]): the bar fills up; without it (how long isn't known) a piece slides along it.
+   * progress(id, null) when it's finished.
    */
   window.progress = (function () {
     var open = {}, closed = {};
@@ -171,13 +172,11 @@ document.addEventListener('submit', function (event) {
         t.setAttribute('aria-live', 'polite');
         var row = document.createElement('div'); row.className = 'd-flex';
         var body = document.createElement('div'); body.className = 'toast-body d-flex align-items-center gap-2';
-        var sp = document.createElement('span'); sp.className = 'spinner-border spinner-border-sm flex-shrink-0'; sp.setAttribute('aria-hidden', 'true');
-        sp.setAttribute('data-spinner', '');
         var text = document.createElement('span'); text.setAttribute('data-text', '');
-        body.append(sp, text);
+        body.append(svgIcon('info'), text);   // like the other pop-ups: their icon, then the words
         row.append(body, closeButton(t, true, function () { delete open[id]; closed[id] = true; }));
-        // the bar along the bottom, like the other pop-ups' time-left bar (shown once it's known how far it's got)
-        var bar = document.createElement('div'); bar.className = 'toast-progress d-none'; bar.setAttribute('role', 'progressbar');
+        // the bar along the bottom, like the other pop-ups' time-left bar: filling up, or sliding while it isn't known how far
+        var bar = document.createElement('div'); bar.className = 'toast-progress'; bar.setAttribute('role', 'progressbar');
         bar.setAttribute('data-bar', '');
         var fill = document.createElement('div'); fill.className = 'toast-progress-fill';
         bar.appendChild(fill);
@@ -188,13 +187,15 @@ document.addEventListener('submit', function (event) {
       t.querySelector('[data-text]').textContent = message;
       var f = Array.isArray(done) ? (done[1] > 0 ? done[0] / done[1] : null) : done;
       var known = typeof f === 'number' && !isNaN(f);
-      t.querySelector('[data-spinner]').classList.toggle('d-none', known);   // a bar: no spinner as well
-      var barEl = t.querySelector('[data-bar]');
-      barEl.classList.toggle('d-none', !known);
+      var barEl = t.querySelector('[data-bar]'), fillEl = barEl.querySelector('.toast-progress-fill');
+      barEl.classList.toggle('toast-progress-unknown', !known);   // not known how far: a piece slides along it
       if (known) {
         var pct = Math.round(100 * Math.max(0, Math.min(1, f)));
         barEl.setAttribute('aria-valuenow', String(pct));
-        barEl.querySelector('.toast-progress-fill').style.width = pct + '%';
+        fillEl.style.width = pct + '%';
+      } else {
+        barEl.removeAttribute('aria-valuenow');
+        fillEl.style.width = '';
       }
     };
   })();
