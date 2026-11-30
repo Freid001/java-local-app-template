@@ -356,7 +356,7 @@ window.UI = (function () {
     var packed = function (sections) { return columns(sections.map(function (sec) { return figures(sec.title, sec.rows); })); };
     if (opts.tabs && opts.tabs.length) {
       var id = 'details' + Math.random().toString(36).slice(2, 8);
-      var pills = el('ul', 'nav nav-pills small mb-2'), panes = el('div', 'tab-content');
+      var pills = el('ul', 'nav nav-pills small mb-2 ui-body-tabs'), panes = el('div', 'tab-content');
       opts.tabs.forEach(function (t, i) {
         var li = el('li', 'nav-item');
         var b = el('button', 'nav-link py-0 px-2' + (i === 0 ? ' active' : ''), t[0]);
