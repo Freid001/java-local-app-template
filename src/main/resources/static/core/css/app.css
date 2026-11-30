@@ -78,7 +78,7 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 
 /* the template's Home page: a short welcome in the middle */
 .home-hero { max-width:40rem; }
-/* ===== The UI kit's pieces (static/core/js/ui.js; the demo app's UI Gallery shows them all) ===== */
+/* ===== The UI kit's pieces (static/core/js/ui.js; the demo app's Components page shows them all) ===== */
 /* buttons inside a success / warning block: filled with the block's own text colour, like info / danger above */
 .btn-success-emphasis { --bs-btn-color:#fff; --bs-btn-bg:var(--bs-success-text-emphasis); --bs-btn-border-color:var(--bs-success-text-emphasis);
                         --bs-btn-hover-color:#fff; --bs-btn-hover-bg:color-mix(in srgb, var(--bs-success-text-emphasis) 80%, #fff); --bs-btn-hover-border-color:color-mix(in srgb, var(--bs-success-text-emphasis) 80%, #fff);
