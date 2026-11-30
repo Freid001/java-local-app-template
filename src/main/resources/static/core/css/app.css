@@ -189,6 +189,7 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 /* a small icon in a card's header (e.g. Pause / Play): no box, just the icon in the header's colour */
 .ui-head-btn { --bs-btn-padding-y:0; --bs-btn-padding-x:.15rem; border:0; background:none; color:rgba(var(--theme-text-rgb),.8); line-height:1; }
 .ui-head-btn:hover, .ui-head-btn:focus-visible, .ui-head-btn:active { color:var(--theme-text) !important; background:none !important; }
-.ui-head-btn svg { width:14px; height:14px; }
+.ui-head-btn { display:inline-flex; align-items:center; }   /* the icon centred on the header's text */
+.ui-head-btn svg { display:block; width:14px; height:14px; }
 /* a timeline on its own in a card (or tab): across the full width, edge to edge, as in the betting app */
 .card-body:has(> .ui-feed:only-child) { padding:0; }
