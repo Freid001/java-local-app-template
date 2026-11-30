@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Controller;
@@ -29,6 +30,7 @@ public class AppSettings implements SettingsValues {
     private final Settings settings;
     private final Map<String, AppSetting> declared = new LinkedHashMap<>();
 
+    @Autowired
     public AppSettings(Settings settings, ObjectProvider<AppSetting> declared) {
         this(settings, declared.orderedStream().toList());
     }
@@ -44,6 +46,7 @@ public class AppSettings implements SettingsValues {
     public static class Defaults implements SettingsDefaults {
         private final List<AppSetting> declared;
 
+        @Autowired
         public Defaults(ObjectProvider<AppSetting> declared) {
             this.declared = declared.orderedStream().toList();
         }
