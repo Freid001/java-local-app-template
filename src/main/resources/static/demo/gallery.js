@@ -105,6 +105,7 @@
     var points = k[2].concat([{ text: 'Links:', points: [UI.link('Opens Page', '/home', { inBlock: true }),
       UI.link('Opens New Tab', 'https://github.com', { inBlock: true, external: true }), popupLink(true)] }]);
     var blk = UI.block(k[0], k[1], points, buttons);
+    buttons.classList.replace('mt-2', 'mt-3');   // a little more room between the links and the buttons
     blk.classList.add('h-100', 'mb-0');
     col.appendChild(blk);
     blocks.appendChild(col);
