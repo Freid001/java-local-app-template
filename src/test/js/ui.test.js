@@ -1,7 +1,7 @@
 // The UI kit (static/core/js/ui.js): the building blocks the pages share, tested by what they make.
 const test = require('node:test');
 const assert = require('node:assert');
-const { load } = require('./load-scripts');
+const { load, plain } = require('./load-scripts');
 
 function kit() { return load(['ui.js']).UI; }
 
@@ -537,4 +537,22 @@ test('UI.rows: no extra space above the first row (class ui-rows); a card pictur
   assert.match(body.className, /d-flex/);
   assert.strictEqual(body.children[1].tagName.toLowerCase(), 'img', 'the picture after (right of) the content');
   assert.match(body.children[1].className, /img-thumbnail/);
+});
+
+test('UI.multiToggle: several on at once, remembered in this browser for next time', () => {
+  const w = load(['ui.js']);
+  const seen = [];
+  const g = w.UI.multiToggle('show', [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live'], v => seen.push(v));
+  const boxes = g.querySelectorAll('input');
+  assert.deepStrictEqual(boxes.map(b => b.type), ['checkbox', 'checkbox', 'checkbox']);
+  assert.deepStrictEqual(boxes.map(b => b.checked), [true, true, false], 'the default');
+  boxes[2].checked = true;
+  boxes[2].dispatchEvent(new w.Event('change'));
+  boxes[0].checked = false;
+  boxes[0].dispatchEvent(new w.Event('change'));
+  assert.deepStrictEqual(plain(seen), [['pre', 'live', 'done'], ['live', 'done']]);
+  assert.deepStrictEqual(plain(g.picked()), ['live', 'done']);
+  assert.strictEqual(w.store['ui.show'], '["live","done"]');
+  const again = w.UI.multiToggle('show', [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live']);
+  assert.deepStrictEqual(again.querySelectorAll('input').map(b => b.checked), [false, true, true], 'remembered next time');
 });

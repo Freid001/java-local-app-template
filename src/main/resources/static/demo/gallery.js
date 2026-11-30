@@ -22,7 +22,7 @@
   function line(list) { var d = row(list); d.classList.remove('mb-2'); return d; }
   /** What each row is for: a short line above it (as in Pop-ups). */
   var NOTES = {
-    'Toggle': 'Pick one of a few, side by side.', 'On | Off': 'Turn one thing on or off.',
+    'Toggle': 'Pick one of a few, side by side.', 'Sticky Toggle': 'Pick several: remembered next time.', 'On | Off': 'Turn one thing on or off.',
     'Tick tiles': 'Pick any of them, each with a note.', 'Choices': 'Pick one, with more about each.',
     'Text': 'Type something, with a button for it.', 'Hidden': 'A secret, like an API key.',
     'Money': 'A number, with £ in front.', 'Drop-down': 'Pick one of many.', 'Search': 'Narrow a list as you type.',
@@ -167,9 +167,12 @@
 
   // ---------------------------------------------------------------- inputs
   var picked = el('span', 'text-muted small ms-2');
+  var shown = el('span', 'text-muted small ms-2');
   section('Inputs', null, [
     listed([
       ['Toggle', UI.toggle('galleryPeriod', [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']], 'week', function () {})],
+      ['Sticky Toggle', [UI.multiToggle('galleryShow', [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live'],
+        function (v) { shown.textContent = 'Showing: ' + (v.join(', ') || 'nothing'); }), shown]],
       ['On | Off', UI.onOff('galleryOnOff', false, function () {})],
       ['Tick tiles', [UI.tiles('galleryExtras', [['a', 'Reminders', 'free'], ['b', 'Weekly summary', '1 call'], ['c', 'Backups']], ['a'],
         function (v) { picked.textContent = 'Picked: ' + (v.join(', ') || 'none'); }), picked]],

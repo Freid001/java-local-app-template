@@ -40,6 +40,7 @@
 //               a totals row, an empty state; table.find(text) narrows it (e.g. from a card's search box), .refresh(rows)
 //             UI.rows([[label, control, note]])    Settings-style rows: a bold label, its control, a muted note under it
 // Inputs      UI.toggle(name, options, current, onPick)   theme-coloured buttons, one picked ([[value, label], ...])
+//             UI.multiToggle(name, options, picked, onChange)   the same, several on, remembered next time (sticky)
 //             UI.onOff(name, on, onPick)           the On | Off toggle
 //             UI.tiles(name, options, picked, onChange)   tick tiles: several picked ([[value, label, note], ...])
 //             UI.choice(name, value, title, note, checked, badge)   a bordered radio choice: title (+ a green badge), note
@@ -732,6 +733,34 @@ window.UI = (function () {
     });
     return group;
   }
+  /**
+   * A sticky toggle (as the betting app's Pre-Match / Live / Post-Match): theme-coloured buttons, several can be on,
+   * and what's picked is remembered in this browser (under name) for next time. picked: the default before anything's
+   * remembered. onChange(values picked) on every change. .picked() gives what's on now.
+   */
+  function multiToggle(name, options, picked, onChange) {
+    var key = 'ui.' + name, now = (picked || []).slice();
+    try {
+      var kept = JSON.parse(localStorage.getItem(key) || 'null');
+      if (Array.isArray(kept)) now = options.map(function (o) { return o[0]; }).filter(function (v) { return kept.indexOf(v) >= 0; });
+    } catch (e) { /* the default */ }
+    var group = el('div', 'btn-group btn-group-sm flex-wrap');
+    group.setAttribute('role', 'group');
+    options.forEach(function (o) {
+      var input = el('input', 'btn-check');
+      input.type = 'checkbox'; input.name = name; input.id = name + '-' + o[0]; input.value = o[0]; input.checked = now.indexOf(o[0]) >= 0;
+      input.addEventListener('change', function () {
+        now = options.map(function (x) { return x[0]; }).filter(function (v) { return group.querySelector('#' + name + '-' + v).checked; });
+        try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) { /* this visit only */ }
+        if (onChange) onChange(now.slice());
+      });
+      var label = el('label', 'btn btn-outline-theme', o[1]);
+      label.htmlFor = input.id;
+      group.append(input, label);
+    });
+    group.picked = function () { return now.slice(); };
+    return group;
+  }
   /** The On | Off toggle. */
   function onOff(name, on, onPick) {
     return toggle(name, [[true, 'On'], [false, 'Off']], !!on, onPick);
@@ -930,7 +959,7 @@ window.UI = (function () {
     el: el, plural: plural, icon: icon, page: page, card: card, button: button, iconButton: iconButton, link: link,
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
     modal: modal, confirm: confirm, table: table, rows: rows,
-    toggle: toggle, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
+    toggle: toggle, multiToggle: multiToggle, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
     date: date, heading: heading, headButton: headButton, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, stat: stat, empty: empty, loading: loading, tooltip: tooltip
   };
 })();
