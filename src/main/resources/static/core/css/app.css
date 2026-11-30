@@ -123,7 +123,7 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 @media (prefers-reduced-motion: reduce) { #toasts .toast-progress-unknown .toast-progress-fill { animation:none; width:100%; } }
 
 /* a card's search box (in its header) and loading bar (under its header), like a notification's bar */
-.ui-card-search { width:12rem; margin:-.25rem 0; }   /* (doesn't make the header taller than the others) */
+.ui-card-search { width:9rem; margin:-.25rem 0; }   /* (doesn't make the header taller than the others) */
 .ui-card-bar { height:3px; overflow:hidden; color:var(--theme, var(--bs-primary)); }
 .ui-card-bar-fill { height:100%; width:0; background:currentColor; opacity:.6; transition:width .4s ease; }
 .ui-card-bar-unknown .ui-card-bar-fill { width:30%; transition:none; animation:toastSlide 1.2s ease-in-out infinite; }
