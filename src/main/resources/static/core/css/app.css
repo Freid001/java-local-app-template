@@ -190,8 +190,3 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 .ui-head-btn svg { display:block; width:16px; height:16px; position:relative; top:1px; }   /* (down 1px: level with the text's letters, not its line) */
 /* a timeline on its own in a card (or tab): across the full width, edge to edge, as in the betting app */
 .card-body:has(> .ui-feed:only-child) { padding:0; }
-
-/* an API's usage: the theme's colour while there's plenty left; the next refresh's cost a lighter piece on the end */
-.ui-usage-ok { background:var(--theme); }
-.ui-usage-next { background:color-mix(in srgb, var(--theme) 35%, #fff); }
-.ui-usage + .ui-usage { margin-top:.75rem; }

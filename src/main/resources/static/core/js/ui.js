@@ -49,8 +49,8 @@
 // Bits        UI.badge(text, kind), UI.chip(text, onRemove), UI.progressBar(used, limit, text, right), UI.stat(label,
 //             value, note, kind), UI.empty(title, text, button), UI.loading(text), UI.tooltip(element, text),
 //             UI.plural(3, 'call') "3 calls"
-//             UI.usage({api, plan, used, limit, unit, period, reset, cost, costText, warning})   an API's usage: name, plan,
-//               a bar (the next refresh's cost lighter on the end), "40 of 100 calls used today · 60 left · resets 00:00"
+//             UI.usage({api, info, level, costs, used, limit, text, right}) an API's usage box (as Settings › APIs):
+//               name ⓘ, Low / Medium / High badge, what things cost, its usage bar; UI.usages([...]) two side by side
 // Loaded on every page (core/fragments.html's page head), after app.js and before the page's own scripts.
 window.UI = (function () {
   function el(tag, cls, text) {
@@ -926,44 +926,45 @@ window.UI = (function () {
     return box;
   }
   /**
-   * An API's usage (as the betting app's Settings): its name and plan, a thin bar of what's used (the theme's colour,
-   * amber past 75%, red past 90%) with what the next refresh costs as a lighter piece on the end, then "40 of 100 calls
-   * used today · 60 left · resets 00:00" and on the right what the next refresh costs.
-   * u: {api, plan, used, limit, unit ('calls'), period ('today'), reset, cost, costText, last, warning}.
+   * An API's usage box (as the betting app's Settings › APIs): a bordered box with the API's name (and an ⓘ for more
+   * about it), a Low / Medium / High Usage badge on the right, what each thing costs (one line each, [text, bold]), and
+   * at the bottom its usage bar ("40 of 100 calls used · 60 left · resets 00:00", what that leaves on the right).
+   * u: {api, info: onClick for the ⓘ, level: [label, kind, tip], costs: [[text, bold]], used, limit, text, right: [text, tip]}.
+   * Put two side by side with UI.usages([...]).
    */
   function usage(u) {
-    var box = el('div', 'ui-usage');
-    var head = el('div', 'd-flex justify-content-between align-items-baseline gap-3 mb-1');
-    head.append(el('span', 'fw-semibold', u.api), el('span', 'small text-muted', u.plan ? u.plan + ' plan' : 'Plan not checked yet'));
-    box.appendChild(head);
-    var known = u.limit > 0 && u.used != null && !isNaN(u.used);
-    if (known) {
-      var pct = Math.max(0, Math.min(100, 100 * u.used / u.limit));
-      var extra = u.cost > 0 ? Math.max(0, Math.min(100 - pct, 100 * u.cost / u.limit)) : 0;
-      var outer = el('div', 'progress');
-      outer.style.height = '.4rem';
-      outer.setAttribute('role', 'progressbar');
-      outer.setAttribute('aria-valuenow', String(Math.round(pct)));
-      var now = el('div', 'progress-bar' + (pct > 90 ? ' bg-danger' : pct > 75 ? ' bg-warning' : ' ui-usage-ok'));
-      now.style.width = pct + '%';
-      outer.appendChild(now);
-      if (extra) {
-        var next = el('div', 'progress-bar ui-usage-next');
-        next.style.width = extra + '%';
-        next.title = 'The next refresh';
-        outer.appendChild(next);
-      }
-      box.appendChild(outer);
+    var d = el('div', 'border rounded px-2 py-1 h-100 d-flex flex-column ui-usage');
+    var head = el('div', 'd-flex align-items-baseline gap-2 mb-1');
+    var title = el('span', 'fw-semibold me-auto text-body', u.api);
+    if (u.info) title.appendChild(iconButton('info', 'About ' + u.api, u.info));
+    head.appendChild(title);
+    if (u.level) {
+      var b = badge(u.level[0], u.level[1]);
+      b.classList.add('flex-shrink-0');
+      if (u.level[2]) b.title = u.level[2];
+      head.appendChild(b);
     }
-    var fmt = function (n) { return Math.round(n).toLocaleString('en-GB'); };
-    var under = el('div', 'small text-muted mt-1 d-flex justify-content-between gap-3');
-    under.appendChild(el('span', '', known ? fmt(u.used) + ' of ' + fmt(u.limit) + ' ' + (u.unit || 'calls') + ' used ' + (u.period || 'today') +
-      ' · ' + fmt(u.limit - u.used) + ' left' + (u.reset ? ' · resets ' + u.reset : '') : 'Usage shows after the first call.'));
-    if (u.costText) under.appendChild(el('span', 'fw-semibold text-body text-nowrap', u.costText));
-    box.appendChild(under);
-    if (u.last) box.appendChild(el('div', 'small text-muted', 'Last refreshed ' + u.last));
-    if (u.warning) box.appendChild(el('div', 'small text-danger mt-1', u.warning));
-    return box;
+    d.appendChild(head);
+    if (u.costs && u.costs.length) {
+      var t = el('table', 'table table-sm table-borderless mb-0 small'), tb = el('tbody');
+      u.costs.forEach(function (c) {
+        var tr = el('tr');
+        tr.appendChild(el('td', 'ps-0 py-0 w-100' + (c[1] ? ' fw-semibold text-body' : ''), c[0]));
+        tb.appendChild(tr);
+      });
+      t.appendChild(tb);
+      d.appendChild(t);
+    }
+    var bar = el('div', 'mt-auto pt-2');
+    bar.appendChild(progressBar(u.used, u.limit, u.text || 'Usage shows after the first call.', u.right));
+    d.appendChild(bar);
+    return d;
+  }
+  /** Usage boxes side by side (two to a row), the same height. */
+  function usages(list) {
+    var grid = el('div', 'row g-3');
+    list.forEach(function (u) { var col = el('div', 'col-md-6'); col.appendChild(usage(u)); grid.appendChild(col); });
+    return grid;
   }
   /** A stat tile: a big number, its label, a note (kind colours the number: success, danger...). */
   function stat(label, value, note, kind) {
@@ -1002,6 +1003,6 @@ window.UI = (function () {
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
     modal: modal, confirm: confirm, table: table, rows: rows,
     toggle: toggle, multiToggle: multiToggle, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
-    date: date, heading: heading, headButton: headButton, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, stat: stat, empty: empty, loading: loading, tooltip: tooltip
+    date: date, heading: heading, headButton: headButton, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip
   };
 })();
