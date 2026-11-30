@@ -13,6 +13,8 @@ window.FolderPicker = (function () {
     if (!m) return Promise.resolve(null);
     var modal = bootstrap.Modal.getOrCreateInstance(m);
     var cur = null, sep = '\\';
+    $('folderPickerList').replaceChildren(el('div', 'text-muted px-2 py-1', 'Opening…'));   // (not the last one's folders)
+    $('folderPickerPath').replaceChildren();
     var nameBox = $('folderPickerName');
     var startDir = start || '';
     var cut = Math.max(startDir.lastIndexOf('\\'), startDir.lastIndexOf('/'));
@@ -20,7 +22,10 @@ window.FolderPicker = (function () {
     else nameBox.value = ((window.APP || {}).dbFile || 'data.db');
     function open(dir, fallback) {
       F.getJson('/api/settings/storage/folders?dir=' + encodeURIComponent(dir || '')).then(draw).catch(function () {
-        if (fallback !== undefined) open(fallback); else notify('Couldn\'t open that folder.', 'warning');
+        // not there (any more): the fallback, then home; only home failing says so
+        if (fallback !== undefined) open(fallback, fallback ? '' : undefined);
+        else if (dir) open('');
+        else notify('Couldn\'t open that folder.', 'warning');
       });
     }
     function draw(f) {
@@ -74,6 +79,7 @@ window.FolderPicker = (function () {
         resolve(cur + (cur.slice(-1) === sep ? '' : sep) + n);
       };
       $('folderPickerOk').onclick = function () {
+        if (cur === null) return;   // (still opening)
         var n = nameBox.value.trim() || ((window.APP || {}).dbFile || 'data.db');
         if (!/\.(db|sqlite3?)$/i.test(n)) n += '.db';
         done = true; modal.hide();

@@ -348,7 +348,7 @@
       ] });
       d.appendChild(loadCard);
       // Usage: what's left of each API's allowance and what things cost (as the betting app's Settings › APIs)
-      var e = el('div', 'col-lg-6');
+      var e = el('div', 'col-md-6');
       var about = function (name) {
         return function () { UI.modal({ title: name, body: UI.block('info', null, ['What it\'s for, its plans, and getting a key.']) }); };
       };
@@ -362,9 +362,8 @@
           used: 9400, limit: 10000, text: '9,400 of 10,000 credits used · 600 left · resets on the 1st',
           right: ['2 more refreshes this month', 'About 2 refreshes a month at these settings'] }])] });
       e.appendChild(usageCard);
-      // a card with settings: Settings-style rows (the name on the left; the control, its note under it), full width as
-      // on the Settings page
-      var sCol = el('div', 'col-12');
+      // a card with settings: Settings-style rows (the name on the left; the control, its note under it)
+      var sCol = el('div', 'col-md-6');
       sCol.appendChild(UI.card({ title: 'Card With Settings', body: [UI.rows([
         ['Sounds', UI.onOff('gallerySetSounds', true, function () {}), 'Plays a sound when something happens.'],
         ['Refresh', UI.toggle('gallerySetRefresh', [[1, '1 min'], [5, '5 min'], [15, '15 min'], [0, 'Off']], 5, function () {}), 'How often it updates.'],
@@ -379,7 +378,7 @@
           } }));
           return group;
         })(), 'Where it keeps its data.']])] }));
-      var hCol = el('div', 'col-lg-6');
+      var hCol = el('div', 'col-md-6');
       // a chart: spending per month, as bars or the trend as a line
       var months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], spent = [310, 280, 365, 240, 295, 230];
       var money0 = function (v) { return '£' + Math.round(v); };
