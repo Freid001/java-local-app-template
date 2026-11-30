@@ -11,6 +11,8 @@ test('every piece of the kit names its template, with the options it was made wi
   const card = UI.card({ title: 'Records', body: 'x', source: ['Example API', 'https://example.com'] });
   assert.strictEqual(card.getAttribute('data-ui'), 'Card');
   assert.strictEqual(card.getAttribute('data-ui-opts'), 'title, body, source');
+  assert.strictEqual(card.querySelector('.card-footer').getAttribute('data-ui'), 'Footer: Updated & Source',
+    'its updated / source footer: the footer template, built in (a template in a template: named too)');
   const t = Cards.table({ title: 'Records', columns: [{ key: 'n', label: 'Name' }], rows: [{ n: 'A' }] });
   assert.strictEqual(t.getAttribute('data-ui'), 'Card With Table', 'the card template, not just "Card"');
   assert.strictEqual(t.querySelector('.ui-table').getAttribute('data-ui'), 'Table');

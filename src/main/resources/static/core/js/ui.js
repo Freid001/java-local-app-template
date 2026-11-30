@@ -646,6 +646,7 @@ window.UI = (function () {
     }
     if (opts.updated || opts.source) {
       var foot = el('div', 'card-footer bg-transparent py-1 small text-muted d-flex justify-content-between gap-2');
+      foot.setAttribute('data-ui', 'Footer: Updated & Source');   // the footer template, built in (Template Overlay)
       foot.appendChild(el('span', null, opts.updated || ''));
       var src = el('span');
       if (opts.source) {   // [name, url], or several: [[name, url], ...] (joined with ·), or text
