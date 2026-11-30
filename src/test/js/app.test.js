@@ -32,3 +32,24 @@ test('notify: a pop-up in #toasts with its colour and a ×; progress: one per id
   w.progress('job', null);
   assert.strictEqual(toasts.children.length, 1);
 });
+
+test('progress: a bar filling up once it is known how far the work has got (no spinner then), else a spinner', () => {
+  const w = load(['app.js'], { html: '<div id="toasts"></div>' });
+  const fs = require('fs'), path = require('path'), vm = require('vm');
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'app.js'), 'utf8'), w);
+  w.matchMedia = () => ({ matches: true });
+  w.progress('job', 'Connecting…');
+  const t = w.document.getElementById('toasts').children[0];
+  const spinner = t.querySelector('[data-spinner]'), bar = t.querySelector('[data-bar]');
+  assert.doesNotMatch(spinner.className, /d-none/);
+  assert.match(bar.className, /d-none/);
+  w.progress('job', 'Importing… 2 of 5', [2, 5]);
+  assert.match(spinner.className, /d-none/);
+  assert.doesNotMatch(bar.className, /d-none/);
+  assert.strictEqual(bar.children[0].style.width, '40%');
+  assert.match(t.textContent, /Importing… 2 of 5/);
+  w.progress('job', 'Nearly', 0.9);
+  assert.strictEqual(bar.children[0].style.width, '90%');
+  w.progress('job', null);
+  assert.strictEqual(w.document.getElementById('toasts').children.length, 0);
+});

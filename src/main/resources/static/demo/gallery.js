@@ -75,17 +75,28 @@
   linkBlock.lastChild.append(document.createTextNode('Links inside a block take its colour: '), UI.link('Read more', '#', { inBlock: true }));
   section('Messages', 'Info, success, warning and danger, each in two forms: a block that stays on the page (a bold ' +
     'title, short points, the button inside, filled with its colour as in Settings), and a pop-up message that comes and ' +
-    'goes top right: each block\'s button shows its own. Work in progress has a pop-up of its own.', [
+    'goes top right: each block\'s button shows its own. Work in progress has a pop-up of its own: a bar when it\'s known ' +
+    'how far it\'s got, a spinner when it isn\'t.', [
     blocks, linkBlock,
     sub('Work in progress'),
-    row([UI.button('Import', { size: 'sm', kind: 'outline', onClick: function () {
-           progress('gallery', 'Importing… 1 of 3');
-           setTimeout(function () { progress('gallery', 'Importing… 2 of 3'); }, 1200);
-           return work(2600).then(function () { progress('gallery', null); notify('Imported.', 'success'); });
+    row([UI.button('Import (a bar)', { size: 'sm', kind: 'outline', title: 'How far it\'s got is known: a bar', onClick: function () {
+           var steps = 5, n = 0;
+           progress('galleryBar', 'Importing… 0 of ' + steps, [0, steps]);
+           return new Promise(function (resolve) {
+             var timer = setInterval(function () {
+               n++;
+               progress('galleryBar', 'Importing… ' + n + ' of ' + steps, [n, steps]);
+               if (n === steps) { clearInterval(timer); setTimeout(resolve, 400); }
+             }, 700);
+           }).then(function () { progress('galleryBar', null); notify('Imported 5 files.', 'success'); });
+         } }),
+         UI.button('Connect (a spinner)', { size: 'sm', kind: 'outline', title: 'How long isn\'t known: a spinner', onClick: function () {
+           progress('gallerySpin', 'Connecting…');
+           return work(2500).then(function () { progress('gallerySpin', null); notify('Connected.', 'success'); });
          } })])
   ], "UI.block('info' | 'success' | 'warning' | 'danger', title, points, button)  ·  notify(text, 'info' | 'success' | 'warning' | 'danger')  ·  " +
      "button kinds inside a block: 'info' | 'success' | 'warning' | 'danger-block'  ·  UI.link(text, href, { inBlock: true })  ·  " +
-     "progress(id, text) … progress(id, null)");
+     "progress(id, text, [n, of]) … progress(id, null)");
 
   // ---------------------------------------------------------------- pop-ups
   var lines = [];

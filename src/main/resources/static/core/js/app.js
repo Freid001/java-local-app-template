@@ -2,7 +2,8 @@
 //   App.el(tag, cls, text)        a new element
 //   App.getJson(url) / App.sendJson(url, body, method)   our own server's JSON (rejects with its message)
 //   notify(text, type)            a pop-up message, top right: 'success' | 'warning' | 'danger' | 'info'
-//   progress(id, text)            a blue pop-up with a spinner while work runs; progress(id, null) when done
+//   progress(id, text, done)      a blue pop-up while work runs: a bar if done (0-1, or [n, of]) is known, else a
+//                                 spinner; progress(id, null) when it's finished
 // and the Restart needed pop-up (Java code changed since the app started), the menu's current page, and a spinner on a
 // form's submit button while it posts.
 window.App = (function () {
@@ -149,9 +150,13 @@ document.addEventListener('submit', function (event) {
     return x;
   }
 
+  /**
+   * progress(id, text, done): a blue pop-up while work runs, updated in place. done: how far it's got, 0 to 1 (or
+   * [n, of]): a bar filling up; without it, a spinner (how long isn't known). progress(id, null) when it's finished.
+   */
   window.progress = (function () {
     var open = {}, closed = {};
-    return function (id, message) {
+    return function (id, message, done) {
       var t = open[id];
       if (message === null || message === undefined) {   // work finished
         if (t) dismissToast(t);
@@ -165,16 +170,34 @@ document.addEventListener('submit', function (event) {
         t.setAttribute('role', 'status');
         t.setAttribute('aria-live', 'polite');
         var row = document.createElement('div'); row.className = 'd-flex';
-        var body = document.createElement('div'); body.className = 'toast-body d-flex align-items-center gap-2';
+        var body = document.createElement('div'); body.className = 'toast-body d-flex align-items-center gap-2 w-100';
         var sp = document.createElement('span'); sp.className = 'spinner-border spinner-border-sm flex-shrink-0'; sp.setAttribute('aria-hidden', 'true');
-        var text = document.createElement('span'); text.setAttribute('data-text', '');
-        body.append(sp, text);
+        sp.setAttribute('data-spinner', '');
+        var words = document.createElement('div'); words.className = 'flex-grow-1';
+        var text = document.createElement('div'); text.setAttribute('data-text', '');
+        // the bar (shown once it's known how far the work has got)
+        var bar = document.createElement('div'); bar.className = 'progress mt-1 d-none toast-progress'; bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('data-bar', '');
+        var fill = document.createElement('div'); fill.className = 'progress-bar';
+        bar.appendChild(fill);
+        words.append(text, bar);
+        body.append(sp, words);
         row.append(body, closeButton(t, true, function () { delete open[id]; closed[id] = true; }));
         t.appendChild(row);
         toasts().appendChild(t);
         open[id] = t;
       }
       t.querySelector('[data-text]').textContent = message;
+      var f = Array.isArray(done) ? (done[1] > 0 ? done[0] / done[1] : null) : done;
+      var known = typeof f === 'number' && !isNaN(f);
+      t.querySelector('[data-spinner]').classList.toggle('d-none', known);   // a bar: no spinner as well
+      var barEl = t.querySelector('[data-bar]');
+      barEl.classList.toggle('d-none', !known);
+      if (known) {
+        var pct = Math.round(100 * Math.max(0, Math.min(1, f)));
+        barEl.setAttribute('aria-valuenow', String(pct));
+        barEl.querySelector('.progress-bar').style.width = pct + '%';
+      }
     };
   })();
 
