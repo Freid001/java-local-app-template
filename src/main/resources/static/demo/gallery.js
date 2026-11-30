@@ -106,6 +106,10 @@
       UI.link('Opens New Tab', 'https://github.com', { inBlock: true, external: true }), popupLink(true)] }]);
     var blk = UI.block(k[0], k[1], points, buttons);
     buttons.classList.replace('mt-2', 'mt-3');   // a little more room between the links and the buttons
+    // top right: the icon its notification has (as in the notifications top right of the page)
+    var head = blk.firstChild;
+    head.classList.add('d-flex', 'align-items-center', 'justify-content-between', 'gap-2');
+    head.appendChild(svgIcon(k[0]));
     blk.classList.add('h-100', 'mb-0');
     col.appendChild(blk);
     blocks.appendChild(col);
