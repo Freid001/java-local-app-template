@@ -37,6 +37,12 @@ test('Gallery: the cards (titles without "A"), the theme picker and the pop-up k
   assert.deepStrictEqual(popups, ['Basic', 'Detailed', 'Confirmation', 'Danger Confirmation'], 'no Small or Large any more');
   assert.deepStrictEqual(section('Pop-ups').querySelectorAll('button').map(b => b.textContent.trim()), ['Open Pop-up', 'Open Pop-up', 'Open Pop-up', 'Open Pop-up']);
   assert.ok(!titles(w, '#gallery .ui-title').some(t => /^A /.test(t) || t === 'Tables'), 'no "A ..." titles, no Tables section');
+  for (const name of ['Inputs', 'Buttons', 'Pop-ups', 'Badges, Chips, Bars and More']) {
+    section(name).querySelectorAll('tbody tr').forEach(tr => {
+      const cell = tr.children[1];
+      assert.match(cell.children[0].className, /small text-muted/, name + ' › ' + tr.children[0].textContent + ': a short note above it');
+    });
+  }
 });
 
 test('Gallery: Card With Table: search narrows it, totals add up', async () => {

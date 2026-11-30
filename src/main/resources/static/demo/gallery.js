@@ -20,6 +20,25 @@
   }
   /** Pieces side by side, for a row of UI.rows. */
   function line(list) { var d = row(list); d.classList.remove('mb-2'); return d; }
+  /** What each row is for: a short line above it (as in Pop-ups). */
+  var NOTES = {
+    'Toggle': 'Pick one of a few, side by side.', 'On | Off': 'Turn one thing on or off.',
+    'Tick tiles': 'Pick any of them, each with a note.', 'Choices': 'Pick one, with more about each.',
+    'Text': 'Type something, with a button for it.', 'Hidden': 'A secret, like an API key.',
+    'Money': 'A number, with £ in front.', 'Drop-down': 'Pick one of many.', 'Search': 'Narrow a list as you type.',
+    'Date': 'Pick a day.',
+    'Styles': 'Main, secondary, cancel and delete.', 'Small': 'For toolbars: with an icon, busy, or turned off.',
+    'Icon Button': 'Next to a title, for more about it.', 'Links': 'To a page, a new tab, or a pop-up.',
+    'Badges': 'A word or two of status.', 'Chips': 'Tags you can remove.', 'Progress Bars': 'How much is used.',
+    'Stat Tiles': 'One number that matters, and what it means.', 'Figures': 'Labels and values, in a box.',
+    'Empty and Loading': 'Nothing there yet, or on its way.', 'Tooltip': 'A bit more, on hover.', 'Icons': 'The icons in the kit.'
+  };
+  /** Rows with their note above each (UI.rows: the name on the left, the note and the piece on the right). */
+  function listed(rows) {
+    return UI.rows(rows.map(function (r) {
+      return NOTES[r[0]] ? [r[0], [el('div', 'small text-muted mb-1', NOTES[r[0]])].concat(r[1])] : r;
+    }));
+  }
   /** A small heading inside a section. */
   function sub(text) { return UI.heading(text); }
   /** A link that opens a pop-up (e.g. "what's this?"), not another page. */
@@ -149,7 +168,7 @@
   // ---------------------------------------------------------------- inputs
   var picked = el('span', 'text-muted small ms-2');
   section('Inputs', null, [
-    UI.rows([
+    listed([
       ['Toggle', UI.toggle('galleryPeriod', [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']], 'week', function () {})],
       ['On | Off', UI.onOff('galleryOnOff', false, function () {})],
       ['Tick tiles', [UI.tiles('galleryExtras', [['a', 'Reminders', 'free'], ['b', 'Weekly summary', '1 call'], ['c', 'Backups']], ['a'],
@@ -157,7 +176,7 @@
       ['Choices', [UI.choice('galleryPlace', 'a', 'Documents (recommended)', 'C:\\Users\\you\\Documents\\App\\app.db', true),
         UI.choice('galleryPlace', 'b', 'OneDrive (synced)', 'C:\\Users\\you\\OneDrive\\Documents\\App\\app.db', false, 'Existing data found: it will be used')]],
       ['Text', UI.text({ placeholder: 'Type something', buttons: [UI.button('Save', { size: 'sm' })] })],
-      ['Hidden', UI.text({ value: 'abcd1234secret', mask: true, buttons: [UI.button('Remove', { size: 'sm', kind: 'outline' })] }), 'Like an API key.'],
+      ['Hidden', UI.text({ value: 'abcd1234secret', mask: true, buttons: [UI.button('Remove', { size: 'sm', kind: 'outline' })] })],
       ['Money', UI.number({ value: 10, prefix: '£', min: 0, step: 1 })],
       ['Drop-down', UI.select([['a', 'Option A'], ['b', 'Option B']], 'a')],
       ['Search', UI.search('Search records', function () {})],
@@ -169,7 +188,7 @@
 
   // ---------------------------------------------------------------- buttons (and links)
   section('Buttons', null, [
-    UI.rows([
+    listed([
       ['Styles', line([UI.button('Save'), UI.button('Edit', { kind: 'outline' }), UI.button('Cancel', { kind: 'secondary' }),
          UI.button('Delete', { kind: 'danger' })])],
       ['Small', line([UI.button('Refresh', { size: 'sm', icon: 'refresh', title: 'Click: busy for a moment',
@@ -290,7 +309,7 @@
     stats.appendChild(col);
   });
   section('Badges, Chips, Bars and More', null, [
-    UI.rows([
+    listed([
       ['Badges', line([UI.badge('Theme', 'theme'), UI.badge('Done', 'success'), UI.badge('Due soon', 'warning'), UI.badge('Overdue', 'danger'),
          UI.badge('New', 'info'), UI.badge('Draft', 'muted')])],
       ['Chips', line([UI.chip('Work', function () {}), UI.chip('Home', function () {}), UI.chip('Can\'t remove')])],
