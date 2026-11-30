@@ -15,9 +15,12 @@ import io.github.freid001.localapp.web.NavItem;
 @SpringBootApplication
 public class DemoApplication {
 
+    /** Its name, port, and where it opens once set up: the Gallery. */
+    static final Map<String, Object> SETTINGS = Map.of("local-app.name", "Local App", "server.port", 8600,
+            "local-app.home", "/gallery");
+
     public static void main(String[] args) {
-        LocalApp.run(DemoApplication.class, args, Map.of("local-app.name", "Local App", "server.port", 8600,
-                "local-app.home", "/gallery"));   // (once set up, it opens at the Gallery)
+        LocalApp.run(DemoApplication.class, args, SETTINGS);
     }
 
     /** Gallery: every building block of the UI kit, live (the demo app only). */

@@ -268,7 +268,7 @@
     buttons.classList.replace('mt-2', 'mt-auto');
     buttons.classList.add('pt-3');
     // top right: the icon its notification has (as in the notifications top right of the page)
-    var head = blk.firstChild;
+    var head = blk.firstElementChild;
     head.classList.add('d-flex', 'align-items-center', 'justify-content-between', 'gap-2');
     head.appendChild(svgIcon(k[0]));
     blk.classList.add('h-100', 'mb-0');

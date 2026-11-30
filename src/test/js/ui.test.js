@@ -484,3 +484,57 @@ test('UI.headButton in a card header (actions): an icon with its title; .set swa
   assert.strictEqual(b.title, 'Play');
   assert.strictEqual(b.getAttribute('aria-label'), 'Play');
 });
+
+test('live timing: a new line clears after 5 seconds on screen (20 checks), not before; a tab\'s +N fades with it', () => {
+  const w = load(['ui.js']);
+  const feed = w.UI.timeline([], { live: true });
+  const row = feed.add({ time: '10:00', text: 'New' });
+  for (let i = 0; i < 19; i++) w.tick();
+  assert.match(row.className, /ui-new/, 'still lit at 4.75s');
+  assert.ok(row.querySelector('.ui-new-pill'));
+  w.tick();
+  assert.doesNotMatch(row.className, /ui-new/, 'cleared at 5s');
+  assert.ok(!row.querySelector('.ui-new-pill'), 'NEW gone too');
+
+  const c = w.UI.card({ title: 'Live', tabs: [['ta', 'A', 'a'], ['tb', 'B', 'b']] });
+  c.bump('ta');
+  assert.match(c.querySelector('.ui-tab-count').style.animation, /uiPill 5s/, 'the open tab\'s +N fades over the same 5s');
+});
+
+test('card.nextRefresh fills its own bar until the next refresh (only on its tab); card.updatedAt counts up', () => {
+  const w = load(['ui.js']);
+  const c = w.UI.card({ title: 'Live', updated: 'Updated 2 minutes ago', tabs: [['ta', 'A', 'a'], ['tb', 'B', 'b']] });
+  const bar = c.querySelector('.ui-card-bar-next');
+  c.nextRefresh(6000);
+  assert.doesNotMatch(bar.className, /d-none/);
+  assert.match(bar.title, /Next refresh in [56]s/);
+  assert.match(c.querySelectorAll('.ui-card-bar').find(b => b !== bar).className, /d-none/, 'the loading bar is a different one');
+  c.nextRefresh(6000, 'tb');
+  assert.match(bar.className, /d-none/, 'its tab is not open');
+  c.nextRefresh(false);
+  assert.match(bar.className, /d-none/);
+  c.updatedAt(Date.now() - 12000);
+  assert.strictEqual(c.querySelector('.card-footer span').textContent, 'Updated 12 seconds ago');
+  c.updatedAt();
+  assert.strictEqual(c.querySelector('.card-footer span').textContent, 'Updated just now');
+});
+
+test('card header: title, then its icons (actions), then tabs or search on the right', () => {
+  const UI = load(['ui.js']).UI;
+  const b = UI.headButton('play', 'Play');
+  const c = UI.card({ title: 'Live', actions: [b], tabs: [['ta', 'A', 'a']] });
+  const kids = c.querySelector('.card-header').children;
+  assert.match(kids[0].className, /ui-title/);
+  assert.strictEqual(kids[1], b, 'the icon right after the title');
+  assert.match(kids[2].className, /me-auto/, 'then the space');
+  assert.match(kids[kids.length - 1].className, /nav-pills/, 'tabs last');
+});
+
+test('UI.rows: no extra space above the first row (class ui-rows); a card picture sits on the right of its content', () => {
+  const UI = load(['ui.js']).UI;
+  assert.match(UI.rows([['a', 'b']]).className, /ui-rows/);
+  const body = UI.card({ title: 'Card', image: ['p.png', 'x'], body: 'Text' }).querySelector('.card-body');
+  assert.match(body.className, /d-flex/);
+  assert.strictEqual(body.children[1].tagName.toLowerCase(), 'img', 'the picture after (right of) the content');
+  assert.match(body.children[1].className, /img-thumbnail/);
+});
