@@ -100,11 +100,12 @@
   var blocks = el('div', 'row g-2 mb-2');
   kinds.forEach(function (k) {
     var col = el('div', 'col-md-6');
-    var blk = UI.block(k[0], k[1], k[2], buttonsRow(k[3]));
-    // and a link, in the block's colour, on its own line under the buttons
+    var buttons = buttonsRow(k[3]);
+    var blk = UI.block(k[0], k[1], k[2], buttons);
+    // its links, in the block's colour, on their own line between the points and the buttons
     var more = el('div', 'mt-2 d-flex flex-wrap gap-3');
     more.append(UI.link('Link Text', '#', { inBlock: true, onClick: function () {} }), popupLink(true));
-    blk.appendChild(more);
+    buttons.before(more);
     blk.classList.add('h-100', 'mb-0');
     col.appendChild(blk);
     blocks.appendChild(col);
