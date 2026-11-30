@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<table><tbody th:fragment="generalRows" th:remove="tag">
+    <tr><td class="text-nowrap fw-semibold pt-2">Sounds</td><td class="w-100 pt-2"><div id="appSounds"></div></td></tr>
+</tbody></table>
+<div th:fragment="profileStep"><div id="appProfile">Your profile</div></div>
+<div th:fragment="card" class="card"><div class="card-header">App Card</div></div>
+<span th:fragment="navEnd" id="appNavEnd">£</span>
+<div th:fragment="clearBoxes" id="appClearBoxes">Clears notes</div>
+<script th:fragment="pageEnd" src="/js/app-settings.js"></script>
+<div th:fragment="page"><div id="appPage">The app's page</div></div>
+</body>
+</html>

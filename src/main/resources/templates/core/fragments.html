@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<!--
+  Every page's head and top bar. A page of the template's, or an app's:
+    <head th:replace="~{core/fragments :: pageHead}"></head>
+    <body><nav th:replace="~{core/fragments :: navbar}"></nav> ... </body>
+  The app adds to the head (its own styles, scripts) with a UiSlot in "head", and to the right of the top bar with
+  one in "navEnd". Its pages are links in the top bar (NavItem beans).
+-->
+<head th:fragment="pageHead">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Narrower than 770px the tables don't fit: a small phone shows the 770px page zoomed out to fit instead -->
+    <script>if (screen.width < 770) document.querySelector('meta[name=viewport]').setAttribute('content', 'width=770');</script>
+    <title th:text="${app != null ? app.name : 'Local App'}">Local App</title>
+    <link rel="stylesheet" href="/core/vendor/bootstrap/bootstrap.min.css">
+    <script defer src="/core/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+    <!-- the template's styles (on top of Bootstrap) and helpers: notify, progress, App.getJson... -->
+    <link rel="stylesheet" href="/core/css/app.css">
+    <script src="/core/js/app.js"></script>
+    <!-- the UI kit (blocks, boxes, toggles...): /core/js/ui.js -->
+    <script src="/core/js/ui.js"></script>
+    <!-- the app, for scripts: its name, database file name and home -->
+    <script th:inline="javascript">
+      window.APP = { name: /*[[${app != null ? app.name : 'Local App'}]]*/ 'Local App',
+                     dbFile: /*[[${app != null ? app.dbFile() : 'local-app.db'}]]*/ 'local-app.db',
+                     home: /*[[${app != null ? app.home : '/'}]]*/ '/' };
+    </script>
+    <!-- the theme picked in Settings (one of a fixed list, so safe to write out as is) -->
+    <style th:if="${theme != null}" th:inline="css">
+      :root { --theme:[(${theme.color})]; --theme-hover:[(${theme.hover})]; --theme-rgb:[(${theme.rgb})];
+              --theme-text:[(${theme.text})]; --theme-text-rgb:[(${theme.textRgb})]; --theme-ink:[(${theme.ink})];
+              --theme-accent:[(${theme.accent})]; }
+    </style>
+    <!-- the app's own (UiSlot "head") -->
+    <th:block th:each="p : ${@slots.in('head')}"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></th:block>
+</head>
+<body>
+
+<nav th:fragment="navbar" class="navbar navbar-dark theme-bg mb-4 sticky-top site-bar">
+    <div class="container justify-content-start gap-4">
+        <a class="navbar-brand fw-semibold me-2" href="/" th:text="${app != null ? app.name : 'Local App'}">Local App</a>
+        <div class="navbar-nav flex-row gap-1 site-nav">
+            <!-- the app's pages, once set up (a new install only gets Setup) -->
+            <th:block th:if="${ready != false}">
+                <a class="nav-link" th:each="n : ${nav}" th:href="${n.href}" th:text="${n.label}"></a>
+            </th:block>
+            <!-- set up: Settings; a new install: Setup -->
+            <a class="nav-link" th:href="${ready != false} ? '/settings' : '/setup'" th:text="${ready != false} ? 'Settings' : 'Setup'">Settings</a>
+        </div>
+        <!-- the app's own, on the right (UiSlot "navEnd") -->
+        <th:block th:each="p : ${@slots.in('navEnd')}"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></th:block>
+    </div>
+    <!-- Pop-up messages (notify, progress: /core/js/app.js), top-right, stacked -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" id="toasts" style="z-index:1090"></div>
+</nav>
+
+</body>
+</html>

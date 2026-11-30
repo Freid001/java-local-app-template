@@ -1,0 +1,171 @@
+# Java Local App Template
+
+The base of Java apps that run **locally on your own computer**: a Spring Boot app that only this computer can
+open (127.0.0.1), with a browser UI (Thymeleaf, Bootstrap), keeping everything in **one SQLite file you choose**.
+
+An app built on it gets these, ready made and kept up to date in one place:
+
+- **Setup**: a new install's steps (General, Storage, API Keys, then the app's own).
+- **Settings**: General (theme, plus the app's rows), Storage (where the data's kept, Clear Data, Delete Local
+  Storage), API Keys, then the app's own cards. Reset Default Settings.
+- **Storage**: one `.db` file in a place you pick (Documents, OneDrive or anywhere, with the app's own folder
+  browser). Its location is remembered in the system registry (Java's per-user preferences). Moving it copies the
+  data. The database is backed up before each upgrade.
+- **API keys**: a masked box with Show, Save (tries the key first) and Remove, an ⓘ pop-up (what the API's for,
+  its plans, where to get a key), and API usage counts. Keys are kept in the local database, never in a file.
+- **The look**: the top bar, cards, pop-ups, toasts (`notify`, `progress`), seven colour themes, and the UI kit
+  (blocks, boxes, toggles, choices).
+- **Desktop mode**: double-click the jar and it opens the browser. It puts an icon by the clock, writes its log to a
+  file, and a second start just opens the browser. It can also be packaged as a Windows .exe.
+
+## Try it on its own
+
+```
+mvn spring-boot:run
+```
+
+Then open http://localhost:8600. It's a blank app: Setup, Settings and a Home page.
+
+## Build an app on it
+
+### 1. Get the jar
+
+**On this computer:**
+
+```
+mvn install
+```
+
+That puts it in your local Maven repository (`~/.m2`), where your apps find it. Run it again after changing the template.
+
+**From GitHub:** use JitPack (public repos) or GitHub Packages.
+
+### 2. Add it to the app's pom.xml
+
+```xml
+<dependency>
+  <groupId>io.github.freid001</groupId>
+  <artifactId>java-local-app-template</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+</dependency>
+```
+
+It brings Spring Boot web, Thymeleaf and SQLite with it. Compile with `<parameters>true</parameters>`.
+
+### 3. Start the app with it
+
+```java
+@SpringBootApplication
+public class NotesApplication {
+    public static void main(String[] args) {
+        LocalApp.run(NotesApplication.class, args);
+    }
+}
+```
+
+### 4. Say who the app is (application.yaml)
+
+```yaml
+local-app:
+  name: Notes                     # title, top bar, messages; the data goes in Documents/Notes/notes.db
+  publisher: yourname             # registry node yourname/notes; log in ~/.yourname/notes/app.log
+  home: /notes                    # where the app opens once set up
+  about: https://github.com/you/notes     # Setup's "Read more" (optional)
+  description: Notes keeps your notes on your computer...   # Setup's welcome (optional)
+  text:                           # what Clear Data / Delete / Reset say (optional)
+    clear: [Clears your notes, Keeps your settings and API keys]
+server:
+  port: 8601
+settings:
+  defaults:                       # change any setting's default (see SettingsDefaults)
+    theme: blue
+```
+
+### 5. Add the app's own pieces: beans
+
+| What | How |
+|---|---|
+| Its pages in the top bar | `@Bean NavItem notes() { return new NavItem("Notes", "/notes", 10); }` |
+| Its tables | an `AppSchema` bean: `tables()`, `migrations()` (versioned, backed up first), `keptOnClear()` |
+| An API it needs a key for | an `ApiKey` bean: name, label, where to get a key, uses, plans, `check()`. Read the key with `apiKeys.key("name")` |
+| Its settings and their defaults | a `SettingsDefaults` bean, then `settings.get / isOn / values / save` |
+| Its settings on the page | a `SettingsValues` bean adds them to `GET /api/settings` |
+| Something else needed before it's set up | a `ReadyCheck` bean |
+| Pieces of its own on the template's pages | `UiSlot` beans (below) |
+
+Its own pages use the template's head and top bar:
+
+```html
+<head th:replace="~{core/fragments :: pageHead}"></head>
+<body>
+<nav th:replace="~{core/fragments :: navbar}"></nav>
+```
+
+Until the app is set up, its pages go to Setup.
+
+### Slots: the app's pieces in the template's pages
+
+A `UiSlot` puts a Thymeleaf fragment of the app's into a named place:
+
+```java
+@Bean UiSlot generalRows() { return new UiSlot("generalRows", "notes/settings", "generalRows", 10); }
+@Bean UiSlot profileStep() { return new UiSlot("setupSteps", "notes/setup", "profile", 10, "Profile"); }
+```
+
+| Slot | Where |
+|---|---|
+| `head` | every page's head (the app's own styles, scripts) |
+| `navEnd` | the right of the top bar |
+| `generalRows` | Settings' General card and Setup's first step: table rows (`<tr>`) after Theme |
+| `settingsCards` | Settings: cards after Storage and API Keys |
+| `setupSteps` | Setup: a step each (its title, and its fragment as the card's body) |
+| `keysIntro` | Setup's API Keys step: what the keys are for |
+| `keysCard` | Settings: in place of the API Keys card (it must have an element with `id="keys"`) |
+| `clearBoxes`, `resetBoxes`, `deleteBoxes` | the Clear Data, Reset and Delete pop-ups: boxes under their block |
+| `pageEnd` | Setup and Settings: the app's scripts and pop-ups |
+
+The app's script on Setup and Settings (in `pageEnd`) uses `window.Settings`. For example:
+`Settings.onLoad(s => Settings.onOff('sounds', s.sounds, on => App.sendJson('/api/notes/sounds?on=' + on)))`.
+
+## How the UI is built
+
+- **Page head and top bar:** `templates/core/fragments.html`. Styles are in `static/core/css/app.css` (an app adds
+  its own stylesheet in the `head` slot).
+- **Shared pieces:** `templates/core/parts.html` holds the General rows, the pop-ups and the scripts of Setup and Settings.
+- **Helpers:** `static/core/js/app.js`:
+  - `App.el`, `App.getJson`, `App.sendJson`
+  - `notify(text, type)`, `progress(id, text)`
+- **UI kit:** `static/core/js/ui.js`:
+  - `UI.block(kind, title, points, button)`: a blue or red block, its button inside
+  - `UI.box(title, items, link)`: a bordered box; pop-ups put these side by side
+  - `UI.toggle(name, options, current, onPick)`: theme-coloured buttons
+  - `UI.choice(...)`: a radio choice with an optional green badge
+  - `UI.plural(n, word)`
+- **Folder picker:** `static/core/js/folder-picker.js` (`FolderPicker.pick(start)`).
+
+Wording conventions:
+- Keep labels short and consistent.
+- Capitalise button labels ("Clear Data").
+- Pop-ups repeat the page's block, without its title.
+- Cost lines read with the number first ("12 credits per refresh", "(max)" rather than "up to").
+
+## Tests
+
+```
+mvn test                       # Java, including PagesTest: a whole app with pieces of its own
+node --test src/test/js/       # the scripts, in a small fake browser (no npm install needed)
+```
+
+## Layout
+
+```
+src/main/java/io/github/freid001/localapp/
+  LocalApp, AppInfo            starting the app; who it is (application.yaml's local-app)
+  store/                       Store (the SQLite file), AppSchema (an app's tables), StorageLocation (the registry)
+  settings/                    Settings, Theme, ApiKey(s), StorageService, SetupState, SettingsController
+  web/                         NavItem, UiSlot, PageModel (every page's model), SetupGate, HomeController
+  desktop/                     DesktopMode (browser, icon by the clock, log file)
+  json/, dev/                  JSON helpers; "Restart needed" while developing
+src/main/java/io/github/freid001/localappdemo/   the template on its own (mvn spring-boot:run)
+src/main/resources/templates/core/, static/core/  its pages, styles, scripts and Bootstrap
+```

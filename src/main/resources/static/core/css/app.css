@@ -1,0 +1,80 @@
+/* The template's styles (on top of Bootstrap), for every page: the theme colours come from the variables set in
+   core/fragments.html's page head (the theme picked in Settings). An app adds its own in its own stylesheet. */
+html { color-scheme: light; }
+/* ===== The theme colour before a page sets the one picked: the top bar, card and pop-up headers, main buttons ===== */
+:root { --theme:#1f2326; --theme-hover:#3a3f45; --theme-rgb:31,35,38; --theme-text:#fff; --theme-text-rgb:255,255,255; }   /* Black (Settings can change it) */
+.theme-bg { background:var(--theme) !important; color:var(--theme-text); }
+/* pills inside a card or pop-up header (e.g. Storage's Local / Cloud Backup): the theme colour, not Bootstrap blue */
+.card-header .nav-pills, .modal-header .nav-pills { --bs-nav-link-color:rgba(var(--theme-text-rgb),.8); --bs-nav-link-hover-color:var(--theme-text);
+  --bs-nav-pills-link-active-bg:rgba(var(--theme-text-rgb),.2); --bs-nav-pills-link-active-color:var(--theme-text); }
+.card-header .nav-pills .nav-link:not(.active):hover, .modal-header .nav-pills .nav-link:not(.active):hover { background:rgba(var(--theme-text-rgb),.1); }
+.btn-theme { --bs-btn-color:var(--theme-text); --bs-btn-bg:var(--theme); --bs-btn-border-color:var(--theme);
+             --bs-btn-hover-color:var(--theme-text); --bs-btn-hover-bg:var(--theme-hover); --bs-btn-hover-border-color:var(--theme-hover);
+             --bs-btn-active-color:var(--theme-text); --bs-btn-active-bg:var(--theme-hover); --bs-btn-active-border-color:var(--theme-hover);
+             --bs-btn-disabled-color:var(--theme-text); --bs-btn-disabled-bg:var(--theme); --bs-btn-disabled-border-color:var(--theme); }
+/* Outline version (e.g. On | Off switches): theme-coloured border, fills when selected */
+.btn-outline-theme { --bs-btn-color:var(--theme-ink, var(--theme)); --bs-btn-bg:transparent; --bs-btn-border-color:var(--theme);
+             --bs-btn-hover-color:var(--theme-text); --bs-btn-hover-bg:var(--theme-hover); --bs-btn-hover-border-color:var(--theme-hover);
+             --bs-btn-active-color:var(--theme-text); --bs-btn-active-bg:var(--theme); --bs-btn-active-border-color:var(--theme); }
+/* A fixed page from 770px down: a narrower window scrolls sideways instead of squeezing the layout (narrower,
+   the tables break up). Bootstrap's layout switches on the window's width, not the page's, so under 768px it
+   would still shrink the container and stack the columns: these keep its 770px (md) layout there. */
+html, body { min-width:770px; }
+@media (max-width:767.98px) {
+  .container { max-width:720px; }
+  .col-sm-6, .col-md-6 { flex:0 0 auto; width:50%; }
+  .row-cols-md-2 > * { flex:0 0 auto; width:50%; }
+  .row-cols-md-3 > * { flex:0 0 auto; width:33.33333333%; }
+}
+/* The top bar stays at the top when scrolling (above cards, below pop-ups), with a soft shadow to lift it */
+.site-bar { z-index:1030; box-shadow:0 2px 6px rgba(0,0,0,.15); }
+.theme-swatch-bar { height:.75rem; }   /* Settings' theme tiles: a strip of the colour */
+/* a button inside an info / danger block: filled with the block's own text colour (Bootstrap's *-text-emphasis);
+   pointed at, a little lighter (like the theme buttons) */
+.btn-info-emphasis { --bs-btn-color:#fff; --bs-btn-bg:var(--bs-info-text-emphasis); --bs-btn-border-color:var(--bs-info-text-emphasis);
+                     --bs-btn-hover-color:#fff; --bs-btn-hover-bg:color-mix(in srgb, var(--bs-info-text-emphasis) 80%, #fff); --bs-btn-hover-border-color:color-mix(in srgb, var(--bs-info-text-emphasis) 80%, #fff);
+                     --bs-btn-active-color:#fff; --bs-btn-active-bg:color-mix(in srgb, var(--bs-info-text-emphasis) 80%, #fff); --bs-btn-active-border-color:color-mix(in srgb, var(--bs-info-text-emphasis) 80%, #fff); }
+.btn-danger-emphasis { --bs-btn-color:#fff; --bs-btn-bg:var(--bs-danger-text-emphasis); --bs-btn-border-color:var(--bs-danger-text-emphasis);
+                       --bs-btn-hover-color:#fff; --bs-btn-hover-bg:color-mix(in srgb, var(--bs-danger-text-emphasis) 80%, #fff); --bs-btn-hover-border-color:color-mix(in srgb, var(--bs-danger-text-emphasis) 80%, #fff);
+                       --bs-btn-active-color:#fff; --bs-btn-active-bg:color-mix(in srgb, var(--bs-danger-text-emphasis) 80%, #fff); --bs-btn-active-border-color:color-mix(in srgb, var(--bs-danger-text-emphasis) 80%, #fff);
+                       --bs-btn-disabled-color:#fff; --bs-btn-disabled-bg:var(--bs-danger-text-emphasis); --bs-btn-disabled-border-color:var(--bs-danger-text-emphasis); }
+/* Ticked tick boxes and radio buttons in the theme colour */
+.form-check-input:checked { background-color:var(--theme); border-color:var(--theme); }
+.form-check-input:focus { border-color:var(--theme-hover); box-shadow:0 0 0 .2rem rgba(var(--theme-rgb),.2); }
+body { margin:0; color:#212529; background:#f3f4f6; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+/* Cards: white on the light grey page, with dark headers */
+.card { background:#fff; border-color:#e3e5e8; }
+.card-header { background:var(--theme); color:var(--theme-text); border-bottom:0; }
+.card-header .text-muted { color:rgba(var(--theme-text-rgb),.65) !important; }
+.modal-header .text-muted { color:rgba(var(--theme-text-rgb),.75) !important; }   /* readable on every theme */
+.card-header a { color:var(--theme-text); }
+/* Pop-ups match the cards: the theme-coloured header, its text colour for the title and close button */
+.modal-header { background:var(--theme); color:var(--theme-text); border-bottom:0; }
+/* Card and pop-up titles look the same: same size, weight and height of the header bar */
+.card-header { padding:.5rem 1rem; font-size:1rem; font-weight:600; }
+.modal-header { padding:.5rem 1rem; }
+.modal-header .modal-title { font-size:1rem; font-weight:600; line-height:1.5; }
+.modal-header .btn-close { filter:invert(1) grayscale(100%) brightness(200%); }
+/* Pop-up messages: slide in from the right, slide out and close the gap when they go */
+#toasts .toast { animation:toastIn .35s cubic-bezier(.2,.9,.3,1.15) both; overflow:hidden;
+                 transition:transform .3s ease, opacity .3s ease, max-height .3s ease, margin .3s ease; }
+#toasts .toast.toast-leaving { transform:translateX(115%); opacity:0; max-height:0 !important; margin-bottom:0 !important; }
+/* Closed with ×: just slides out to the right */
+#toasts .toast.toast-closing { animation:toastClose .25s ease-in forwards; }
+@keyframes toastClose { to { opacity:0; transform:translateX(115%); } }
+@keyframes toastIn { from { transform:translateX(115%); opacity:0; } to { transform:none; opacity:1; } }
+/* Thin bar along the bottom showing time left before it fades (pauses while the mouse is over it) */
+#toasts .toast-timer { height:3px; background:currentColor; opacity:.35; transform-origin:left; animation:toastTimer linear forwards; }
+#toasts .toast:hover .toast-timer { animation-play-state:paused; }
+@keyframes toastTimer { from { transform:scaleX(1); } to { transform:scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { #toasts .toast, #toasts .toast-timer { animation:none; transition:none; } }
+body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin-inline:auto; }
+/* Top menu: sits next to the title; pills that light up on hover, the current section shaded */
+.site-nav .nav-link { color:rgba(var(--theme-text-rgb),.85); padding:.35rem .8rem; border-radius:.5rem; position:relative; }
+.site-nav .nav-link:hover { color:var(--theme-text); background:rgba(var(--theme-text-rgb),.1); }
+.site-nav .nav-link.active { color:var(--theme-text); background:rgba(var(--theme-text-rgb),.12); }
+.site-bar .navbar-brand, .site-bar .navbar-brand:hover { color:var(--theme-text); }
+.tooltip-inner { white-space:pre-line; }
+
+/* the template's Home page: a short welcome in the middle */
+.home-hero { max-width:40rem; }

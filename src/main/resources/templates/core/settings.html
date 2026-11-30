@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{core/fragments :: pageHead}"></head>
+<body>
+<nav th:replace="~{core/fragments :: navbar}"></nav>
+<!--
+  Settings (/settings): General (Theme, then the app's rows), Storage (where the data's kept, Clear Data, Delete
+  Local Storage), API Keys (if the app needs any), then the app's own cards (UiSlot "settingsCards").
+-->
+<div class="container pb-5">
+    <h1 class="h3 mb-3">Settings</h1>
+    <div class="card shadow-sm mb-3">
+        <!-- General: how the app looks (and the app's rows); at the bottom Reset Default Settings -->
+        <div class="card-header py-2 fw-semibold">General</div>
+        <div class="card-body small">
+            <table class="table table-sm align-top mb-0"><tbody>
+                <th:block th:replace="~{core/parts :: generalRows}"></th:block>
+            </tbody></table>
+        </div>
+        <div class="card-footer bg-transparent small">
+            <div class="alert alert-info px-3 py-2 mb-0"><div class="fw-semibold mb-1">Reset your settings</div>
+                <ul th:replace="~{core/parts :: points(${texts.reset}, null)}"></ul>
+                <button type="button" class="btn btn-sm btn-info-emphasis mt-2" id="resetSettings"
+                        title="Puts every setting back to the defaults (asks first)">Reset Default Settings</button></div>
+        </div>
+    </div>
+
+    <!-- Storage: where the data is kept. Local: the database file on this computer. Cloud Backup: not built yet -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header py-2 d-flex align-items-center flex-wrap gap-2">
+            <span class="fw-semibold me-auto">Storage</span>
+            <ul class="nav nav-pills small" role="tablist">
+                <li class="nav-item" role="presentation"><button class="nav-link active py-0 px-2" data-bs-toggle="tab" data-bs-target="#storage" type="button" role="tab" aria-controls="storage" aria-selected="true">Local</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link py-0 px-2" data-bs-toggle="tab" data-bs-target="#storageCloud" type="button" role="tab" aria-controls="storageCloud" aria-selected="false">Cloud Backup</button></li>
+            </ul>
+        </div>
+        <div class="tab-content">
+            <div class="card-body small tab-pane fade show active" id="storage" role="tabpanel"><span class="text-muted">Loading…</span></div>
+            <div class="card-body small tab-pane fade" id="storageCloud" role="tabpanel"><span class="text-muted">Coming later</span></div>
+        </div>
+        <!-- Local's actions: Clear Data and Delete Local Storage, side by side (settings.js) -->
+        <div class="card-footer bg-transparent small" id="storageActions"></div>
+    </div>
+
+    <!-- API Keys: the template's card, unless the app has its own (UiSlot "keysCard", with an id="keys" in it) -->
+    <th:block th:if="${hasKeys}">
+        <div class="card shadow-sm mb-3" th:unless="${@slots.has('keysCard')}">
+            <div class="card-header py-2 fw-semibold">API Keys</div>
+            <div class="card-body small" id="keys"><span class="text-muted">Loading…</span></div>
+        </div>
+        <th:block th:each="p : ${@slots.in('keysCard')}"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></th:block>
+    </th:block>
+
+    <!-- the app's own cards -->
+    <th:block th:each="p : ${@slots.in('settingsCards')}"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></th:block>
+</div>
+
+<div th:replace="~{core/parts :: removeKeyModal}"></div>
+<div th:replace="~{core/parts :: apiInfoModal}"></div>
+<div th:replace="~{core/parts :: folderPickerModal}"></div>
+<div th:replace="~{core/parts :: resetModal}"></div>
+<div th:replace="~{core/parts :: clearModal}"></div>
+<div th:replace="~{core/parts :: deleteModal}"></div>
+<th:block th:replace="~{core/parts :: pageScripts}"></th:block>
+</body>
+</html>

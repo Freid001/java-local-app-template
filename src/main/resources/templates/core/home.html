@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{core/fragments :: pageHead}"></head>
+<body>
+<nav th:replace="~{core/fragments :: navbar}"></nav>
+<!-- The template's own home page (/home): an app sets local-app.home to its own page instead. -->
+<div class="container pb-5">
+    <div class="card shadow-sm home-hero">
+        <div class="card-header py-2" th:text="${app.name}">Local App</div>
+        <div class="card-body small">
+            <div class="alert alert-info px-3 py-2 mb-0">
+                <div class="fw-semibold mb-1">You're all set up</div>
+                <div>This is the template's home page. An app built on it adds its own pages to the top bar.</div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

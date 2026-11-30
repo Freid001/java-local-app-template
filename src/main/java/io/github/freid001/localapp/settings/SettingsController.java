@@ -1,0 +1,196 @@
+package io.github.freid001.localapp.settings;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import io.github.freid001.localapp.json.Json;
+
+/**
+ * The Setup and Settings pages, and what they read and save:
+ * <pre>
+ * GET  /setup, /settings                    the pages (each redirects to the other: Setup until the app is set up)
+ * GET  /api/settings                        keys (for the masked boxes), theme, themes, ready, the app's own (SettingsValues)
+ * POST /api/settings/keys/{name}            {"key":"..."} tried first, saved only if it works; "" removes it
+ * POST /api/settings/keys/{name}/check      tries the saved key
+ * POST /api/settings/theme?key=black        picks a theme
+ * POST /api/settings/reset                  Reset Default Settings (keys and data stay)
+ * GET  /api/settings/storage                the database file in use, its size, where it's remembered
+ * POST /api/settings/storage                {"path":"..."} keep everything in this .db file
+ * POST /api/settings/storage/clear          Clear Data (settings and keys stay)
+ * POST /api/settings/storage/delete         Delete Local Storage (everything, then Setup again)
+ * GET  /api/settings/storage/places         Setup's quick places: Documents, OneDrive
+ * GET  /api/settings/storage/folders?dir=   the folder browser: a folder's folders and .db files
+ * POST /api/settings/storage/folders?dir=&amp;name=   New Folder
+ * </pre>
+ */
+@Controller
+public class SettingsController {
+
+    private final Settings settings;
+    private final ApiKeys keys;
+    private final StorageService storage;
+    private final SetupState setup;
+    private final List<SettingsValues> extras;
+    private final ApplicationEventPublisher events;
+
+    public SettingsController(Settings settings, ApiKeys keys, StorageService storage, SetupState setup,
+            ObjectProvider<SettingsValues> extras, ApplicationEventPublisher events) {
+        this.settings = settings;
+        this.keys = keys;
+        this.storage = storage;
+        this.setup = setup;
+        this.extras = extras.orderedStream().toList();
+        this.events = events;
+    }
+
+    /** Settings; a new install (not set up yet) gets the Setup page instead. */
+    @GetMapping("/settings")
+    public String page() {
+        return setup.ready() ? "core/settings" : "redirect:/setup";
+    }
+
+    /** Setup: a new install's steps (General, Storage, API Keys, the app's); once set up, it's Settings. */
+    @GetMapping("/setup")
+    public String setupPage() {
+        return setup.ready() ? "redirect:/settings" : "core/setup";
+    }
+
+    @GetMapping("/api/settings")
+    @ResponseBody
+    public ResponseEntity<String> get() {
+        List<Map<String, Object>> list = new ArrayList<>();
+        keys.all().forEach(k -> list.add(keys.status(k.name())));
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("keys", list);
+        out.put("ready", setup.ready());
+        out.put("keysSet", keys.allSet());
+        out.put("theme", settings.theme().key());
+        List<Map<String, Object>> themes = new ArrayList<>();
+        Theme.ALL.forEach(t -> themes.add(t.toMap()));   // as maps: Json.write doesn't write records
+        out.put("themes", themes);
+        extras.forEach(e -> e.addTo(out));
+        return Json.ok(out);
+    }
+
+    @PostMapping("/api/settings/keys/{name}")
+    @ResponseBody
+    public ResponseEntity<String> saveKey(@PathVariable String name, @RequestBody String body) {
+        String key = Json.text(Json.parse(body).get("key"));
+        if (key != null && !key.isBlank()) {
+            ApiKey.Check works = keys.saveChecked(name, key);   // a key that doesn't work isn't kept
+            if (!works.ok()) {
+                return Json.message(422, "That key didn't work, so it wasn't saved: " + works.message());
+            }
+        } else {
+            keys.set(name, key);   // removed
+        }
+        Map<String, Object> out = new LinkedHashMap<>(keys.status(name));
+        out.put("ready", setup.ready());
+        return Json.ok(out);
+    }
+
+    @PostMapping("/api/settings/keys/{name}/check")
+    @ResponseBody
+    public ResponseEntity<String> checkKey(@PathVariable String name) {
+        ApiKey.Check c = keys.check(name);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("ok", c.ok());
+        out.put("message", c.message());
+        out.put("left", c.left());
+        return Json.ok(out);
+    }
+
+    @PostMapping("/api/settings/theme")
+    @ResponseBody
+    public ResponseEntity<String> theme(@RequestParam String key) {
+        settings.setTheme(key);
+        return Json.ok(Map.of("theme", key));
+    }
+
+    /** Reset Default Settings: every setting back to its default (the API keys and data stay). */
+    @PostMapping("/api/settings/reset")
+    @ResponseBody
+    public ResponseEntity<String> reset() {
+        settings.resetToDefaults();
+        events.publishEvent(new SettingsReset());
+        return Json.ok(Map.of("reset", true));
+    }
+
+    /** Published after Reset Default Settings: whatever keeps a setting in memory reads it again. */
+    public record SettingsReset() {
+    }
+
+    // ---------------------------------------------------------------- Storage
+
+    @GetMapping("/api/settings/storage")
+    @ResponseBody
+    public ResponseEntity<String> storage() {
+        return Json.ok(storage.status());
+    }
+
+    /** Keep everything in this .db file ({"path": "..."}): a new one gets a copy of the data and is used now. */
+    @PostMapping("/api/settings/storage")
+    @ResponseBody
+    public ResponseEntity<String> moveStorage(@RequestBody String body) {
+        Map<String, Object> out = new LinkedHashMap<>(storage.choose(Json.text(Json.parse(body).get("path"))));
+        if (Boolean.TRUE.equals(out.get("opened"))) {
+            settings.reread();   // an existing database opened now: its theme, keys... from it
+            settings.saveDefaultsIfNew();
+        }
+        out.putAll(storage.status());
+        out.put("ready", setup.ready());
+        return Json.ok(out);
+    }
+
+    /** Clear Data: empties the data now, but not the settings, keys or what the app keeps. */
+    @PostMapping("/api/settings/storage/clear")
+    @ResponseBody
+    public ResponseEntity<String> clearData() {
+        return Json.ok(storage.clear());
+    }
+
+    /** Delete Local Storage: everything goes (the page asks first); Setup again. */
+    @PostMapping("/api/settings/storage/delete")
+    @ResponseBody
+    public ResponseEntity<String> deleteStorage() {
+        Map<String, Object> out = new LinkedHashMap<>(storage.delete());
+        settings.reread();
+        settings.saveDefaultsIfNew();   // the empty database gets the defaults
+        out.put("ready", setup.ready());
+        return Json.ok(out);
+    }
+
+    /** Setup's quick places: Documents (recommended) and OneDrive (if this computer has it). */
+    @GetMapping("/api/settings/storage/places")
+    @ResponseBody
+    public ResponseEntity<String> storagePlaces() {
+        return Json.ok(Map.of("places", storage.places()));
+    }
+
+    /** The in-app folder browser: a folder's subfolders and .db files ({@code dir} blank: home). */
+    @GetMapping("/api/settings/storage/folders")
+    @ResponseBody
+    public ResponseEntity<String> storageFolders(@RequestParam(defaultValue = "") String dir) {
+        return Json.ok(storage.folders(dir));
+    }
+
+    /** The folder browser's New Folder. */
+    @PostMapping("/api/settings/storage/folders")
+    @ResponseBody
+    public ResponseEntity<String> newStorageFolder(@RequestParam String dir, @RequestParam String name) {
+        return Json.ok(Map.of("dir", storage.newFolder(dir, name)));
+    }
+}

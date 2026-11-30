@@ -1,0 +1,41 @@
+package io.github.freid001.localapp.web;
+
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+import io.github.freid001.localapp.settings.SetupState;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+/**
+ * Until the app is set up, its pages go to Setup. Setup and Settings themselves, the data endpoints (/api/...),
+ * error pages and files (scripts, styles) are left alone.
+ */
+@Configuration
+public class SetupGate implements WebMvcConfigurer, HandlerInterceptor {
+
+    private final SetupState setup;
+
+    public SetupGate(SetupState setup) {
+        this.setup = setup;
+    }
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(this).addPathPatterns("/**")
+                .excludePathPatterns("/", "/setup", "/settings", "/api/**", "/error", "/core/**");
+    }
+
+    @Override
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        if (!(handler instanceof HandlerMethod) || setup.ready()) {
+            return true;   // (a file, not a page)
+        }
+        response.sendRedirect("/setup");
+        return false;
+    }
+}

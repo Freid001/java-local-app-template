@@ -1,0 +1,143 @@
+package io.github.freid001.localapp.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
+import java.util.prefs.Preferences;
+
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
+import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Bean;
+import org.springframework.stereotype.Controller;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.bind.annotation.GetMapping;
+
+import io.github.freid001.localapp.settings.ApiKey;
+
+/**
+ * The whole template in a running app with pieces of its own (an API key, a nav link, a General row, a Setup step,
+ * a Settings card...): its pages render with them, and its own pages wait for Setup.
+ */
+@SpringBootTest(classes = PagesTest.TestApp.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+class PagesTest {
+
+    static final String ID = "pages" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+    static Path dir;
+
+    @DynamicPropertySource
+    static void props(DynamicPropertyRegistry r) throws Exception {
+        dir = Files.createTempDirectory("pages");
+        r.add("local-app.name", () -> "Notes App");
+        r.add("local-app.publisher", () -> "local-app-tests");
+        r.add("local-app.id", () -> ID);
+        r.add("local-app.home", () -> "/notes");
+        r.add("local-app.about", () -> "https://example.com/notes");
+        r.add("local-app.text.clear[0]", () -> "Clears your notes");
+        r.add("spring.thymeleaf.cache", () -> "false");
+    }
+
+    @AfterAll
+    static void forget() throws Exception {
+        Preferences.userRoot().node("local-app-tests/" + ID).removeNode();
+    }
+
+    @SpringBootConfiguration
+    @EnableAutoConfiguration
+    static class TestApp {
+        @Bean
+        NavItem notes() {
+            return new NavItem("Notes", "/notes", 10);
+        }
+
+        @Bean
+        ApiKey notesApi() {
+            return new ApiKey() {
+                public String name() { return "notes-api"; }
+                public String label() { return "Notes API"; }
+                public String getKeyUrl() { return "https://example.com/key"; }
+                public Check check() { return Check.works(null); }
+            };
+        }
+
+        @Bean UiSlot row() { return new UiSlot("generalRows", "testapp", "generalRows", 10); }
+        @Bean UiSlot step() { return new UiSlot("setupSteps", "testapp", "profileStep", 10, "Profile"); }
+        @Bean UiSlot card() { return new UiSlot("settingsCards", "testapp", "card", 10); }
+        @Bean UiSlot navEnd() { return new UiSlot("navEnd", "testapp", "navEnd", 10); }
+        @Bean UiSlot clearBoxes() { return new UiSlot("clearBoxes", "testapp", "clearBoxes", 10); }
+        @Bean UiSlot pageEnd() { return new UiSlot("pageEnd", "testapp", "pageEnd", 10); }
+
+        @Controller
+        static class NotesPage {
+            @GetMapping("/notes")
+            String notes() {
+                return "testpage";
+            }
+        }
+    }
+
+    @LocalServerPort
+    int port;
+    HttpClient http = HttpClient.newHttpClient();
+
+    HttpResponse<String> get(String path) throws Exception {
+        return http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    HttpResponse<String> post(String path, String json) throws Exception {
+        return http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(json)).build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    @Order(1)
+    void untilSetUpEverythingGoesToSetupWithTheAppsSteps() throws Exception {
+        assertThat(get("/").headers().firstValue("Location").orElse("")).endsWith("/setup");
+        assertThat(get("/notes").headers().firstValue("Location").orElse("")).as("the app's page waits").endsWith("/setup");
+        assertThat(get("/settings").headers().firstValue("Location").orElse("")).endsWith("/setup");
+        String page = get("/setup").body();
+        assertThat(page).contains("<title>Notes App</title>").contains("Step 1 of 4").contains("Step 4 of 4")
+                .contains("API Keys").contains(">Profile<").contains("id=\"appProfile\"")      // the app's step
+                .contains("id=\"appSounds\"")                                                  // its General row
+                .contains("https://example.com/notes")                                         // Read more
+                .contains("id=\"appNavEnd\"").contains("/js/app-settings.js")                  // navEnd, pageEnd
+                .contains("Setup</a>").doesNotContain(">Notes</a>");                           // no menu yet
+        assertThat(get("/core/js/settings.js").statusCode()).isEqualTo(200);
+        assertThat(get("/core/vendor/bootstrap/bootstrap.min.css").statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    @Order(2)
+    void onceSetUpTheAppsPagesAndSettingsOpen() throws Exception {
+        Path db = dir.resolve("notes.db");
+        assertThat(post("/api/settings/storage", "{\"path\":\"" + db.toString().replace("\\", "\\\\") + "\"}").body())
+                .contains("\"ready\":false");   // the key still to come
+        assertThat(post("/api/settings/keys/notes-api", "{\"key\":\"abcdefgh1234\"}").body()).contains("\"ready\":true");
+        assertThat(get("/").headers().firstValue("Location").orElse("")).endsWith("/notes");
+        String notes = get("/notes").body();
+        assertThat(notes).contains("id=\"notes\"").contains(">Notes</a>").contains(">Settings</a>");
+        String settings = get("/settings").body();
+        assertThat(settings).contains("id=\"appSounds\"").contains("App Card").contains("API Keys")
+                .contains("Clears your notes").contains("id=\"appClearBoxes\"")
+                .contains("Reset Default Settings").contains("Delete Local Storage");
+        assertThat(get("/setup").headers().firstValue("Location").orElse("")).endsWith("/settings");
+        assertThat(get("/home").statusCode()).isEqualTo(200);
+        assertThat(List.of(get("/api/app/status").statusCode())).containsExactly(200);
+    }
+}

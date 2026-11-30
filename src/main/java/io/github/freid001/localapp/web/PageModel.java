@@ -1,0 +1,84 @@
+package io.github.freid001.localapp.web;
+
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.core.env.Environment;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ModelAttribute;
+
+import io.github.freid001.localapp.AppInfo;
+import io.github.freid001.localapp.settings.ApiKeys;
+import io.github.freid001.localapp.settings.Settings;
+import io.github.freid001.localapp.settings.SetupState;
+
+/**
+ * What every page's head and top bar need: the app (name...), the theme picked (its colours), whether it's set up
+ * (the menu), the menu's links, and the words of the Clear Data / Delete / Reset blocks.
+ */
+@ControllerAdvice
+public class PageModel {
+
+    private final AppInfo app;
+    private final Settings settings;
+    private final SetupState setup;
+    private final ApiKeys keys;
+    private final List<NavItem> nav;
+    private final Map<String, Object> texts = new LinkedHashMap<>();
+
+    public PageModel(AppInfo app, Settings settings, SetupState setup, ApiKeys keys, ObjectProvider<NavItem> nav, Environment env) {
+        this.app = app;
+        this.settings = settings;
+        this.setup = setup;
+        this.keys = keys;
+        this.nav = nav.orderedStream().sorted(Comparator.comparingInt(NavItem::order)).toList();
+        // the blocks' points: the app's application.yaml can say what its Clear Data clears (local-app.text.clear...)
+        Binder b = Binder.get(env);
+        texts.put("clear", b.bind("local-app.text.clear", Bindable.listOf(String.class)).orElse(
+                List.of("Clears everything the app has saved", "Keeps your settings and API keys")));
+        texts.put("delete", b.bind("local-app.text.delete", Bindable.listOf(String.class)).orElse(
+                List.of("Deletes everything, including your settings and API keys")));
+        texts.put("reset", b.bind("local-app.text.reset", Bindable.listOf(String.class)).orElse(
+                List.of("Puts every setting back to the defaults", "Keeps your API keys and data")));
+        texts.put("cleared", env.getProperty("local-app.text.cleared", "Data cleared. Your settings and keys are kept."));
+    }
+
+    @ModelAttribute("app")
+    public AppInfo app() {
+        return app;
+    }
+
+    /** {key, color, hover, rgb, text, textRgb, ink, accent} (a map, which the page templates read directly). */
+    @ModelAttribute("theme")
+    public Map<String, Object> theme() {
+        return settings.theme().toMap();
+    }
+
+    /** Set up: the menu shows the app's pages (a new user only gets Setup). */
+    @ModelAttribute("ready")
+    public boolean ready() {
+        return setup.ready();
+    }
+
+    /** The app needs API keys: Setup has an API Keys step, Settings an API Keys card. */
+    @ModelAttribute("hasKeys")
+    public boolean hasKeys() {
+        return !keys.all().isEmpty();
+    }
+
+    @ModelAttribute("nav")
+    public List<NavItem> nav() {
+        return nav;
+    }
+
+    /** The Clear Data / Delete Local Storage / Reset Default Settings blocks' points. */
+    @ModelAttribute("texts")
+    public Map<String, Object> texts() {
+        return texts;
+    }
+}
