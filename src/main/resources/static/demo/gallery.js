@@ -310,7 +310,7 @@
     Cards.loading({ title: 'Card Loading', updated: 'Updated 2 minutes ago', tabs: [
       { label: 'Once', load: function () { return work(2000).then(function () { return 'Loaded.'; }); } },
       { label: 'Steps', steps: 5, step: function () { return work(500); }, done: 'Loaded in 5 steps.' },
-      { label: 'Live', live: { every: 6000, max: 30, items: [{ time: '09:12', text: 'Backup finished', kind: 'theme' },
+      { label: 'Stream', live: { every: 6000, max: 30, items: [{ time: '09:12', text: 'Backup finished', kind: 'theme' },
         { time: '09:05', text: 'Record added', detail: 'Record E', initials: 'AM', kind: 'success' }],
         next: function (n) {
           var e = EVENTS[n % EVENTS.length];

@@ -46,7 +46,7 @@ test('Gallery: the cards (titles without "A"), the theme picker and the pop-up k
     'each zone has its button');
   assert.match(cardOf(w, 'Updated & Source').querySelector('.card-footer').textContent, /Updated 2 minutes agoSource: Example API/);
   const loading = cardOf(w, 'Card Loading');
-  assert.deepStrictEqual(loading.querySelectorAll('.nav-link').map(b => b.textContent), ['Once', 'Steps', 'Live']);
+  assert.deepStrictEqual(loading.querySelectorAll('.nav-link').map(b => b.textContent), ['Once', 'Steps', 'Stream']);
   assert.strictEqual(loading.querySelector('.card-header .ui-head-btn').title, 'Play', 'Play / Pause next to the title, on every tab');
   const section = name => sectionOf(w, name);
   const popups = section('Pop-ups').querySelectorAll('.ui-tile-box .ui-title').map(d => d.textContent);
@@ -88,8 +88,8 @@ test('Gallery: Live: Play adds a line on top (NEW, +1), Pause stops the refresh'
   const top = card.querySelector('.ui-feed-line');
   assert.match(top.className, /ui-new/);
   assert.ok(top.querySelector('.ui-new-pill'));
-  const liveTab = card.querySelectorAll('.nav-link').find(b => b.textContent.startsWith('Live'));
-  assert.strictEqual(liveTab.querySelector('.ui-tab-count').textContent, '+1', 'on the Live tab (not open)');
+  const liveTab = card.querySelectorAll('.nav-link').find(b => b.textContent.startsWith('Stream'));
+  assert.strictEqual(liveTab.querySelector('.ui-tab-count').textContent, '+1', 'on the Stream tab (not open)');
   play.click();
   assert.strictEqual(play.title, 'Play');
   assert.strictEqual(card.querySelectorAll('.ui-feed-latest').length, 0, 'paused: no blinking dot');
