@@ -168,14 +168,14 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 .ui-feed-latest .ui-feed-time::before { content:''; display:inline-block; width:6px; height:6px; border-radius:50%;
   background:var(--bs-danger); margin-right:4px; vertical-align:middle; animation:uiBlink 1.2s ease-in-out infinite; }
 .ui-new-pill { margin-left:auto; flex-shrink:0; font-size:.6rem; font-weight:700; letter-spacing:.03em; padding:.05rem .4rem;
-  border-radius:1rem; background:var(--theme); color:var(--theme-text); animation:uiPill 12s ease-in forwards; }
+  border-radius:1rem; background:var(--theme); color:var(--theme-text); animation:uiPill 5s ease-out forwards; }
 .ui-feed-line.ui-new { animation:uiIn .5s ease-out both, uiGlow 5s ease-out backwards; }
 .ui-feed-line.ui-new.ui-flash { animation:uiIn .5s ease-out both, uiFlash .7s ease-in-out .5s 3, uiGlow 5s ease-out backwards; }
 tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 @keyframes uiIn { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:none; } }
 @keyframes uiGlow { 0%, 80% { background-color:color-mix(in srgb, var(--theme) 22%, transparent); } 100% { background-color:transparent; } }
 @keyframes uiFlash { 0%, 100% { background-color:transparent; } 50% { background-color:rgba(var(--bs-warning-rgb),.45); } }
-@keyframes uiPill { 0%, 75% { opacity:1; } 100% { opacity:0; } }
+@keyframes uiPill { 0%, 80% { opacity:1; } 100% { opacity:0; } }   /* lit 4s, then a 1s fade: the same as the glow and the +N */
 @keyframes uiPop { from { transform:scale(.4); opacity:0; } to { transform:none; opacity:1; } }
 @keyframes uiBlink { 50% { opacity:.2; } }
 /* the refresh bar: a lighter shade of the theme, filling up until the next refresh */

@@ -179,6 +179,12 @@ window.UI = (function () {
     return head;
   }
 
+  /** A tab's +N: lit 4 seconds then a 1-second fade, gone with the new lines' glow and NEW label (all 5 seconds). */
+  function fadeCount(n) {
+    n.style.animation = 'uiPop .4s ease-out both, uiPill 5s ease-out forwards';
+    n.timer = setTimeout(function () { n.remove(); }, 5000);
+  }
+
   /**
    * A card: its title in the theme-coloured header (tabs on the right: [[id, label, body], ...], each showing its body),
    * its body and its footer. The footer is usually small and muted: when it was updated on the left (updated: text, e.g.
@@ -224,9 +230,9 @@ window.UI = (function () {
         b.setAttribute('data-bs-toggle', 'tab');
         b.setAttribute('data-bs-target', '#' + t[0]);
         if (t[3]) b.addEventListener('click', function () { t[3](pane); });   // on opening: e.g. load its content
-        b.addEventListener('click', function () {   // opened: its +N goes 4 seconds later
+        b.addEventListener('click', function () {   // opened: its +N goes with the new lines' glow
           var n = b.querySelector('.ui-tab-count');
-          if (n) { clearTimeout(n.timer); n.timer = setTimeout(function () { n.remove(); }, 4000); }
+          if (n) { clearTimeout(n.timer); fadeCount(n); }
         });
         tabButtons[t[0]] = b;
         li.appendChild(b);
@@ -253,7 +259,7 @@ window.UI = (function () {
         n.count += by || 1;
         n.textContent = '+' + n.count;
         clearTimeout(n.timer);
-        if (open) n.timer = setTimeout(function () { n.remove(); }, 4000);
+        if (open) fadeCount(n);
         return c;
       };
     } else {
