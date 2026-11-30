@@ -323,8 +323,8 @@ window.UI = (function () {
   }
 
   /**
-   * A details pop-up (a person, a team, an account...): at the top a picture or initials, the name (the title), a line
-   * under it, badges and facts ([[label, value]]: e.g. Age 24); then stat tiles ([[label, value, note, kind]]); then
+   * A details pop-up for one record (a project, a person, an account...): at the top a picture or initials, the name (the
+   * title), a line under it, badges and facts ([[label, value]]: e.g. Owner You); then stat tiles ([[label, value, note, kind]]); then
    * boxes of figures ({title, rows}) packed in columns, or tabs of them ([[label, content]]). Returns the modal.
    */
   function details(opts) {

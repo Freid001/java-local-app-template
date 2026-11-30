@@ -325,15 +325,15 @@ test('UI.figures and UI.details: boxes of figures with badges; a details pop-up 
   const f = w.UI.figures('This month', [['Entries', 12], ['Per week', '3.0', ['Good', 'success']]]);
   assert.match(f.textContent, /This monthEntries12Per week3\.0Good/);
   assert.match(f.querySelector('.badge').className, /text-bg-success/);
-  const m = w.UI.details({ title: 'Alex Morgan', subtitle: 'Team A', badges: [['Active', 'success']], facts: [['Age', 29]],
-    stats: [['Score', '8.4']], tabs: [['This year', [{ title: 'Activity', rows: [['Entries', 42]] }]], ['Notes', 'Some notes']] });
+  const m = w.UI.details({ title: 'Kitchen Renovation', subtitle: 'Home', badges: [['On Track', 'success']], facts: [['Owner', 'You']],
+    stats: [['Done', '60%']], tabs: [['This Month', [{ title: 'Tasks', rows: [['Done', 12]] }]], ['Notes', 'Some notes']] });
   const body = m.el.querySelector('.modal-body');
-  assert.strictEqual(m.el.querySelector('.modal-title').textContent, 'Alex Morgan');
+  assert.strictEqual(m.el.querySelector('.modal-title').textContent, 'Kitchen Renovation');
   assert.match(m.el.querySelector('.modal-dialog').className, /modal-lg/);
-  assert.strictEqual(body.querySelector('.ui-avatar').textContent, 'AM', 'initials from the name');
-  assert.match(body.textContent, /Team A.*Active.*Age 29.*Score8\.4/);
-  assert.deepStrictEqual(body.querySelectorAll('.nav-link').map(b => b.textContent), ['This year', 'Notes']);
-  assert.match(body.querySelector('.ui-columns').textContent, /ActivityEntries42/);
+  assert.strictEqual(body.querySelector('.ui-avatar').textContent, 'KR', 'initials from the name');
+  assert.match(body.textContent, /Home.*On Track.*Owner You.*Done60%/);
+  assert.deepStrictEqual(body.querySelectorAll('.nav-link').map(b => b.textContent), ['This Month', 'Notes']);
+  assert.match(body.querySelector('.ui-columns').textContent, /TasksDone12/);
   const withPhoto = w.UI.details({ title: 'X', image: 'https://example.com/a.png', sections: [{ title: 'S', rows: [['a', 1]] }] });
   assert.ok(withPhoto.el.querySelector('.ui-avatar img'));
   assert.ok(withPhoto.el.querySelector('.ui-columns'));

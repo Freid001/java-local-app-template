@@ -182,14 +182,15 @@
              UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/gallery'))])] });
          } }),
          UI.button('Detailed', { kind: 'outline', onClick: function () {
-           UI.details({ title: 'Alex Morgan', subtitle: 'Team A · Captain', badges: [['Active', 'success'], ['Member since 2021', 'muted']],
-             facts: [['Age', 29], ['Role', 'Lead'], ['Number', 9]],
-             stats: [['Score', '8.4', 'average', 'success'], ['Entries', 42, 'this year'], ['Streak', '6', 'weeks']],
-             tabs: [['This year', [
-               { title: 'Activity', rows: [['Entries', 42], ['Per week', '0.9', ['Good', 'success']], ['Longest streak', '6 weeks']] },
-               { title: 'Results', rows: [['Completed', 38], ['Missed', 4, ['Low', 'muted']], ['Success rate', '90%', ['Excellent', 'success']]] },
-               { title: 'Time', rows: [['Total', '63 h'], ['Average', '1.5 h']] }]],
-               ['Last year', [{ title: 'Activity', rows: [['Entries', 31], ['Per week', '0.6', ['Fair', 'warning']]] }]]] });
+           UI.details({ title: 'Kitchen Renovation', subtitle: 'Home · Started March 2026',
+             badges: [['On Track', 'success'], ['Due June', 'muted']],
+             facts: [['Owner', 'You'], ['Budget', '£8,000'], ['Due', '30 Jun']],
+             stats: [['Done', '60%', 'of tasks', 'success'], ['Spent', '£5,200', 'of £8,000'], ['Days Left', 42, 'until due']],
+             tabs: [['This Month', [
+               { title: 'Tasks', rows: [['Done', 12], ['Open', 5, ['Due Soon', 'warning']], ['Overdue', 1, ['Late', 'danger']]] },
+               { title: 'Spending', rows: [['Materials', '£1,200'], ['Labour', '£800'], ['Total', '£2,000', ['Under Budget', 'success']]] },
+               { title: 'Time', rows: [['Hours', 36], ['Per Week', 9]] }]],
+               ['Overall', [{ title: 'Tasks', rows: [['Done', 30], ['Open', 20, ['On Track', 'success']]] }]]] });
          } }),
          UI.button('Confirmation', { kind: 'outline', onClick: function () {
            UI.confirm({ title: 'Archive Records', block: ['Archives last year\'s records', 'Keeps this year\'s'], ok: 'Archive Records',
@@ -201,7 +202,7 @@
              ok: 'Delete All Records', typeToConfirm: 'DELETE' })
              .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });
          } })])
-  ], "UI.modal({ title, body, size: 'sm' | 'lg', buttons: [{ label, kind, onClick }] })  ·  " +
+  ], "UI.modal({ title, body, buttons: [{ label, kind, onClick }] })  ·  " +
      "UI.confirm({ title, block, boxes, ok, danger, typeToConfirm }).then(yes => …)  ·  UI.box(title, items, link), UI.boxes([...])  ·  " +
      "UI.details({ title, subtitle, image | initials, badges, facts, stats, sections | tabs: [[label, [{ title, rows: [[label, value, [badge, kind]]] }]]] })");
 
