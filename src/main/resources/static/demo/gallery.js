@@ -107,6 +107,50 @@
     })()
   ]);
 
+  // ---------------------------------------------------------------- tables
+  var money = function (v) { return '£' + Number(v).toFixed(2); };
+  var spending = [
+    { date: '2026-11-02', item: 'Groceries', category: 'Food', amount: 54.2 },
+    { date: '2026-11-05', item: 'Train ticket', category: 'Travel', amount: 23.5 },
+    { date: '2026-11-09', item: 'Cinema', category: 'Fun', amount: 12 },
+    { date: '2026-11-12', item: 'Groceries', category: 'Food', amount: 61.75 },
+    { date: '2026-11-20', item: 'Electricity', category: 'Bills', amount: 88.4 }
+  ];
+  section('Tables', null, [
+    sub('Table'),
+    UI.table({ search: 'Search spending', totals: true, sort: ['date', 'asc'], rows: spending, columns: [
+      { key: 'date', label: 'Date' }, { key: 'item', label: 'Item' },
+      { key: 'category', label: 'Category', render: function (v) { return UI.badge(v, 'muted'); } },
+      { key: 'amount', label: 'Amount', align: 'end', total: true, format: money }] }),
+    sub('Empty Table'),
+    UI.table({ rows: [], empty: ['No records yet', 'Add one, or import a spreadsheet.'], columns: [{ key: 'item', label: 'Item' }] }),
+    sub('Settings Rows'),
+    UI.rows([['Sounds', UI.onOff('gallerySounds', true, function () {}), 'Plays a sound when something happens.'],
+             ['Refresh', UI.toggle('galleryRefresh', [[1, '1 min'], [5, '5 min'], [0, 'Off']], 5, function () {}), 'How often it updates.']])
+  ], "UI.table({ columns: [{ key, label, align: 'end', format, render, total }], rows, search, totals, sort: [key, 'asc'], empty: [title, text] })  ·  " +
+     "UI.rows([[label, control, note]])");
+
+  // ---------------------------------------------------------------- inputs
+  var picked = el('span', 'text-muted small ms-2');
+  section('Inputs', null, [
+    UI.rows([
+      ['Toggle', UI.toggle('galleryPeriod', [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']], 'week', function () {})],
+      ['On | Off', UI.onOff('galleryOnOff', false, function () {})],
+      ['Tick tiles', [UI.tiles('galleryExtras', [['a', 'Reminders', 'free'], ['b', 'Weekly summary', '1 call'], ['c', 'Backups']], ['a'],
+        function (v) { picked.textContent = 'Picked: ' + (v.join(', ') || 'none'); }), picked]],
+      ['Choices', [UI.choice('galleryPlace', 'a', 'Documents (recommended)', 'C:\\Users\\you\\Documents\\App\\app.db', true),
+        UI.choice('galleryPlace', 'b', 'OneDrive (synced)', 'C:\\Users\\you\\OneDrive\\Documents\\App\\app.db', false, 'Existing data found: it will be used')]],
+      ['Text', UI.text({ placeholder: 'Type something', buttons: [UI.button('Save', { size: 'sm' })] })],
+      ['Hidden', UI.text({ value: 'abcd1234secret', mask: true, buttons: [UI.button('Remove', { size: 'sm', kind: 'outline' })] }), 'Like an API key.'],
+      ['Money', UI.number({ value: 10, prefix: '£', min: 0, step: 1 })],
+      ['Drop-down', UI.select([['a', 'Option A'], ['b', 'Option B']], 'a')],
+      ['Search', UI.search('Search records', function () {})],
+      ['Date', UI.date('2026-11-30')]
+    ])
+  ], "UI.toggle(name, [[value, label]], current, onPick)  ·  UI.onOff(name, on, onPick)  ·  UI.tiles(name, [[value, label, note]], picked, onChange)  ·  " +
+     "UI.choice(name, value, title, note, checked, badge)  ·  UI.text({ placeholder, mask, buttons })  ·  UI.number({ prefix: '£' })  ·  UI.select(options, value)  ·  " +
+     "UI.search(placeholder, onInput)  ·  UI.date(value)");
+
   // ---------------------------------------------------------------- buttons (and links)
   section('Buttons', null, [
     sub('Styles'),
@@ -222,50 +266,6 @@
   ], "UI.block('info' | 'success' | 'warning' | 'danger', title, points, button)  ·  notify(text, 'info' | 'success' | 'warning' | 'danger')  ·  " +
      "progress(id, text, [n, of]) … progress(id, null)  ·  button kinds inside a block: 'info' | 'success' | 'warning' | 'danger-block'  ·  " +
      "UI.link(text, href, { inBlock: true })");
-
-  // ---------------------------------------------------------------- tables
-  var money = function (v) { return '£' + Number(v).toFixed(2); };
-  var spending = [
-    { date: '2026-11-02', item: 'Groceries', category: 'Food', amount: 54.2 },
-    { date: '2026-11-05', item: 'Train ticket', category: 'Travel', amount: 23.5 },
-    { date: '2026-11-09', item: 'Cinema', category: 'Fun', amount: 12 },
-    { date: '2026-11-12', item: 'Groceries', category: 'Food', amount: 61.75 },
-    { date: '2026-11-20', item: 'Electricity', category: 'Bills', amount: 88.4 }
-  ];
-  section('Tables', null, [
-    sub('Table'),
-    UI.table({ search: 'Search spending', totals: true, sort: ['date', 'asc'], rows: spending, columns: [
-      { key: 'date', label: 'Date' }, { key: 'item', label: 'Item' },
-      { key: 'category', label: 'Category', render: function (v) { return UI.badge(v, 'muted'); } },
-      { key: 'amount', label: 'Amount', align: 'end', total: true, format: money }] }),
-    sub('Empty Table'),
-    UI.table({ rows: [], empty: ['No records yet', 'Add one, or import a spreadsheet.'], columns: [{ key: 'item', label: 'Item' }] }),
-    sub('Settings Rows'),
-    UI.rows([['Sounds', UI.onOff('gallerySounds', true, function () {}), 'Plays a sound when something happens.'],
-             ['Refresh', UI.toggle('galleryRefresh', [[1, '1 min'], [5, '5 min'], [0, 'Off']], 5, function () {}), 'How often it updates.']])
-  ], "UI.table({ columns: [{ key, label, align: 'end', format, render, total }], rows, search, totals, sort: [key, 'asc'], empty: [title, text] })  ·  " +
-     "UI.rows([[label, control, note]])");
-
-  // ---------------------------------------------------------------- inputs
-  var picked = el('span', 'text-muted small ms-2');
-  section('Inputs', null, [
-    UI.rows([
-      ['Toggle', UI.toggle('galleryPeriod', [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']], 'week', function () {})],
-      ['On | Off', UI.onOff('galleryOnOff', false, function () {})],
-      ['Tick tiles', [UI.tiles('galleryExtras', [['a', 'Reminders', 'free'], ['b', 'Weekly summary', '1 call'], ['c', 'Backups']], ['a'],
-        function (v) { picked.textContent = 'Picked: ' + (v.join(', ') || 'none'); }), picked]],
-      ['Choices', [UI.choice('galleryPlace', 'a', 'Documents (recommended)', 'C:\\Users\\you\\Documents\\App\\app.db', true),
-        UI.choice('galleryPlace', 'b', 'OneDrive (synced)', 'C:\\Users\\you\\OneDrive\\Documents\\App\\app.db', false, 'Existing data found: it will be used')]],
-      ['Text', UI.text({ placeholder: 'Type something', buttons: [UI.button('Save', { size: 'sm' })] })],
-      ['Hidden', UI.text({ value: 'abcd1234secret', mask: true, buttons: [UI.button('Remove', { size: 'sm', kind: 'outline' })] }), 'Like an API key.'],
-      ['Money', UI.number({ value: 10, prefix: '£', min: 0, step: 1 })],
-      ['Drop-down', UI.select([['a', 'Option A'], ['b', 'Option B']], 'a')],
-      ['Search', UI.search('Search records', function () {})],
-      ['Date', UI.date('2026-11-30')]
-    ])
-  ], "UI.toggle(name, [[value, label]], current, onPick)  ·  UI.onOff(name, on, onPick)  ·  UI.tiles(name, [[value, label, note]], picked, onChange)  ·  " +
-     "UI.choice(name, value, title, note, checked, badge)  ·  UI.text({ placeholder, mask, buttons })  ·  UI.number({ prefix: '£' })  ·  UI.select(options, value)  ·  " +
-     "UI.search(placeholder, onInput)  ·  UI.date(value)");
 
   // ---------------------------------------------------------------- bits
   var stats = el('div', 'row g-2 mb-2');
