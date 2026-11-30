@@ -165,7 +165,7 @@
       var about = function (name) {
         return function () { UI.modal({ title: name, body: UI.block('info', null, ['What it\'s for, its plans, and getting a key.']) }); };
       };
-      var usageCard = UI.card({ title: 'Usage', updated: 'Updated 2 minutes ago', body: [UI.usages([
+      var usageCard = UI.card({ title: 'Card With Usage', updated: 'Updated 2 minutes ago', body: [UI.usages([
         { api: 'Example API Usage', info: about('Example API'), level: ['Low Usage', 'success', 'About 20 refreshes a day on your 100 calls'],
           costs: [['2 calls per list refresh'], ['1 call per detail refresh'], ['5 calls per live refresh (about 40 a day)', true]],
           used: 40, limit: 100, text: '40 of 100 calls used · 60 left · resets 00:00',
