@@ -175,7 +175,46 @@
           used: 9400, limit: 10000, text: '9,400 of 10,000 credits used · 600 left · resets on the 1st',
           right: ['2 more refreshes this month', 'About 2 refreshes a month at these settings'] }])] });
       e.appendChild(usageCard);
-      r.append(a, b, cc, d, e);
+      // records: the form adds them, the clickable rows open, edit and delete them
+      var pounds = function (v) { return '£' + Number(v).toFixed(2); };
+      var CATS = [['Home', 'Home'], ['Work', 'Work'], ['Food', 'Food']];
+      var FIELDS = [{ key: 'name', label: 'Name', required: true, placeholder: 'What it was' },
+        { key: 'amount', label: 'Amount', type: 'money', required: true, placeholder: '0.00' },
+        { key: 'date', label: 'Date', type: 'date' }, { key: 'category', label: 'Category', type: 'select', options: CATS }];
+      var records = UI.table({ sort: ['date', 'desc'], rows: [
+        { name: 'Paint', amount: 42.5, date: '2026-11-28', category: 'Home' },
+        { name: 'Train ticket', amount: 18.2, date: '2026-11-26', category: 'Work' },
+        { name: 'Groceries', amount: 63.1, date: '2026-11-24', category: 'Food' }],
+        columns: [{ key: 'name', label: 'Name' }, { key: 'category', label: 'Category', render: function (v) { return UI.badge(v, 'muted'); } },
+          { key: 'date', label: 'Date' }, { key: 'amount', label: 'Amount', align: 'end', format: pounds }],
+        empty: ['No records yet', 'Add one with the form.'],
+        onRow: function (rec) {
+          UI.details({ title: rec.name, subtitle: rec.category + (rec.date ? ' · ' + rec.date : ''), badges: [[pounds(rec.amount), 'theme']],
+            sections: [{ title: 'Record', rows: [['Amount', pounds(rec.amount)], ['Category', rec.category], ['Date', rec.date || 'Not set']] }] });
+        },
+        actions: [['edit', 'Edit', function (rec) {
+          var m;
+          var f = UI.form({ fields: FIELDS, values: rec, onCancel: function () { m.close(); }, onSave: function (v) {
+            return work(600).then(function () { Object.assign(rec, v); records.redraw(); m.close(); notify('Saved.', 'success'); });
+          } });
+          m = UI.modal({ title: 'Edit Record', body: f, buttons: [] });
+        }], ['trash', 'Delete', function (rec) {
+          UI.confirm({ title: 'Delete Record', danger: true, block: ['Deletes ' + rec.name, ['This can\'t be undone!', true]], ok: 'Delete Record' })
+            .then(function (yes) { if (yes) { records.remove(rec); notify('Deleted.', 'success'); } });
+        }]] });
+      var addForm = UI.form({ fields: FIELDS, values: { date: new Date().toISOString().slice(0, 10) }, saveLabel: 'Add Record', onSave: function (v) {
+        return work(600).then(function () { records.add(v); addForm.reset(); notify('Added ' + v.name + '.', 'success'); });
+      } });
+      var fCol = el('div', 'col-md-6'), gCol = el('div', 'col-md-6'), hCol = el('div', 'col-12');
+      fCol.appendChild(UI.card({ title: 'Card With Form', body: [addForm] }));
+      gCol.appendChild(UI.card({ title: 'Card With Clickable Rows', body: [records] }));
+      // a chart: spending per month, as bars or the trend as a line
+      var months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], spent = [310, 280, 365, 240, 295, 230];
+      var money0 = function (v) { return '£' + Math.round(v); };
+      hCol.appendChild(UI.card({ title: 'Card With Chart', updated: 'Updated 2 minutes ago', tabs: [
+        ['galleryChartBars', 'Bars', [UI.chart({ type: 'bar', title: 'Spending per month', labels: months, values: spent, format: money0 })]],
+        ['galleryChartLine', 'Trend', [UI.chart({ type: 'line', title: 'Spending per month', labels: months, values: spent, format: money0 })]]] }));
+      r.append(a, b, cc, d, fCol, gCol, hCol, e);
       return r;
     })()
   ]);

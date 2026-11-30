@@ -190,3 +190,20 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 .ui-head-btn svg { display:block; width:16px; height:16px; position:relative; top:1px; }   /* (down 1px: level with the text's letters, not its line) */
 /* a timeline on its own in a card (or tab): across the full width, edge to edge, as in the betting app */
 .card-body:has(> .ui-feed:only-child) { padding:0; }
+
+/* a table whose rows open something: the whole row is the button */
+.ui-row-link { cursor:pointer; }
+.ui-row-link:hover > td, .ui-row-link:focus-visible > td { background:rgba(var(--theme-rgb),.06); }
+.ui-row-action { margin-left:.5rem !important; }
+/* a form's labels as the rows' names */
+.ui-form label { font-weight:600; }
+/* a chart: the theme's colour for its marks, light grid lines, labels in the muted text colour */
+.ui-chart svg { display:block; width:100%; height:auto; }
+.ui-chart-grid { stroke:var(--bs-border-color); stroke-width:1; stroke-dasharray:2 3; }
+.ui-chart-base { stroke:var(--bs-secondary-color); stroke-width:1; }
+.ui-chart-label { fill:var(--bs-secondary-color); font-size:11px; }
+.ui-chart-bar { fill:var(--theme); }
+.ui-chart-line { fill:none; stroke:var(--theme); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+.ui-chart-dot { fill:var(--theme); stroke:var(--bs-body-bg); stroke-width:2; }
+.ui-chart-hit { fill:transparent; }
+.ui-chart-hit:hover { fill:rgba(var(--theme-rgb),.06); }

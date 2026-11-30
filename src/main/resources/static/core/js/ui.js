@@ -36,7 +36,12 @@
 //               (a player, a team, an account, a workout...)
 //             UI.box(title, items, link)           a bordered box (pop-ups put them side by side): bold name, muted bullets
 //             UI.figures(title, rows)              a box of figures: [[label, value, badge]] (badge: [text, kind])
-// Tables      UI.table({columns, rows, search, totals, empty, sort})   (.add(row): a new row on top, highlighted)   a data table: click a heading to sort, a search box,
+// Tables      UI.table({columns, rows, search, totals, empty, sort, onRow, actions})   (.add(row): a new row on top,
+//               highlighted; onRow(row): the whole row opens it; actions: [[icon, title, onClick(row)]] e.g. edit, trash;
+//               .remove(row), .redraw())
+// Forms       UI.form({fields, values, onSave, onCancel, saveLabel})   a record's fields as rows, Save (checks first) and
+//               Cancel; .values(), .fill(values), .reset()
+// Charts      UI.chart({type: 'bar' | 'line', labels, values, format, title})   one series, in the theme's colour   a data table: click a heading to sort, a search box,
 //               a totals row, an empty state; table.find(text) narrows it (e.g. from a card's search box), .refresh(rows)
 //             UI.rows([[label, control, note]])    Settings-style rows: a bold label, its control, a muted note under it
 // Inputs      UI.toggle(name, options, current, onPick)   theme-coloured buttons, one picked ([[value, label], ...])
@@ -89,6 +94,9 @@ window.UI = (function () {
     check: ['M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425z'],
     warning: ['M7.938 2.016A.13.13 0 0 1 8.002 2a.13.13 0 0 1 .063.016.15.15 0 0 1 .054.057l6.857 11.667c.036.06.035.124.002.183a.2.2 0 0 1-.054.06.1.1 0 0 1-.066.017H1.146a.1.1 0 0 1-.066-.017.2.2 0 0 1-.054-.06.18.18 0 0 1 .002-.183L7.884 2.073a.15.15 0 0 1 .054-.057m1.044-.45a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767z',
               'M7.002 12a1 1 0 1 1 2 0 1 1 0 0 1-2 0M7.1 5.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0z'],
+    edit: ['M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325'],
+    trash: ['M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z',
+      'M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z'],
     pause: ['M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5m5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5'],
     play: ['m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393'],
     search: ['M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0']
@@ -162,6 +170,145 @@ window.UI = (function () {
     if (mins < 60) return mins === 1 ? '1 minute ago' : mins + ' minutes ago';
     var hours = Math.floor(mins / 60);
     return hours === 1 ? '1 hour ago' : hours + ' hours ago';
+  }
+
+  /**
+   * A form to add or edit a record: its fields as Settings-style rows (a bold name on the left), Save and Cancel under
+   * them. fields: [{key, label, type: 'text' | 'money' | 'number' | 'date' | 'select', options: [[value, label]],
+   * required, placeholder, note}]. Save checks first: a missing field says "Needed.", a money or number field that isn't
+   * one says "A number, please." (and nothing's saved); then onSave(values) (a promise: Save is busy until it's done).
+   * Cancel: onCancel, or back to how it started. Returns the form, with .values(), .fill(values) and .reset().
+   */
+  function form(opts) {
+    var f = el('form', 'ui-form');
+    f.noValidate = true;
+    var start = Object.assign({}, opts.values || {}), boxes = {}, errors = {};
+    var list = opts.fields.map(function (fd) {
+      var box;
+      if (fd.type === 'select') {
+        box = el('select', 'form-select form-select-sm w-auto');
+        (fd.options || []).forEach(function (o) { var op = el('option', null, o[1]); op.value = o[0]; box.appendChild(op); });
+      } else {
+        box = el('input', 'form-control form-control-sm');
+        box.type = fd.type === 'date' ? 'date' : 'text';
+        if (fd.type === 'money' || fd.type === 'number') box.inputMode = 'decimal';
+        if (fd.placeholder) box.placeholder = fd.placeholder;
+      }
+      box.name = fd.key;
+      box.id = 'form-' + fd.key + '-' + Math.random().toString(36).slice(2, 7);
+      box.addEventListener('input', function () { check(fd, true); });
+      boxes[fd.key] = box;
+      var control = box;
+      if (fd.type === 'money') {
+        control = el('div', 'input-group input-group-sm ui-number');
+        control.append(el('span', 'input-group-text', '£'), box);
+      }
+      var err = el('div', 'small text-danger mt-1 d-none');
+      errors[fd.key] = err;
+      var cell = [control, err];
+      if (fd.note) cell.push(el('div', 'text-muted small mt-1', fd.note));
+      var label = el('label', null, fd.label + (fd.required ? '' : ' (optional)'));
+      label.htmlFor = box.id;
+      return [label, cell];
+    });
+    f.appendChild(rows(list));
+    /** "Needed." / "A number, please." under a field, or nothing; quiet: only clears (while typing). */
+    function check(fd, quiet) {
+      var v = boxes[fd.key].value.trim(), msg = '';
+      if (fd.required && !v) msg = 'Needed.';
+      else if (v && (fd.type === 'money' || fd.type === 'number') && isNaN(Number(v.replace(/,/g, '')))) msg = 'A number, please.';
+      if (quiet && msg) return true;
+      boxes[fd.key].classList.toggle('is-invalid', !!msg);
+      errors[fd.key].textContent = msg;
+      errors[fd.key].classList.toggle('d-none', !msg);
+      return !msg;
+    }
+    f.values = function () {
+      var out = {};
+      opts.fields.forEach(function (fd) {
+        var v = boxes[fd.key].value.trim();
+        out[fd.key] = (fd.type === 'money' || fd.type === 'number') && v ? Number(v.replace(/,/g, '')) : v;
+      });
+      return out;
+    };
+    f.fill = function (values) {
+      opts.fields.forEach(function (fd) {
+        var v = (values || {})[fd.key];
+        boxes[fd.key].value = v == null ? (fd.type === 'select' && fd.options && fd.options[0] ? fd.options[0][0] : '') :
+          fd.type === 'money' ? Number(v).toFixed(2) : String(v);
+        boxes[fd.key].classList.remove('is-invalid');
+        errors[fd.key].classList.add('d-none');
+      });
+      return f;
+    };
+    f.reset = function () { return f.fill(start); };
+    var save = button(opts.saveLabel || 'Save', { onClick: function () {
+      var ok = opts.fields.map(function (fd) { return check(fd); }).every(Boolean);
+      if (!ok) return;
+      return Promise.resolve(opts.onSave ? opts.onSave(f.values()) : null);
+    } });
+    var cancel = button('Cancel', { kind: 'secondary', onClick: function () { if (opts.onCancel) opts.onCancel(); else f.reset(); } });
+    var bar = el('div', 'd-flex gap-2 mt-3');
+    bar.append(save, cancel);
+    f.appendChild(bar);
+    f.addEventListener('submit', function (e) { e.preventDefault(); save.click(); });   // Enter in a box: Save
+    f.save = save;
+    return f.fill(start);
+  }
+
+  /**
+   * A small chart of one series (spending per month, weight per week...), in the theme's colour: type 'bar' (rounded
+   * tops on a baseline) or 'line' (a 2px line, a dot per point). Light grid lines and labels; hovering a bar or point
+   * shows its label and value. opts: {type, labels, values, format (a value as text), title (what it's of)}.
+   */
+  function chart(opts) {
+    var NS = 'http://www.w3.org/2000/svg', W = 600, H = 220, L = 48, R = 8, T = 10, B = 26;
+    var labels = opts.labels || [], values = opts.values || [], fmt = opts.format || function (v) { return String(v); };
+    var wrap = el('div', 'ui-chart');
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', (opts.title ? opts.title + ': ' : '') + labels.map(function (l, i) { return l + ' ' + fmt(values[i]); }).join(', '));
+    function node(tag, attrs, text) {
+      var n = document.createElementNS(NS, tag);
+      Object.keys(attrs).forEach(function (k) { n.setAttribute(k, String(attrs[k])); });
+      if (text != null) n.textContent = text;
+      svg.appendChild(n);
+      return n;
+    }
+    // a round top for the axis: 4 steps of 1, 2, 2.5 or 5 x 10^n
+    var max = Math.max.apply(null, values.concat([0])) || 1, raw = max / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    var step = [1, 2, 2.5, 5, 10].map(function (m) { return m * mag; }).find(function (s) { return s >= raw; }), top = step * 4;
+    var y = function (v) { return T + (H - T - B) * (1 - v / top); }, slot = (W - L - R) / Math.max(1, values.length);
+    for (var g = 0; g <= 4; g++) {
+      var gy = y(step * g);
+      node('line', { x1: L, x2: W - R, y1: gy, y2: gy, 'class': g ? 'ui-chart-grid' : 'ui-chart-base' });
+      node('text', { x: L - 6, y: gy + 4, 'text-anchor': 'end', 'class': 'ui-chart-label' }, fmt(step * g));
+    }
+    labels.forEach(function (l, i) {
+      node('text', { x: L + slot * (i + 0.5), y: H - 8, 'text-anchor': 'middle', 'class': 'ui-chart-label' }, l);
+    });
+    if (opts.type === 'line') {
+      var pts = values.map(function (v, i) { return [L + slot * (i + 0.5), y(v)]; });
+      node('polyline', { points: pts.map(function (p) { return p.join(','); }).join(' '), 'class': 'ui-chart-line' });
+      pts.forEach(function (p) { node('circle', { cx: p[0], cy: p[1], r: 4, 'class': 'ui-chart-dot' }); });
+    } else {
+      var w = Math.min(48, slot * 0.6);
+      values.forEach(function (v, i) {
+        var x = L + slot * (i + 0.5) - w / 2, top0 = y(v), base = y(0), rr = Math.min(4, (base - top0) / 2);
+        node('path', { d: 'M' + x + ',' + base + 'V' + (top0 + rr) + 'Q' + x + ',' + top0 + ' ' + (x + rr) + ',' + top0 + 'H' + (x + w - rr) +
+          'Q' + (x + w) + ',' + top0 + ' ' + (x + w) + ',' + (top0 + rr) + 'V' + base + 'Z', 'class': 'ui-chart-bar' });
+      });
+    }
+    // hover: a tall target per label (bigger than the mark), its value in the tooltip
+    labels.forEach(function (l, i) {
+      var hit = node('rect', { x: L + slot * i, y: T, width: slot, height: H - T - B, 'class': 'ui-chart-hit' });
+      var tip = document.createElementNS(NS, 'title');
+      tip.textContent = l + ': ' + fmt(values[i]);
+      hit.appendChild(tip);
+    });
+    wrap.appendChild(svg);
+    return wrap;
   }
 
   /** A small icon for a card's header (e.g. Pause / Play): no box, the header's colour, its title on hover. */
@@ -555,7 +702,8 @@ window.UI = (function () {
     head.appendChild(x);
     var body = fill(el('div', 'modal-body small'), opts.body);
     var foot = el('div', 'modal-footer');
-    content.append(head, body, foot);
+    content.append(head, body);
+    if (!opts.buttons || opts.buttons.length) content.appendChild(foot);   // (buttons: []: none, e.g. a form's own Save)
     dialog.appendChild(content);
     m.appendChild(dialog);
     document.body.appendChild(m);
@@ -639,6 +787,7 @@ window.UI = (function () {
       }
       hr.appendChild(th);
     });
+    if (opts.actions) hr.appendChild(el('th', 'text-end'));   // (each row's Edit, Delete... icons)
     thead.appendChild(hr);
     t.append(thead, tbody, tfoot);
     wrap.appendChild(t);
@@ -669,10 +818,26 @@ window.UI = (function () {
           var v = c.render ? c.render(r[c.key], r) : text(c, r);
           tr.appendChild(fill(el('td', c.align === 'end' ? 'text-end' : null), v));
         });
+        if (opts.actions) {   // small icons at the end of the row ([[icon, title, onClick(row)]]): not a click on the row
+          var cell = el('td', 'text-end text-nowrap');
+          opts.actions.forEach(function (a) {
+            var b = iconButton(a[0], a[1], function (e) { if (e) e.stopPropagation(); a[2](r); });
+            b.classList.add('ui-row-action');
+            cell.appendChild(b);
+          });
+          tr.appendChild(cell);
+        }
+        if (opts.onRow) {   // the whole row opens it (its page, or a details pop-up)
+          tr.classList.add('ui-row-link');
+          tr.tabIndex = 0;
+          tr.addEventListener('click', function () { opts.onRow(r); });
+          tr.addEventListener('keydown', function (e) { if (e.key === 'Enter') opts.onRow(r); });
+        }
         tbody.appendChild(tr);
       });
       thead.querySelectorAll('th').forEach(function (th, i) {
         var c = opts.columns[i];
+        if (!c) return;
         th.classList.toggle('sorted-asc', c.key === sortKey && dir === 'asc');
         th.classList.toggle('sorted-desc', c.key === sortKey && dir === 'desc');
       });
@@ -684,6 +849,7 @@ window.UI = (function () {
           tr.appendChild(el('td', c.align === 'end' ? 'text-end' : null,
             i === 0 && !c.total ? 'Total' : sum == null ? '' : c.format ? c.format(sum, {}) : String(sum)));
         });
+        if (opts.actions) tr.appendChild(el('td'));
         tfoot.appendChild(tr);
       }
       none.replaceChildren();
@@ -693,6 +859,9 @@ window.UI = (function () {
     }
     /** Shows only the rows matching some text (e.g. from a search box in the card's header). */
     wrap.find = function (q) { query = (q || '').toLowerCase(); draw(); };
+    /** Takes a row away (e.g. once deleted); .redraw() after changing one (e.g. edited). */
+    wrap.remove = function (r) { rows = rows.filter(function (x) { return x !== r; }); draw(); };
+    wrap.redraw = function () { draw(); };
     /** A new row on top, highlighted for a moment. */
     wrap.add = function (r) {
       r.__new = true;
@@ -709,7 +878,7 @@ window.UI = (function () {
     var t = el('table', 'table table-sm align-top mb-0 ui-rows'), tb = el('tbody');
     list.forEach(function (r) {
       var tr = el('tr');
-      tr.appendChild(el('td', 'text-nowrap fw-semibold pt-2', r[0]));
+      tr.appendChild(fill(el('td', 'text-nowrap fw-semibold pt-2'), r[0]));   // (text, or an element: a form's label)
       var td = fill(el('td', 'w-100 pt-2'), r[1]);
       if (r[2]) td.appendChild(el('div', 'text-muted small mt-1', r[2]));
       tr.appendChild(td);
@@ -1003,6 +1172,6 @@ window.UI = (function () {
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
     modal: modal, confirm: confirm, table: table, rows: rows,
     toggle: toggle, multiToggle: multiToggle, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
-    date: date, heading: heading, headButton: headButton, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip
+    date: date, heading: heading, headButton: headButton, form: form, chart: chart, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip
   };
 })();

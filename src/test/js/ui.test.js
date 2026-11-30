@@ -582,3 +582,67 @@ test('UI.usage: a box with the API ⓘ, its Low / Medium / High badge, what thin
   assert.ok(!fresh.querySelector('.progress'), 'no bar before the first call');
   assert.match(fresh.textContent, /Usage shows after the first call\./);
 });
+
+test('UI.form: fields as rows; Save checks first (Needed. / A number, please.), then onSave(values); Cancel resets', async () => {
+  const w = load(['ui.js']);
+  const saved = [];
+  const f = w.UI.form({ fields: [{ key: 'name', label: 'Name', required: true }, { key: 'amount', label: 'Amount', type: 'money', required: true },
+    { key: 'date', label: 'Date', type: 'date' }, { key: 'cat', label: 'Category', type: 'select', options: [['a', 'A'], ['b', 'B']] }],
+    values: { date: '2026-11-30' }, onSave: v => { saved.push(v); } });
+  const labels = f.querySelectorAll('label').map(l => l.textContent);
+  assert.deepStrictEqual(labels, ['Name', 'Amount', 'Date (optional)', 'Category (optional)']);
+  const [name, amount, date] = f.querySelectorAll('input');
+  assert.strictEqual(date.value, '2026-11-30');
+  f.save.click();
+  assert.deepStrictEqual(saved, [], 'nothing saved');
+  assert.match(name.className, /is-invalid/);
+  assert.match(f.textContent, /Needed\./);
+  name.value = 'Paint'; amount.value = 'lots';
+  f.save.click();
+  assert.match(f.textContent, /A number, please\./);
+  assert.deepStrictEqual(saved, []);
+  amount.value = '42.50';
+  f.save.click();
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepStrictEqual(plain(saved), [{ name: 'Paint', amount: 42.5, date: '2026-11-30', cat: 'a' }]);
+  assert.doesNotMatch(name.className, /is-invalid/);
+  f.querySelectorAll('button').find(b => b.textContent === 'Cancel').click();
+  assert.strictEqual(name.value, '', 'back to how it started');
+  assert.strictEqual(date.value, '2026-11-30');
+});
+
+test('UI.table onRow and actions: a click on the row opens it; Edit / Delete icons don\'t; remove and redraw', () => {
+  const w = load(['ui.js']);
+  const opened = [], edited = [];
+  const rows = [{ n: 'A' }, { n: 'B' }];
+  const t = w.UI.table({ rows, columns: [{ key: 'n', label: 'Name' }], onRow: r => opened.push(r.n),
+    actions: [['edit', 'Edit', r => edited.push(r.n)], ['trash', 'Delete', r => t.remove(r)]] });
+  const trs = t.querySelectorAll('tbody tr');
+  assert.match(trs[0].className, /ui-row-link/);
+  trs[0].click();
+  assert.deepStrictEqual(opened, ['A']);
+  const icon = (tr, title) => tr.querySelectorAll('button').find(b => b.title === title);
+  icon(trs[1], 'Edit').click();
+  assert.deepStrictEqual(edited, ['B']);
+  assert.deepStrictEqual(opened, ['A'], 'the icon doesn\'t open the row');
+  icon(trs[0], 'Delete').click();
+  assert.deepStrictEqual(t.querySelectorAll('tbody tr').map(tr => tr.children[0].textContent), ['B']);
+  rows[1].n = 'B2';
+  t.redraw();
+  assert.strictEqual(t.querySelector('tbody td').textContent, 'B2');
+});
+
+test('UI.chart: bars or a line in the theme\'s colour, grid and labels, a hover target with each value', () => {
+  const UI = load(['ui.js']).UI;
+  const opts = { title: 'Spending', labels: ['Jun', 'Jul', 'Aug'], values: [100, 250, 180], format: v => '£' + v };
+  const bars = UI.chart(Object.assign({ type: 'bar' }, opts));
+  assert.strictEqual(bars.querySelectorAll('.ui-chart-bar').length, 3);
+  assert.strictEqual(bars.querySelectorAll('.ui-chart-grid').length, 4);
+  assert.deepStrictEqual(bars.querySelectorAll('.ui-chart-hit title').map(t => t.textContent), ['Jun: £100', 'Jul: £250', 'Aug: £180']);
+  assert.match(bars.querySelector('svg').getAttribute('aria-label'), /Spending: Jun £100, Jul £250, Aug £180/);
+  const top = bars.querySelectorAll('.ui-chart-label').map(t => t.textContent);
+  assert.ok(top.includes('£300') && top.includes('£0'), 'a round top: 0 to 300');
+  const line = UI.chart(Object.assign({ type: 'line' }, opts));
+  assert.strictEqual(line.querySelectorAll('.ui-chart-line').length, 1);
+  assert.strictEqual(line.querySelectorAll('.ui-chart-dot').length, 3);
+});

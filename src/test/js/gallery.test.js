@@ -26,7 +26,7 @@ test('Gallery: the cards (titles without "A"), the theme picker and the pop-up k
   const w = gallery();
   await settle();
   const cards = titles(w, '#gallery .card .card .card-header .ui-title');
-  assert.deepStrictEqual(cards, ['Card', 'Card With Tabs', 'Card With Table', 'Card Loading', 'Card With Usage']);
+  assert.deepStrictEqual(cards, ['Card', 'Card With Tabs', 'Card With Table', 'Card Loading', 'Card With Form', 'Card With Clickable Rows', 'Card With Chart', 'Card With Usage']);
   assert.deepStrictEqual(w.document.querySelectorAll('#gallery input[name="galleryTheme"]').map(i => i.checked), [false, true], 'the theme in use is picked');
   const loading = w.document.getElementById('galleryLoadLive').closest('.card');
   assert.deepStrictEqual(loading.querySelectorAll('.nav-link').map(b => b.textContent), ['Once', 'Steps', 'Live']);
