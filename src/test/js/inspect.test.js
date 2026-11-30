@@ -105,3 +105,21 @@ test('custom parts of the page: anything in its main column with no template or 
   assert.deepStrictEqual([...Inspect.scan().own], [header, note]);
   assert.deepStrictEqual(Inspect.scan().component.map(n => n.getAttribute('data-ui')), ['Page Title']);
 });
+
+test('a template\'s or component\'s label is a link to its example (a new tab); a custom one isn\'t', () => {
+  const { UI, Inspect, document } = kit();
+  const main = document.createElement('div');
+  main.className = 'container';
+  const own = document.createElement('div');
+  own.textContent = 'The app\'s own header';
+  main.append(UI.page('Records'), own, UI.card({ title: 'Records', tabs: [['a', 'One', 'x']] }));
+  document.body.append(main);
+  Inspect.set(true);
+  const labels = document.querySelectorAll('.ui-inspect-label');
+  const by = t => labels.find(l => l.textContent === t);
+  assert.strictEqual(by('Card With Tabs').href, '/ui/templates#ex-card-with-tabs');
+  assert.strictEqual(by('Card With Tabs').target, '_blank');
+  assert.strictEqual(by('Page Title').tagName, 'A');
+  assert.strictEqual(by('Custom').tagName, 'SPAN', 'nothing to open');
+  Inspect.set(false);
+});

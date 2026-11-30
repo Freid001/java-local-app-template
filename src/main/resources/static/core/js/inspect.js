@@ -32,6 +32,31 @@ window.Inspect = (function () {
     return r.width > 0 && r.height > 0;
   }
 
+  // ---------------------------------------------------------------- where each is shown (the template's own pages)
+  var TEMPLATES_PAGE = '/ui/templates', COMPONENTS_PAGE = '/ui/components';
+  var slug = function (name) { return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
+  var FOOTERS = { 'Updated & Source': 'updated-source', 'Usage': 'usage', 'Pagination': 'pagination',
+    'Zone': 'info-danger-zones', 'Side by Side': 'info-danger-zones' };
+  var POP_UPS = ['basic', 'form', 'detailed', 'confirmation', 'danger-confirmation'];
+  // a component's name → its row on the Components page
+  var COMPONENTS = { 'Toggle': 'Toggle', 'Sticky Toggle': 'Sticky Toggle', 'On / Off': 'On | Off', 'Text Input': 'Text',
+    'Number Input': 'Money', 'Select': 'Drop-down', 'Search': 'Search', 'Date Input': 'Date', 'Path Picker': 'Folder Picker',
+    'Choice': 'Choices', 'Tiles': 'Tick tiles', 'Progress Bar': 'Progress Bars', 'Stat': 'Stat Tiles', 'Figures': 'Figures',
+    'Empty': 'Empty and Loading' };
+  /** The page (and the example on it) that shows this template or component: e.g. /ui/templates#ex-card-with-table. */
+  function linkOf(name, component) {
+    if (component) return COMPONENTS_PAGE + (COMPONENTS[name] ? '#ex-' + slug(COMPONENTS[name]) : '');
+    if (/^Card/.test(name)) return TEMPLATES_PAGE + '#ex-' + slug(name);
+    var m = /^Footer: (.*)$/.exec(name);
+    if (m) return TEMPLATES_PAGE + (FOOTERS[m[1]] ? '#ex-' + FOOTERS[m[1]] : '#section-card-footers');
+    if (/^Pop-up/.test(name)) {
+      var which = name === 'Pop-up' ? 'basic' : slug(name.replace(/^Pop-up: /, ''));
+      return TEMPLATES_PAGE + (POP_UPS.indexOf(which) >= 0 ? '#ex-' + which : '#section-pop-ups');
+    }
+    if (/^Notification: (Progress|Steps)$/.test(name)) return TEMPLATES_PAGE + '#ex-info';
+    return TEMPLATES_PAGE + '#section-notifications';
+  }
+
   function isTemplate(n) { return TEMPLATES.test(n.getAttribute('data-ui') || ''); }
   /** A component on its own: not a template, and not in a template or another component (theirs, so not named). */
   function isComponent(n) {
@@ -93,8 +118,8 @@ window.Inspect = (function () {
     };
   }
 
-  /** An outline round n, its name in a tab on its top-left corner. */
-  function outline(n, name, cls, tip) {
+  /** An outline round n, its name in a tab on its top-left corner (href: click it to see that one, in a new tab). */
+  function outline(n, name, cls, tip, href) {
     var r = n.getBoundingClientRect ? n.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
     // (in a pop-up, the top bar or a notification: it stays put as the page scrolls, so its outline does too, on top)
     var fixed = n.closest(ABOVE);
@@ -103,10 +128,11 @@ window.Inspect = (function () {
     var x = r.left + (fixed ? 0 : window.scrollX || 0), y = r.top + (fixed ? 0 : window.scrollY || 0);
     box.style.cssText = 'position:' + (fixed ? 'fixed' : 'absolute') + ';left:' + x + 'px;top:' + y + 'px;width:' +
       r.width + 'px;height:' + r.height + 'px';
-    var label = document.createElement('span');
+    var label = document.createElement(href ? 'a' : 'span');
     label.className = 'ui-inspect-label';
     label.textContent = name;
-    if (tip) label.title = tip;
+    if (href) { label.href = href; label.target = '_blank'; label.rel = 'noopener'; }
+    if (tip) label.title = tip + (href ? '\nClick to see it on the ' + (href.indexOf(COMPONENTS_PAGE) === 0 ? 'Components' : 'Templates') + ' page' : '');
     box.appendChild(label);
     (fixed ? top : layer).appendChild(box);
     // one starting at the same corner as another (a footer and the zone in it): its name goes beside, not on top
@@ -132,11 +158,13 @@ window.Inspect = (function () {
     var s = scan();
     s.template.forEach(function (n) {
       var opts = n.getAttribute('data-ui-opts');
-      outline(n, nameOf(n), 'ui-inspect-tpl', opts ? 'Options: ' + opts : null);
+      var name = nameOf(n);
+      outline(n, name, 'ui-inspect-tpl', name + (opts ? ' · options: ' + opts : ''), linkOf(name));
     });
     s.component.forEach(function (n) {
       var opts = n.getAttribute('data-ui-opts');
-      outline(n, n.getAttribute('data-ui'), 'ui-inspect-cmp', 'A component' + (opts ? ' · options: ' + opts : ''));
+      var name = n.getAttribute('data-ui');
+      outline(n, name, 'ui-inspect-cmp', name + ' (a component)' + (opts ? ' · options: ' + opts : ''), linkOf(name, true));
     });
     s.own.forEach(function (n) { outline(n, 'Custom', 'ui-inspect-own', 'Made by the app itself, not from a template'); });
     pill.textContent = UI.plural(s.template.length, 'template') + ' · ' + UI.plural(s.component.length, 'component') +
@@ -232,5 +260,5 @@ window.Inspect = (function () {
     else setTimeout(start, 0);
   }
 
-  return { isOn: isOn, set: set, scan: scan, refresh: function () { if (layer) draw(); } };
+  return { isOn: isOn, set: set, scan: scan, linkOf: linkOf, refresh: function () { if (layer) draw(); } };
 })();

@@ -6,6 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 
 import io.github.freid001.localapp.LocalApp;
+import io.github.freid001.localapp.web.GalleryController;
 import io.github.freid001.localapp.web.NavItem;
 
 /**
@@ -18,22 +19,25 @@ public class DemoApplication {
     /** Its name, publisher (the GitHub user, as in the package: the registry's io.github.freid001\localapp), port,
      * and where it opens once set up: the Components page. */
     public static final Map<String, Object> SETTINGS = Map.of("local-app.name", "Local App",
-            "local-app.publisher", "io.github.freid001", "server.port", 8600, "local-app.home", "/components",
+            "local-app.publisher", "io.github.freid001", "server.port", 8600, "local-app.home", GalleryController.COMPONENTS,
             "local-app.old-registry-node", "local-apps/localapp");   // (where it was kept before: moved across once)
 
     public static void main(String[] args) {
         LocalApp.run(DemoApplication.class, args, SETTINGS);
     }
 
-    /** Components: the small pieces, live, with their code (the demo app only). */
+    /**
+     * Components: the small pieces, live, with their code. The pages are the template's (in every app, hidden: reached
+     * from Settings → Template Overlay); the demo app has them in its menu.
+     */
     @Bean
     NavItem componentsLink() {
-        return new NavItem("Components", "/components", 20);
+        return new NavItem("Components", GalleryController.COMPONENTS, 20);
     }
 
     /** Templates: what's built from them (notifications, pop-ups, cards, card footers), with their code. */
     @Bean
     NavItem templatesLink() {
-        return new NavItem("Templates", "/templates", 30);
+        return new NavItem("Templates", GalleryController.TEMPLATES, 30);
     }
 }

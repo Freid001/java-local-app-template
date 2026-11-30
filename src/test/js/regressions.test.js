@@ -147,7 +147,7 @@ test('Templates: Setup and Settings share their General rows, folder picker and 
 
 test('Setup page: each step\'s content from the server, made a card by setup.js (the templates); the scripts and the menu\'s Setup link', () => {
   const html = read('templates/core/setup.html');
-  assert.match(html, /<h1 class="h3 mb-3">Setup<\/h1>/);
+  assert.match(html, /<h1 class="h3 mb-3" data-ui="Page Title">Setup<\/h1>/);   // (the Page Title component, in the overlay)
   assert.match(html, /<div class="container pb-5"/);   // as wide as Settings (no narrower max-width)
   const at = t => html.indexOf('data-title="' + t + '"');
   assert.ok(at('General') > 0 && at('General') < at('Storage') && at('Storage') < at('API Keys'), 'General, Storage, then API Keys');

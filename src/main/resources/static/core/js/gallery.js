@@ -1,14 +1,19 @@
-// The demo app's two pages of what the parent gives every app, live in the theme picked, each section with a Code tab
-// showing the call that makes each one:
-//   Components (/components, templates/demo/components.html): the small pieces: inputs, buttons, badges, chips, bars…
-//   Templates (/templates, templates/demo/templates.html): what's built from them: notifications, pop-ups, cards and
+// The template's two pages of what it gives every app (hidden: reached from Settings → Template Overlay; the demo app
+// has them in its menu), live in the theme picked, each section with a Code tab showing the call that makes each one:
+//   Components (/ui/components, templates/core/components.html): the small pieces: inputs, buttons, badges, chips, bars…
+//   Templates (/ui/templates, templates/core/templates.html): what's built from them: notifications, pop-ups, cards and
 //   card footers.
+// Every section and example has an id (section-cards, ex-card-with-table...): the overlay's labels open the page at
+// the example they name, which is brought into view and outlined for a moment.
 // The examples are made up and generic (records, items): the template knows nothing about any one app.
 (function () {
   var el = UI.el, root = document.getElementById('templates') || document.getElementById('components');
   if (!root) return;
   /** Whether this is that page (components or templates). */
   var on = function (page) { return root.id === page; };
+  /** An example's id from its name: "Card With Table" → ex-card-with-table (the overlay links to it). */
+  var slug = function (name) { return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
+  var exId = function (name) { return 'ex-' + slug(name); };
 
   /** What each row is for: a short line above it (as in Pop-ups). */
   var NOTES = {
@@ -26,13 +31,17 @@
   };
   /** Pieces as tiles in a grid (UI.grid), as Notifications: a dangerous one red, as its block would be. */
   function grid(rows) {
-    return UI.grid(rows.map(function (r) {
+    var g = UI.grid(rows.map(function (r) {
       return { title: r[0], note: NOTES[r[0]], kind: /^Danger/.test(r[0]) ? 'danger' : null, buttons: r[1] };
     }), 14);
+    Array.prototype.forEach.call(g.children, function (t, i) { t.id = exId(rows[i][0]); });
+    return g;
   }
   /** A section of rows (as Settings: the name, the piece, its note under it), and a Code tab with each one's call. */
   function rowsSection(title, rows) {
-    tabbed(title, [UI.rows(rows.map(function (r) { return [r[0], r[1](), NOTES[r[0]]]; }))], rows);
+    var list = UI.rows(rows.map(function (r) { return [r[0], r[1](), NOTES[r[0]]]; }));
+    Array.prototype.forEach.call(list.querySelector('tbody').children, function (tr, i) { tr.id = exId(rows[i][0]); });
+    tabbed(title, [list], rows);
   }
   /** A link that opens a pop-up (e.g. "what's this?"), not another page. */
   function popupLink(inBlock) {
@@ -120,7 +129,7 @@
       return title;
     }],
     ['Links', function () {
-      return UI.inline([UI.link('Opens Page', '/templates'), UI.link('Opens New Tab', 'https://github.com', { external: true }),
+      return UI.inline([UI.link('Opens Page', '/ui/templates'), UI.link('Opens New Tab', 'https://github.com', { external: true }),
         UI.link('Opens Widget', '#', { onClick: function () { UI.modal({ title: 'Pop-up', body: UI.block('info', null, 'Opened from a link.') }); } })]);
     }]
   ]);
@@ -195,9 +204,10 @@
   var blocks = el('div', 'row g-2 mb-2');
   kinds.forEach(function (k) {
     var col = el('div', 'col-md-6');
+    col.id = exId(k[1]);   // ex-info, ex-success...
     var buttons = buttonsRow(k[3]);
     // its links, in the block's colour, as the last point
-    var points = k[2].concat([{ text: 'Links:', points: [UI.link('Opens Page', '/templates', { inBlock: true }),
+    var points = k[2].concat([{ text: 'Links:', points: [UI.link('Opens Page', '/ui/templates', { inBlock: true }),
       UI.link('Opens New Tab', 'https://github.com', { inBlock: true, external: true }), popupLink(true)] }]);
     var blk = UI.block(k[0], k[1], points, buttons);
     // the buttons at the bottom of the block (blocks side by side are the same height), with room above them
@@ -221,7 +231,7 @@
   var popupExamples = [
     ['Basic', function () {
       UI.modal({ title: 'Basic', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
-        UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/templates'))])] });
+        UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/ui/templates'))])] });
     }],
     ['Form', function () {
       var m = UI.modal({ title: 'Add Record', buttons: [], body: UI.form({
@@ -332,13 +342,14 @@
         : UI.card({ title: x[0], body: [show(x[1])] });
     });
     var id = 'templates' + title.replace(/\W/g, '');
-    root.appendChild(UI.card({ title: title, tabs: [[id + 'Visual', 'Visual', visual], [id + 'Code', 'Code', [pairs(code)]]] }));
+    var section = UI.card({ title: title, tabs: [[id + 'Visual', 'Visual', visual], [id + 'Code', 'Code', [pairs(code)]]] });
+    section.id = 'section-' + slug(title);
+    root.appendChild(section);
   }
   /** A templates section: each example drawn (two to a row) on Visual, its code in the same place on Code. */
   function templates(title, examples) {
-    tabbed(title, [pairs(examples.map(function (fn) { return fn(); }))], examples.map(function (fn) {
-      return [(codeOf(fn).match(/title: '([^']+)'/) || [0, ''])[1], fn];
-    }));
+    var named = examples.map(function (fn) { return [(codeOf(fn).match(/title: '([^']+)'/) || [0, ''])[1], fn]; });
+    tabbed(title, [pairs(examples.map(function (fn, i) { var made = fn(); made.id = exId(named[i][0]); return made; }))], named);
   }
   if (on('templates')) templates('Cards', cardExamples);
 
@@ -371,4 +382,16 @@
         } }))]) }); }
   ]);
 
+  // ---------------------------------------------------------------- the example a link names (#ex-card-with-table)
+  // brought into view and outlined for a moment (as the Template Overlay's labels open it)
+  function show() {
+    var hash = location.hash || '';
+    var target = hash.length > 1 && document.getElementById(hash.slice(1));
+    if (!target) return;
+    if (target.scrollIntoView) target.scrollIntoView({ block: 'center' });
+    target.classList.add('ui-gallery-target');
+    setTimeout(function () { target.classList.remove('ui-gallery-target'); }, 3000);
+  }
+  show();
+  window.addEventListener('hashchange', show);
 })();

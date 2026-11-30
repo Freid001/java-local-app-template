@@ -286,6 +286,8 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 .ui-inspect-own > .ui-inspect-label { background:#ff1744; color:#fff; }
 .ui-inspect-cmp > .ui-inspect-label { background:#2979ff; color:#fff; }
 .ui-inspect-label:hover { opacity:.25; }   /* hover a label to see what's under it (and its options) */
+a.ui-inspect-label { cursor:pointer; text-decoration:none; }   /* a template's or component's: opens its example */
+a.ui-inspect-label:hover { opacity:1; text-decoration:underline; }
 .ui-inspect-pill { position:fixed; left:.75rem; bottom:.75rem; z-index:2001; border:0; border-radius:2rem;
   padding:.3rem .8rem; font-size:.8rem; font-weight:700; color:#000; background:#00e676; box-shadow:0 2px 8px rgba(0,0,0,.25); }
 
@@ -296,3 +298,6 @@ html[data-bs-theme=dark] { --theme-ink:color-mix(in srgb, var(--theme) 35%, #fff
 [data-bs-theme=dark] .card { background:var(--bs-body-bg); border-color:var(--bs-border-color); }
 [data-bs-theme=dark] :is(.ui-tile, .ui-chip, .ui-stat, .ui-avatar) { background:var(--bs-body-bg); }
 [data-bs-theme=dark] .site-bar { box-shadow:0 2px 6px rgba(0,0,0,.5); }
+
+/* The Templates and Components pages: the example a link named (#ex-...), outlined for a moment */
+.ui-gallery-target { outline:3px solid #00e676; outline-offset:4px; border-radius:6px; transition:outline-color .4s; }

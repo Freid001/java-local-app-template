@@ -24,9 +24,10 @@ An app built on it gets these, ready made and kept up to date in one place:
 mvn spring-boot:run
 ```
 
-Then open http://localhost:8600. It's a blank app: Setup, Settings, **Components** (the small pieces: inputs, buttons,
-badges…) and **Templates** (what's built from them: notifications, pop-ups, cards, card footers), each live with its
-code to copy, and the themes to switch between at the top.
+Then open http://localhost:8600. It's a blank app: Setup, Settings, **Components** (`/ui/components`: the small pieces:
+inputs, buttons, badges…) and **Templates** (`/ui/templates`: what's built from them: notifications, pop-ups, cards,
+card footers), each live with its code to copy, and the themes to switch between at the top. Those two pages are the
+template's own, so every app built on it has them too (not in its menu: linked from Settings → Template Overlay).
 
 ## Build an app on it
 
@@ -142,8 +143,9 @@ The app's script on Setup and Settings (in `pageEnd`) uses `window.Settings`. Fo
   data (and any card takes a footer); they're on every page, and the Templates page shows each with its code.
 - **Template Overlay:** Settings → General (in any app built on this): an overlay on every page that outlines each part
   made from the template and names it (e.g. Card With Table), and outlines the app's own parts in red; the count in the
-  corner lists them, with the options each was made with. Every kit piece names itself (`data-ui`); `UI.mark(node,
-  name)` names an app's own piece. `static/core/js/inspect.js`.
+  corner lists them, with the options each was made with. Components on their own are in blue. Click a name to open
+  its example on the Templates or Components page (a new tab), outlined. Every kit piece names itself (`data-ui`);
+  `UI.mark(node, name)` names an app's own piece. `static/core/js/inspect.js`.
 - **UI kit:** `static/core/js/ui.js` (every piece listed at the top of the file). Run the template and open
   **Components** and **Templates** to see each one live, with its code:
   - **Cards:** `UI.card` with tabs, a search box, a picture, icons next to the title (`UI.headButton`), a loading bar,

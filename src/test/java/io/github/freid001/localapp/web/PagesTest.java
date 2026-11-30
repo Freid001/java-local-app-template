@@ -141,6 +141,10 @@ class PagesTest {
                 // Template Overlay: the template's setting, in an app's Settings, its overlay on all of the app's pages
                 .contains("Template Overlay").contains("id=\"showTemplates\"");
         assertThat(notes).contains("/core/js/inspect.js");
+        // the template's Templates and Components pages: in the app too, but not in its menu
+        assertThat(get("/ui/templates").body()).contains("id=\"templates\"").contains("/core/js/gallery.js");
+        assertThat(get("/ui/components").body()).contains("id=\"components\"");
+        assertThat(notes).doesNotContain("href=\"/ui/templates\"").doesNotContain("href=\"/ui/components\"");
         // Mode: under Theme in Settings; every page starts light or dark before it draws
         assertThat(settings).contains("id=\"modes\"");
         assertThat(notes).contains("data-bs-theme").contains("window.applyMode(\"auto\")");

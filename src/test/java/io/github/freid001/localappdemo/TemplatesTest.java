@@ -11,42 +11,43 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.web.bind.annotation.GetMapping;
 
 import io.github.freid001.localapp.LocalAppAutoConfiguration;
+import io.github.freid001.localapp.web.GalleryController;
 import io.github.freid001.localapp.web.NavItem;
 
-/** The demo app's Templates page: where it is, its menu link, that the demo opens at it, and that other apps never get it. */
+/**
+ * The Templates and Components pages: the template's own (in every app built on it, hidden: not in its menu, reached
+ * from Settings → Template Overlay), and in the demo app's menu, which opens at Components.
+ */
 class TemplatesTest {
 
     @Test
-    void theTemplatesPageIsAt_templates_inTheMenu_andTheDemoOpensAtIt() throws Exception {
-        assertThat(TemplatesController.class.getMethod("templates").getAnnotation(GetMapping.class).value()).containsExactly("/templates");
-        assertThat(new TemplatesController().templates()).isEqualTo("demo/templates");
-        assertThat(TemplatesController.class.getMethod("components").getAnnotation(GetMapping.class).value()).containsExactly("/components");
-        assertThat(new TemplatesController().components()).isEqualTo("demo/components");
-        assertThat(new DemoApplication().componentsLink()).isEqualTo(new NavItem("Components", "/components", 20));
+    void thePagesAreTheTemplates_at_ui_andTheDemoHasThemInItsMenu() throws Exception {
+        assertThat(GalleryController.class.getMethod("templates").getAnnotation(GetMapping.class).value()).containsExactly("/ui/templates");
+        assertThat(new GalleryController().templates()).isEqualTo("core/templates");
+        assertThat(GalleryController.class.getMethod("components").getAnnotation(GetMapping.class).value()).containsExactly("/ui/components");
+        assertThat(new GalleryController().components()).isEqualTo("core/components");
+        // the template's own package: every app built on it has them
+        String[] scanned = LocalAppAutoConfiguration.class.getAnnotation(ComponentScan.class).basePackages();
+        assertThat(GalleryController.class.getPackageName()).startsWith(scanned[0] + ".");
+        assertThat(new DemoApplication().componentsLink()).isEqualTo(new NavItem("Components", "/ui/components", 20));
         NavItem link = new DemoApplication().templatesLink();
         assertThat(link.label()).isEqualTo("Templates");
-        assertThat(link.href()).isEqualTo("/templates");
-        assertThat(DemoApplication.SETTINGS).containsEntry("local-app.home", "/components").containsEntry("server.port", 8600);
+        assertThat(link.href()).isEqualTo("/ui/templates");
+        assertThat(DemoApplication.SETTINGS).containsEntry("local-app.home", "/ui/components").containsEntry("server.port", 8600);
     }
 
     @Test
-    void itsPageAndScriptAreThere() throws IOException {
-        assertThat(read("templates/demo/components.html")).contains("id=\"components\"").contains("/demo/templates.js")
+    void itsPagesAndScriptAreThere_andSettingsLinksToThem() throws IOException {
+        assertThat(read("templates/core/components.html")).contains("id=\"components\"").contains("/core/js/gallery.js")
                 .contains("core/parts :: folderPickerModal").contains("/core/js/folder-picker.js");   // (Inputs › Folder Picker)
-        String page = read("templates/demo/templates.html");
-        assertThat(page).contains("id=\"templates\"").contains("/demo/templates.js").contains("core/fragments :: navbar");
-        assertThat(read("static/demo/templates.js")).contains("'Components' : 'Templates'");
+        String page = read("templates/core/templates.html");
+        assertThat(page).contains("id=\"templates\"").contains("/core/js/gallery.js").contains("core/fragments :: navbar");
+        assertThat(read("static/core/js/gallery.js")).contains("'Components' : 'Templates'");
         // the card and footer templates: in the parent, on every page (so a child app's pages have them too)
         assertThat(read("templates/core/fragments.html")).contains("/core/js/cards.js");
         assertThat(read("static/core/js/cards.js")).contains("window.Cards").contains("window.Footers");
-    }
-
-    @Test
-    void appsBuiltOnTheTemplateNeverGetTheTemplatesPage() {
-        // the template scans its own package only: the demo's (io.github.freid001.localappdemo) is not inside it
-        String[] scanned = LocalAppAutoConfiguration.class.getAnnotation(ComponentScan.class).basePackages();
-        assertThat(scanned).containsExactly("io.github.freid001.localapp");
-        assertThat(TemplatesController.class.getPackageName()).doesNotStartWith(scanned[0] + ".");
+        // Settings → Template Overlay links to both (a new tab)
+        assertThat(read("templates/core/settings.html")).contains("href=\"/ui/templates\"").contains("href=\"/ui/components\"");
     }
 
     private static String read(String path) throws IOException {

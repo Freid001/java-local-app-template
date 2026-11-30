@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{core/fragments :: pageHead}"></head>
+<body>
+<nav th:replace="~{core/fragments :: navbar}"></nav>
+<!--
+  Templates (/ui/templates): what the parent builds from its components (notifications, pop-ups, cards
+  and card footers), live in the theme picked in Settings, each with its code. Components (/ui/components) shows the
+  small pieces. The template's own, in every app built on it, but not in its menu: reached from
+  Settings → General → Template Overlay. Drawn by /core/js/gallery.js.
+-->
+<div class="container pb-5" id="templates"></div>
+<script src="/core/js/gallery.js"></script>
+</body>
+</html>

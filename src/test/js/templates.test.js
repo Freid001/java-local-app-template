@@ -1,4 +1,4 @@
-// The demo app's Templates page (static/demo/templates.js): it builds every piece of the kit without an error, in order.
+// The template's Templates and Components pages (static/core/js/gallery.js): it builds every piece of the kit without an error, in order.
 // (If a change to ui.js breaks a piece, the page stops part-way: this catches it.)
 const test = require('node:test');
 const assert = require('node:assert');
@@ -9,7 +9,7 @@ const THEMES = { theme: 'burgundy', themes: [
 
 /** The Templates page (or, with 'components', the Components page): the same script draws either. */
 function page(which) {
-  return load(['app.js', 'ui.js', 'cards.js', '../../demo/templates.js'], { html: '<div id="' + (which || 'templates') + '"></div>', routes: { '/api/settings': THEMES } });
+  return load(['app.js', 'ui.js', 'cards.js', 'gallery.js'], { html: '<div id="' + (which || 'templates') + '"></div>', routes: { '/api/settings': THEMES } });
 }
 const titles = (w, sel) => w.document.querySelectorAll(sel).map(e => e.textContent);
 /** A section of the page (a card with that title, straight under #templates). */
@@ -177,4 +177,22 @@ test('Templates page: Pop-up and Notification Templates have Visual and Code tab
   assert.deepStrictEqual(info.querySelectorAll('.nav-link').map(b => b.textContent), ['Notify', 'Progress', 'Steps'], 'Info\'s ways as tabs');
   assert.match(info.querySelectorAll('pre.ui-code')[1].textContent, /^progress\('gallerySpin', 'Connecting…'\);/);
   assert.strictEqual(noteCode[3].textContent, "notify('Saved.', 'success');");
+});
+
+test('every template and component the overlay names has its example on these pages (its label opens it)', async () => {
+  const check = async (which, names, component) => {
+    const w = load(['app.js', 'ui.js', 'cards.js', 'inspect.js', 'gallery.js'], { html: '<div id="' + which + '"></div>', routes: { '/api/settings': THEMES } });
+    await settle();
+    names.forEach(name => {
+      const link = w.Inspect.linkOf(name, component);
+      assert.ok(link.startsWith('/ui/' + which + '#'), name + ': ' + link);
+      assert.ok(w.document.getElementById(link.split('#')[1]), name + ' → #' + link.split('#')[1] + ' is on the ' + which + ' page');
+    });
+  };
+  await check('templates', ['Card', 'Card With Tabs', 'Card With Table', 'Card With Chart', 'Card With Inputs', 'Card Loading',
+    'Card With Grid', 'Footer: Updated & Source', 'Footer: Usage', 'Footer: Pagination', 'Footer: Zone', 'Footer: Side by Side',
+    'Footer: Steps', 'Pop-up', 'Pop-up: Detailed', 'Pop-up: Confirmation', 'Pop-up: Danger Confirmation', 'Pop-up: Folder Picker',
+    'Notification', 'Notification: Steps']);
+  await check('components', ['Toggle', 'Sticky Toggle', 'On / Off', 'Text Input', 'Number Input', 'Select', 'Search', 'Date Input',
+    'Path Picker', 'Choice', 'Tiles', 'Progress Bar', 'Stat', 'Figures', 'Empty'], true);
 });
