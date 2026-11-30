@@ -12,7 +12,10 @@ window.Inspect = (function () {
   // the templates (as on the Templates page), and what an app might make by hand in their place
   var TEMPLATES = /^(Card|Footer|Pop-up|Notification)/;
   var KINDS = '.card, .modal, .toast';
-  var layer = null, pill = null, timer = null, observer = null;
+  // two layers: the page's outlines go under the top bar and any pop-up (as the page does); those of the top bar, a
+  // pop-up or a notification go over everything
+  var layer = null, top = null, pill = null, timer = null, observer = null;
+  var ABOVE = '.modal, .toast, .site-bar, .sticky-top, .fixed-top';
 
   function isOn() {
     try { return localStorage.getItem(KEY) === 'on'; } catch (e) { return false; }
@@ -57,8 +60,8 @@ window.Inspect = (function () {
   /** An outline round n, its name in a tab on its top-left corner. */
   function outline(n, name, cls, tip) {
     var r = n.getBoundingClientRect ? n.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
-    // (in a pop-up, the top bar or a notification: it stays put as the page scrolls, so its outline does too)
-    var fixed = n.closest('.modal, .sticky-top, .fixed-top, .toast');
+    // (in a pop-up, the top bar or a notification: it stays put as the page scrolls, so its outline does too, on top)
+    var fixed = n.closest(ABOVE);
     var box = document.createElement('div');
     box.className = 'ui-inspect-box ' + cls;
     var x = r.left + (fixed ? 0 : window.scrollX || 0), y = r.top + (fixed ? 0 : window.scrollY || 0);
@@ -69,7 +72,7 @@ window.Inspect = (function () {
     label.textContent = name;
     if (tip) label.title = tip;
     box.appendChild(label);
-    layer.appendChild(box);
+    (fixed ? top : layer).appendChild(box);
     // one starting at the same corner as another (a footer and the zone in it): its name goes beside, not on top
     if (!label.getBoundingClientRect) return;
     for (var i = 0; i < 20; i++) {
@@ -88,6 +91,7 @@ window.Inspect = (function () {
     timer = null;
     if (!layer) return;
     layer.replaceChildren();
+    top.replaceChildren();
     placed = [];
     var s = scan();
     s.template.forEach(function (n) {
@@ -136,13 +140,16 @@ window.Inspect = (function () {
     layer = document.createElement('div');
     layer.className = 'ui-inspect';
     layer.setAttribute('data-inspect', '');
+    top = document.createElement('div');
+    top.className = 'ui-inspect ui-inspect-top';
+    top.setAttribute('data-inspect', '');
     pill = document.createElement('button');
     pill.type = 'button';
     pill.className = 'ui-inspect-pill';
     pill.setAttribute('data-inspect', '');
     pill.title = 'Template Overlay is on (Settings → General): click for the list';
     pill.addEventListener('click', details);
-    document.body.append(layer, pill);
+    document.body.append(layer, top, pill);
     if (window.MutationObserver) {   // redrawn as the page changes (not for its own outlines)
       observer = new MutationObserver(function (records) {
         if (records.some(function (r) { return !(r.target.closest && r.target.closest('[data-inspect]')); })) later();
@@ -159,8 +166,8 @@ window.Inspect = (function () {
     if (observer) observer.disconnect();
     window.removeEventListener('resize', later);
     window.removeEventListener('scroll', later, true);
-    layer.remove(); pill.remove();
-    layer = pill = observer = null;
+    layer.remove(); top.remove(); pill.remove();
+    layer = top = pill = observer = null;
   }
 
   function set(on) {

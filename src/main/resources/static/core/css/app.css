@@ -274,8 +274,9 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 
 /* Template Overlay (inspect.js): template parts in bright green, the app's own in bright red and dashed (the same
    on every theme, so they stand out whatever the app's colours) */
-.ui-inspect { position:absolute; left:0; top:0; width:0; height:0; z-index:2000; pointer-events:none; }
-.ui-inspect-box { z-index:2000; pointer-events:none; border:2px solid; border-radius:4px; }
+.ui-inspect { position:absolute; left:0; top:0; width:0; height:0; z-index:1020; pointer-events:none; }   /* under the top bar and pop-ups */
+.ui-inspect-top { z-index:2000; }   /* the top bar's, a pop-up's and a notification's own outlines: over everything */
+.ui-inspect-box { pointer-events:none; border:2px solid; border-radius:4px; }
 .ui-inspect-tpl { border-color:#00e676; }
 .ui-inspect-own { border:2px dashed #ff1744; }
 .ui-inspect-label { position:absolute; left:-2px; top:-2px; font:700 10px/1.4 system-ui, sans-serif; padding:0 4px;

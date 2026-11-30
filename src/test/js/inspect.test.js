@@ -70,3 +70,15 @@ test('On: the overlay outlines and names each part, counts them, and lists them;
   await new Promise(r => setTimeout(r, 5));
   assert.ok(again.document.querySelector('.ui-inspect-pill'));
 });
+
+test('the page\'s outlines sit under the top bar and pop-ups; a pop-up\'s own go on top', () => {
+  const { UI, Inspect, document } = kit();
+  document.body.append(UI.card({ title: 'Records', body: 'x' }));
+  UI.modal({ title: 'A Pop-up', body: 'y' });
+  Inspect.set(true);
+  const [page, top] = document.querySelectorAll('.ui-inspect');
+  assert.ok(top.classList.contains('ui-inspect-top'));
+  assert.deepStrictEqual(page.querySelectorAll('.ui-inspect-label').map(l => l.textContent), ['Card'], 'under the pop-up');
+  assert.deepStrictEqual(top.querySelectorAll('.ui-inspect-label').map(l => l.textContent), ['Pop-up'], 'over everything');
+  Inspect.set(false);
+});
