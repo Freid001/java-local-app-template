@@ -177,8 +177,8 @@
 
   // ---------------------------------------------------------------- pop-ups
   section('Pop-ups', null, [
-    row([UI.button('Normal', { kind: 'outline', onClick: function () {
-           UI.modal({ title: 'Normal', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
+    row([UI.button('Basic', { kind: 'outline', onClick: function () {
+           UI.modal({ title: 'Basic', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
              UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/gallery'))])] });
          } }),
          UI.button('Detailed', { kind: 'outline', onClick: function () {
