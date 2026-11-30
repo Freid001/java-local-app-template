@@ -26,7 +26,7 @@ test('Gallery: the cards (titles without "A"), the theme picker and the pop-up k
   const w = gallery();
   await settle();
   const cards = titles(w, '#gallery .card .card .card-header .ui-title');
-  assert.deepStrictEqual(cards, ['Card', 'Card With Tabs', 'Card With Table', 'Card Loading', 'Card With Chart', 'Card With Usage']);
+  assert.deepStrictEqual(cards, ['Card', 'Card With Tabs', 'Card With Table', 'Card Loading', 'Card With Settings', 'Card With Chart', 'Card With Usage']);
   assert.deepStrictEqual(w.document.querySelectorAll('#gallery input[name="galleryTheme"]').map(i => i.checked), [false, true], 'the theme in use is picked');
   const loading = w.document.getElementById('galleryLoadLive').closest('.card');
   assert.deepStrictEqual(loading.querySelectorAll('.nav-link').map(b => b.textContent), ['Once', 'Steps', 'Live']);
@@ -40,7 +40,7 @@ test('Gallery: the cards (titles without "A"), the theme picker and the pop-up k
   for (const name of ['Inputs', 'Buttons', 'Pop-ups', 'Badges, Chips, Bars and More']) {
     section(name).querySelector('table.ui-rows').children[0].children.forEach(tr => {   // (its own rows, not tables inside)
       const cell = tr.children[1];
-      assert.match(cell.children[0].className, /small text-muted/, name + ' › ' + tr.children[0].textContent + ': a short note above it');
+      assert.match(cell.lastElementChild.className, /text-muted small/, name + ' › ' + tr.children[0].textContent + ': a short note under it (as in Settings)');
     });
   }
 });

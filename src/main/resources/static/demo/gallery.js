@@ -31,13 +31,12 @@
     'Icon Button': 'Next to a title, for more about it.', 'Links': 'To a page, a new tab, or a pop-up.',
     'Badges': 'A word or two of status.', 'Chips': 'Tags you can remove.', 'Progress Bars': 'How much is used.',
     'Stat Tiles': 'One number that matters, and what it means.', 'Figures': 'Labels and values, in a box.',
-    'Empty and Loading': 'Nothing there yet, or on its way.', 'Tooltip': 'A bit more, on hover.', 'Icons': 'The icons in the kit.'
+    'Empty and Loading': 'Nothing there yet, or on its way.',
+    'Basic': 'For most things.', 'Form': 'Add or edit a record.', 'Detailed': 'Everything about one record.', 'Confirmation': 'Asks before doing something.', 'Danger Confirmation': 'Asks before something that can\'t be undone.', 'Tooltip': 'A bit more, on hover.', 'Icons': 'The icons in the kit.'
   };
-  /** Rows with their note above each (UI.rows: the name on the left, the note and the piece on the right). */
+  /** Rows as on the Settings page (UI.rows): the name on the left; the piece on the right, its note under it. */
   function listed(rows) {
-    return UI.rows(rows.map(function (r) {
-      return NOTES[r[0]] ? [r[0], [el('div', 'small text-muted mb-1', NOTES[r[0]])].concat(r[1])] : r;
-    }));
+    return UI.rows(rows.map(function (r) { return [r[0], r[1], NOTES[r[0]]]; }));
   }
   /** A small heading inside a section. */
   function sub(text) { return UI.heading(text); }
@@ -226,12 +225,12 @@
 
   // ---------------------------------------------------------------- pop-ups
   section('Pop-ups', null, [
-    UI.rows([
-      ['Basic', [el('div', 'small text-muted mb-1', 'For most things.'), UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
+    listed([
+      ['Basic', [UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
            UI.modal({ title: 'Basic', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
              UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/gallery'))])] });
          } })]],
-      ['Form', [el('div', 'small text-muted mb-1', 'Add or edit a record.'), UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
+      ['Form', [UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
         var m, f = UI.form({ fields: [{ key: 'name', label: 'Name', required: true, placeholder: 'What it was' },
           { key: 'amount', label: 'Amount', type: 'money', required: true, placeholder: '0.00' }, { key: 'date', label: 'Date', type: 'date' },
           { key: 'category', label: 'Category', type: 'select', options: [['Home', 'Home'], ['Work', 'Work'], ['Food', 'Food']] }],
@@ -240,7 +239,7 @@
           onSave: function (v) { return work(600).then(function () { m.close(); notify('Added ' + v.name + '.', 'success'); }); } });
         m = UI.modal({ title: 'Add Record', body: f, buttons: [] });
       } })]],
-      ['Detailed', [el('div', 'small text-muted mb-1', 'Everything about one record.'), UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
+      ['Detailed', [UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
            UI.details({ title: 'Kitchen Renovation', subtitle: 'Home · Started March 2026',
              badges: [['On Track', 'success'], ['Due June', 'muted']],
              facts: [['Owner', 'You'], ['Budget', '£8,000'], ['Due', '30 Jun']],
@@ -251,12 +250,12 @@
                { title: 'Time', rows: [['Hours', 36], ['Per Week', 9]] }]],
                ['Overall', [{ title: 'Tasks', rows: [['Done', 30], ['Open', 20, ['On Track', 'success']]] }]]] });
          } })]],
-      ['Confirmation', [el('div', 'small text-muted mb-1', 'Asks before doing something.'), UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
+      ['Confirmation', [UI.button('Open Pop-up', { kind: 'outline', size: 'sm', onClick: function () {
            UI.confirm({ title: 'Archive Records', block: ['Archives last year\'s records', 'Keeps this year\'s'], ok: 'Archive Records',
              boxes: [UI.box('Archives', ['Records before 2026']), UI.box('Keeps', ['This year\'s records', 'Your settings'])] })
              .then(function (yes) { notify(yes ? 'You said yes.' : 'Cancelled.', yes ? 'success' : 'info'); });
          } })]],
-      ['Danger Confirmation', [el('div', 'small text-muted mb-1', 'Asks before something that can\'t be undone.'), UI.button('Open Pop-up', { kind: 'danger', size: 'sm', onClick: function () {
+      ['Danger Confirmation', [UI.button('Open Pop-up', { kind: 'danger', size: 'sm', onClick: function () {
            UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
              ok: 'Delete All Records', typeToConfirm: 'DELETE' })
              .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the gallery).' : 'Cancelled.', yes ? 'warning' : 'info'); });
@@ -363,6 +362,23 @@
           used: 9400, limit: 10000, text: '9,400 of 10,000 credits used · 600 left · resets on the 1st',
           right: ['2 more refreshes this month', 'About 2 refreshes a month at these settings'] }])] });
       e.appendChild(usageCard);
+      // a card with settings: Settings-style rows (the name on the left; the control, its note under it), full width as
+      // on the Settings page
+      var sCol = el('div', 'col-12');
+      sCol.appendChild(UI.card({ title: 'Card With Settings', body: [UI.rows([
+        ['Sounds', UI.onOff('gallerySetSounds', true, function () {}), 'Plays a sound when something happens.'],
+        ['Refresh', UI.toggle('gallerySetRefresh', [[1, '1 min'], [5, '5 min'], [15, '15 min'], [0, 'Off']], 5, function () {}), 'How often it updates.'],
+        ['Show', UI.multiToggle('gallerySetShow', [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live']), 'What the list shows: remembered next time.'],
+        ['Folder', (function () {
+          var input = el('input', 'form-control form-control-sm font-monospace');
+          input.readOnly = true;
+          input.value = 'C:\\Users\\you\\Documents\\App';
+          var group = el('div', 'input-group input-group-sm');
+          group.append(input, UI.button('Browse…', { kind: 'outline', size: 'sm', onClick: function () {
+            if (window.FolderPicker) window.FolderPicker.pick(input.value).then(function (p) { if (p) input.value = p; });
+          } }));
+          return group;
+        })(), 'Where it keeps its data.']])] }));
       var hCol = el('div', 'col-lg-6');
       // a chart: spending per month, as bars or the trend as a line
       var months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], spent = [310, 280, 365, 240, 295, 230];
@@ -372,7 +388,7 @@
         ['galleryChartLine', 'Trend', [UI.chart({ type: 'line', title: 'Spending per month', labels: months, values: spent, format: money0 })]],
         ['galleryChartPie', 'Pie', [UI.chart({ type: 'pie', title: 'November by category', labels: ['Home', 'Food', 'Work', 'Other'],
           values: [120, 65, 30, 15], format: money0 })]]] }));
-      r.append(a, b, cc, d, hCol, e);
+      r.append(a, b, cc, d, sCol, hCol, e);
       return r;
     })()
   ]);
