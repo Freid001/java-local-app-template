@@ -394,7 +394,7 @@ window.UI = (function () {
    * one option (or statement) a line, two spaces in for each level. Comments are left out.
    */
   function pretty(src, width) {
-    width = width || 64;   // (about what a code block in a half-width card shows without scrolling)
+    width = width || 56;   // (about what a code block in a half-width card shows without scrolling)
     // the code as text, strings (kept whole) and bracketed groups ({ [ () with what's inside them
     var root = { kids: [] }, stack = [root], i = 0, closeOf = { '{': '}', '[': ']', '(': ')' };
     function add(node) { stack[stack.length - 1].kids.push(node); }
