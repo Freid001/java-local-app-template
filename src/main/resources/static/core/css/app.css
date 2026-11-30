@@ -139,3 +139,6 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 .ui-body-tabs { --bs-nav-link-color:var(--bs-body-color); --bs-nav-link-hover-color:var(--bs-body-color);
   --bs-nav-pills-link-active-bg:var(--theme); --bs-nav-pills-link-active-color:var(--theme-text); }
 .ui-body-tabs .nav-link:not(.active):hover { background:var(--bs-tertiary-bg); }
+
+/* a card's picture: across the card under its header, cropped to a strip */
+.ui-card-img { display:block; width:100%; height:9rem; object-fit:cover; }

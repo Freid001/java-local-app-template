@@ -424,3 +424,13 @@ test('UI.card tabs: onOpen runs with its pane each time the tab is clicked', () 
   tabs[1].click();
   assert.deepStrictEqual(opened, ['tb', 'tb']);
 });
+
+test('UI.card image: a picture under the header, with its description', () => {
+  const UI = load(['ui.js']).UI;
+  const c = UI.card({ title: 'A Card', image: ['pic.png', 'A view'], body: 'x' });
+  const img = c.querySelector('img.ui-card-img');
+  assert.ok(img);
+  assert.match(img.src, /pic\.png/);
+  assert.strictEqual(img.alt, 'A view');
+  assert.ok(!UI.card({ title: 'No picture', body: 'x' }).querySelector('img'));
+});
