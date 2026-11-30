@@ -11,7 +11,7 @@
 //               card.loading() shows a sliding bar under the header, card.loading(0.4 | [2, 5]) fills it, (false) hides it
 //               tabs: [[id, label, body, onOpen]]: onOpen(pane) runs each time a tab is clicked (e.g. to load it)
 //               image: url or [url, description] shows a square picture, in a border, on the right of the content
-//               actions: [UI.headButton(icon, title, onClick)] small buttons in the header (e.g. Pause / Play);
+//               actions: [UI.headButton(icon, title, onClick)] small icons next to the title (e.g. Pause / Play);
 //               live: card.bump(tabId) +N on a tab; card.updatedAt(date) "Updated 12 seconds ago", counting;
 //               card.nextRefresh(ms) fills the bar under the header until the next refresh
 //             UI.timeline(items, {live})           one thin line per thing that happened, newest on top (the betting app's
@@ -194,9 +194,10 @@ window.UI = (function () {
   function card(opts) {
     var c = el('div', 'card shadow-sm mb-3');
     var head = el('div', 'card-header py-2 d-flex align-items-center flex-wrap gap-2');
-    head.appendChild(el('span', 'fw-semibold me-auto ui-title', opts.title));
+    head.appendChild(el('span', 'fw-semibold ui-title', opts.title));
+    if (opts.actions) fill(head, opts.actions);   // small icons next to the title (UI.headButton: e.g. Pause / Play)
+    head.appendChild(el('span', 'me-auto'));
     if (opts.note) head.appendChild(el('span', 'small text-muted', opts.note));
-    if (opts.actions) fill(head, opts.actions);   // small buttons in the header (UI.headButton), before any tabs
     if (opts.search) {
       var find = search(opts.search[0], opts.search[1]);
       find.classList.add('ui-card-search');

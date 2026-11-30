@@ -114,8 +114,7 @@
       var feed = UI.timeline([{ time: '09:12', text: 'Backup finished', kind: 'theme' },
         { time: '09:05', text: 'Record added', detail: 'Garden', initials: 'GD', kind: 'success' }], { live: true });
       var liveTimer = null, sent = 0;
-      var playButton = UI.headButton('pause', 'Pause', function () { liveTimer ? stopLive() : startLive(); });
-      playButton.classList.add('d-none');   // only while Live is open
+      var playButton = UI.headButton('play', 'Play', function () { liveTimer ? stopLive() : startLive(); });   // (whichever tab is open)
       function setPlay(on) { playButton.set(on ? 'pause' : 'play', on ? 'Pause' : 'Play'); }
       function startLive() {
         if (liveTimer) return;
@@ -141,11 +140,6 @@
         ['galleryLoadB', 'Steps', [el('div', null, 'Click a tab to load it.')], load(5)],
         ['galleryLoadLive', 'Live', [feed], function () { if (!sent) startLive(); }]
       ] });
-      loadCard.querySelectorAll('[data-bs-toggle="tab"]').forEach(function (t) {
-        t.addEventListener('shown.bs.tab', function () {
-          playButton.classList.toggle('d-none', t.getAttribute('data-bs-target') !== '#galleryLoadLive');
-        });
-      });
       d.appendChild(loadCard);
       r.append(a, b, cc, d);
       return r;
