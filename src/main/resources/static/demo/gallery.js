@@ -19,7 +19,7 @@
     return d;
   }
   /** A small heading inside a section. */
-  function sub(text) { return el('div', 'fw-semibold mt-2 mb-1 gallery-sub ui-title', text); }   // (the first in a card: no space above)
+  function sub(text) { return UI.heading(text); }
   /** A link that opens a pop-up (e.g. "what's this?"), not another page. */
   function popupLink(inBlock) {
     return UI.link('Opens Widget', '#', { inBlock: inBlock, onClick: function () {
@@ -62,7 +62,8 @@
     (function () {
       var r = el('div', 'row g-2');
       var a = el('div', 'col-md-6'), b = el('div', 'col-md-6');
-      a.appendChild(UI.card({ title: 'A Card', body: [el('div', null, 'Its content.')],
+      a.appendChild(UI.card({ title: 'A Card', body: [UI.heading('A Sub-heading'), el('div', null, 'Its content.'),
+        UI.heading('Another Part'), el('div', null, 'More of its content.')],
         updated: 'Updated 2 minutes ago', source: ['Example API', 'https://example.com'] }));
       b.appendChild(UI.card({ title: 'A Card With Tabs', tabs: [
         ['galleryTabA', 'First', [el('div', null, 'The first tab.')]],

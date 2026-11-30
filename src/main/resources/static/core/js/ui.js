@@ -9,6 +9,7 @@
 //               footer: when it was updated on the left, where it's from on the right (source: [name, url]), muted;
 //               search: [placeholder, onInput] puts a search box in the header (card.search is its input);
 //               card.loading() shows a sliding bar under the header, card.loading(0.4 | [2, 5]) fills it, (false) hides it
+//             UI.heading(text)                     a sub-heading inside a card, splitting it into parts (no space above the first)
 // Buttons     UI.button(label, {kind, size, icon, title, onClick})   kind: theme | outline | secondary | danger | info |
 //               success | warning | danger-block (the last four: filled with their block's colour, for inside a block).
 //               An onClick that returns a promise makes the button busy (a spinner, turned off) until it's done.
@@ -87,6 +88,9 @@ window.UI = (function () {
   }
 
   // ---------------------------------------------------------------- layout
+
+  /** A sub-heading inside a card (or pop-up), splitting it into parts. */
+  function heading(text) { return el('div', 'fw-semibold mt-3 mb-1 ui-title ui-heading', text); }
 
   /** The page's title, its buttons on the right. */
   function page(title, buttons) {
@@ -762,6 +766,6 @@ window.UI = (function () {
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
     modal: modal, confirm: confirm, table: table, rows: rows,
     toggle: toggle, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
-    date: date, badge: badge, chip: chip, progressBar: progressBar, stat: stat, empty: empty, loading: loading, tooltip: tooltip
+    date: date, heading: heading, badge: badge, chip: chip, progressBar: progressBar, stat: stat, empty: empty, loading: loading, tooltip: tooltip
   };
 })();

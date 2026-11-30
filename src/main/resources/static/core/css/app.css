@@ -131,3 +131,6 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 
 /* titles (page, card, pop-up, block, box, figures): a capital for every word, whatever's passed in */
 .ui-title { text-transform:capitalize; }
+
+/* a sub-heading: no space above it when it comes first */
+.ui-heading:first-child { margin-top:0 !important; }

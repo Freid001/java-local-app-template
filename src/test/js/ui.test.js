@@ -401,3 +401,13 @@ test('titles get a capital for every word (class ui-title) on pages, cards, pop-
   assert.match(UI.figures('this month', [['a', 1]]).querySelector('.fw-semibold').className, /ui-title/);
   assert.match(UI.empty('nothing yet').querySelector('.fw-semibold').className, /ui-title/);
 });
+
+test('UI.heading: a sub-heading inside a card, a capital for every word', () => {
+  const UI = load(['ui.js']).UI;
+  const h = UI.heading('another part');
+  assert.strictEqual(h.textContent, 'another part');
+  assert.match(h.className, /ui-heading/);
+  assert.match(h.className, /ui-title/);
+  const c = UI.card({ title: 'A Card', body: [UI.heading('First'), 'x'] });
+  assert.ok(c.querySelector('.card-body .ui-heading'));
+});
