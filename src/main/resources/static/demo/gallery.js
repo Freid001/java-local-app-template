@@ -108,8 +108,8 @@
     })()
   ]);
 
-  // ---------------------------------------------------------------- buttons and links
-  section('Buttons and Links', null, [
+  // ---------------------------------------------------------------- buttons (and links)
+  section('Buttons', null, [
     sub('Styles: main, secondary, cancel, delete'),
     row([UI.button('Save'), UI.button('Edit', { kind: 'outline' }), UI.button('Cancel', { kind: 'secondary' }),
          UI.button('Delete', { kind: 'danger' })]),
