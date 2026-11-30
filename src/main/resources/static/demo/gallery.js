@@ -123,7 +123,7 @@
   ];
   section('Tables', null, [
     sub('Table'),
-    UI.table({ search: 'Search spending', totals: true, sort: ['date', 'asc'], rows: spending, columns: [
+    UI.table({ totals: true, sort: ['date', 'asc'], rows: spending, columns: [
       { key: 'date', label: 'Date' }, { key: 'item', label: 'Item' },
       { key: 'category', label: 'Category', render: function (v) { return UI.badge(v, 'muted'); } },
       { key: 'amount', label: 'Amount', align: 'end', total: true, format: money }] }),
