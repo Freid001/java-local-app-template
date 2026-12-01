@@ -51,10 +51,10 @@ test('the scan: only the templates (cards, footers, pop-ups, notifications), nam
 
 test('On: the overlay outlines and names each part and counts them; its button\'s menu shows or hides each kind; Off: it\'s gone; remembered', async () => {
   const w = kit();
-  const { UI, Inspect, document } = w;
+  const { Cards, Inspect, document } = w;
   const hand = document.createElement('div');
   hand.className = 'card';
-  document.body.append(UI.card({ title: 'Records', body: UI.table({ columns: [{ key: 'a', label: 'A' }], rows: [{ a: 1 }] }) }), hand);
+  document.body.append(Cards.table({ title: 'Records', columns: [{ key: 'a', label: 'A' }], rows: [{ a: 1 }] }), hand);
   assert.strictEqual(Inspect.isOn(), false, 'off to start with');
   Inspect.set(true);
   assert.strictEqual(w.store['ui.inspect'], 'on');
@@ -168,18 +168,14 @@ test('In App inside a template: a hand-made table or plain note in a card\'s bod
   assert.deepStrictEqual([...Inspect.scan().own], [handTable, note]);
 });
 
-test('a Card Table can have a tab with nothing yet (Empty) and a button under its tables; a card with no table isn\'t one', () => {
-  const { UI, Inspect, document } = kit();
+test('named by the template it was made with, not guessed from what\'s in it: a Card with tables put in it is a Card', () => {
+  const { UI, Cards, Inspect, document } = kit();
   const t = () => UI.table({ columns: [{ key: 'a', label: 'A' }], rows: [{ a: 1 }] });
-  const bets = UI.card({ title: 'Bets', tabs: [['p1', 'Recommended', UI.empty('No Bet')], ['p2', 'Markets', [t(), UI.button('Show all')]]] });
-  const words = UI.card({ title: 'Notes', tabs: [['p3', 'One', UI.empty('Nothing yet')]] });
-  document.body.append(bets, words);
-  document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('show', 'active'));
-  Inspect.set(true);
-  const labels = document.querySelectorAll('.ui-inspect-label').map(l => l.textContent);
-  assert.ok(labels.includes('Card Table'), 'Bets: ' + labels.join(', '));
-  assert.ok(labels.includes('Card'), 'Notes: a Card');
-  Inspect.set(false);
+  const handMade = UI.card({ title: 'Bets', tabs: [['p1', 'Recommended', UI.empty('No Bet')], ['p2', 'Markets', [t(), UI.button('Show all')]]] });
+  const real = Cards.table({ title: 'Days', columns: [{ key: 'a', label: 'A' }], rows: [{ a: 1 }] });
+  document.body.append(handMade, real);
+  assert.strictEqual(Inspect.nameOf(handMade), 'Card', 'tables in a Card: still a Card');
+  assert.strictEqual(Inspect.nameOf(real), 'Card Table');
 });
 
 test('on the Templates page every component inside each template is shown too, at any depth (how it\'s built); elsewhere only the template', () => {

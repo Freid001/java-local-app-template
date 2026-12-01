@@ -98,23 +98,10 @@ window.Inspect = (function () {
   }
 
   /**
-   * A template's name as the Templates page has it: a card says what's in it (only tables in it, in its tabs too: a Card
-   * Table; else, tabs or not, a Card), the rest as they named themselves.
+   * A template's name: the template it was made with (Cards.table: Card Table...), never a guess from what's in it, so a
+   * Card with tables put in it shows as a Card (it should be a Card Table).
    */
-  function nameOf(n) {
-    var name = n.getAttribute('data-ui');
-    if (name !== 'Card') return name;
-    // tables in it (in a tab or more), and nothing else but what goes with tables: an Empty or Loading in their place
-    // (a tab with none yet), a button or link under them (Show all)
-    var bodies = list(n, '.card-body');
-    var WITH = /^(Table|Compare|Empty|Loading|Button|Link|Icon Button)$/;
-    var tables = bodies.length && bodies.every(function (b) {
-      return b.children.length && Array.prototype.every.call(b.children, function (c) {
-        return WITH.test(c.getAttribute('data-ui') || '') || c.classList.contains('d-none') || !c.matches('div, table');
-      });
-    }) && list(n, '[data-ui]').some(function (t) { return /^(Table|Compare)$/.test(t.getAttribute('data-ui')); });
-    return tables ? 'Card Table' : name;
-  }
+  function nameOf(n) { return n.getAttribute('data-ui'); }
 
   function list(root, sel) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
