@@ -20,7 +20,7 @@ test('Settings: the usage bar is green, yellow at 75%+, red at 90%+ (all used: a
 });
 
 test('Settings: the API ⓘ pop-up shows the key\'s state in one line: green valid, red invalid, blue none saved', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'settings.js'), 'utf8');
+  const js = read('static/core/js/settings.js');
   const src = js.slice(js.indexOf('function keyState'), js.indexOf('function showInfo'));
   const keyState = new Function(src + '; return keyState;')();
   assert.deepStrictEqual(keyState(true, undefined), ['alert-success', '✓ Your API Key Is Valid']);
@@ -30,51 +30,38 @@ test('Settings: the API ⓘ pop-up shows the key\'s state in one line: green val
   assert.doesNotMatch(js, /How to get your key/);
 });
 
-test('Settings: under Theme, the theme\'s three colours as tiles (Main, Dark, Light), following the theme picked', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'settings.html'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'parts.html'), 'utf8');
+test('Settings: under Theme, the theme\'s colours as narrow tiles (Main, Hover: Buttons on hover, Light), following the theme picked', () => {
+  const html = read('templates/core/settings.html') + read('templates/core/parts.html');
   const p = html.slice(html.indexOf('id="themePalette"'), html.indexOf('id="themePalette"') + 1500);
   assert.match(p, /style="background:var\(--theme\)"><\/div><div class="px-2 py-1"><div class="fw-semibold text-body">Main/);
   assert.match(p, /style="background:var\(--theme-hover\)"><\/div><div class="px-2 py-1"><div class="fw-semibold text-body">Hover/);
   assert.match(p, /color-mix\(in srgb, var\(--theme\) 55%, #fff\)"><\/div><div class="px-2 py-1"><div class="fw-semibold text-body">Light/);
   assert.doesNotMatch(html, /The colour of the top bar, card headers and buttons\./);
-  const frag = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'fragments.html'), 'utf8') +
-    fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'css', 'app.css'), 'utf8');   // (the styles)
+  const frag = read('templates/core/fragments.html') +
+    read('static/core/css/app.css');   // (the styles)
   assert.match(frag, /\.theme-swatch-bar \{/);
-});
-
-test('Settings: the Hover theme tile says Buttons on hover (lighter on most themes, darker on Sunflower / Tangerine: not "Dark")', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'settings.html'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'parts.html'), 'utf8');
   assert.match(html, /<div class="fw-semibold text-body">Hover<\/div><div class="text-muted">Buttons on hover<\/div>/);
-});
-
-test('Settings: the theme tiles are kept narrow (not the full width)', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'settings.html'), 'utf8') + fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'parts.html'), 'utf8');
   assert.match(html, /id="themePalette" style="max-width:30rem"/);
 });
 
 test('Settings: Delete Local Storage also clears this browser\'s remembered bits (a blank restart)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'settings.js'), 'utf8');
+  const js = read('static/core/js/settings.js');
   const i = js.indexOf("F.sendJson('/api/settings/storage/delete')");
   assert.match(js.slice(i, i + 400), /localStorage\.clear\(\)/);
 });
 
-test('Settings: the block buttons are filled with their block\'s text colour (Bootstrap\'s info / danger text emphasis)', () => {
-  const frag = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'fragments.html'), 'utf8') +
-    fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'css', 'app.css'), 'utf8');   // (the styles)
+test('Settings: the block buttons: filled with their block\'s text colour, a little lighter on hover (not near-black)', () => {
+  const frag = read('templates/core/fragments.html') +
+    read('static/core/css/app.css');   // (the styles)
   assert.match(frag, /\.btn-info-emphasis \{[^}]*--bs-btn-bg:var\(--bs-info-text-emphasis\)/);
   assert.match(frag, /\.btn-danger-emphasis \{[^}]*--bs-btn-bg:var\(--bs-danger-text-emphasis\)/);
-});
-
-test('Settings: the block buttons turn a little lighter on hover (not near-black)', () => {
-  const frag = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'fragments.html'), 'utf8') +
-    fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'css', 'app.css'), 'utf8');   // (the styles)
   assert.match(frag, /--bs-btn-hover-bg:color-mix\(in srgb, var\(--bs-info-text-emphasis\) 80%, #fff\)/);
   assert.match(frag, /--bs-btn-hover-bg:color-mix\(in srgb, var\(--bs-danger-text-emphasis\) 80%, #fff\)/);
   assert.doesNotMatch(frag, /#03343e|#3a0e12/);
 });
 
 test('Settings: an API key row shows Save or Remove, not both (saved and unchanged: Remove; else Save)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'settings.js'), 'utf8');
+  const js = read('static/core/js/settings.js');
   const src = js.slice(js.indexOf('function keyButton'), js.indexOf('function keyRow'));
   const keyButton = new Function(src + '; return keyButton;')();
   assert.strictEqual(keyButton(false, '', ''), true);             // nothing saved: Save
@@ -106,20 +93,20 @@ test('Storage: the guidance says it saves into a .db file; choose a location bel
 });
 
 test('Storage: an existing .db picked on a new install is used straight away (its keys load; no restart)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'settings.js'), 'utf8');
+  const js = read('static/core/js/settings.js');
   assert.match(js, /r\.opened \? 'Carrying on with the data in '/);
   assert.match(js, /if \(r\.opened\) load\(\);/);
 });
 
 test('Choose a Folder: clicking an existing .db file uses it straight away (nothing new is made)', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'folder-picker.js'), 'utf8');
+  const js = read('static/core/js/folder-picker.js');
   // (its row in the kit's Table: clicking it finishes with that file, straight away)
   assert.match(js, /name: '🗄 ' \+ n \+ ' \(use this file\)', file: true, go: function \(\) \{ finish\(/);
   assert.match(js, /function finish\(picked\) \{[\s\S]*?resolve\(picked\);\s*m\.close\(\);/);
 });
 
 test('Storage choices: a place with a database already there gets a green Existing data found badge', () => {
-  const js = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'settings.js'), 'utf8');
+  const js = read('static/core/js/settings.js');
   assert.match(js, /hasData \? 'Existing data found: it will be used' : null/);   // UI.choice's green badge (ui.test.js)
   assert.doesNotMatch(js, /has data: carries on with it/);
 });
@@ -160,15 +147,15 @@ test('Setup page: each step\'s content from the server, made a card by setup.js 
 });
 
 test('Card Table: its table sits in the card\'s body, as any card\'s content (no edge-to-edge style left)', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'css', 'app.css'), 'utf8');
+  const css = read('static/core/css/app.css');
   assert.doesNotMatch(css, /\.ui-table:only-child|ui-flush/);
 });
 
 test('dark mode: a notification\'s × stays dark (it keeps light mode\'s colours); columns never spill past their box; Profile pop-ups are wide', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'css', 'app.css'), 'utf8');
+  const css = read('static/core/css/app.css');
   assert.match(css, /\[data-bs-theme=light\] \.btn-close:not\(\.btn-close-white\) \{ filter:none; \}/);
   assert.match(css, /\.ui-columns \{ display:grid; grid-template-columns:repeat\(auto-fill, minmax\(min\(100%, 17rem\), 1fr\)\)/);
-  const ui = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'ui-popups.js'), 'utf8');
+  const ui = read('static/core/js/ui-popups.js');
   assert.match(ui, /ui: 'Pop-up: Profile', title: opts.title, size: 'xl'/);
 });
 
@@ -182,7 +169,7 @@ test('the kit\'s scripts stay small enough to change safely: none over 600 lines
 test('every part of the UI kit is loaded on the pages (core/fragments.html) and by the tests, core first', () => {
   const dir = path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js');
   const parts = fs.readdirSync(dir).filter(f => /^ui(-[\w-]+)?\.js$/.test(f)).sort();
-  const page = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'fragments.html'), 'utf8');
+  const page = read('templates/core/fragments.html');
   const loaded = [...page.matchAll(/src="\/core\/js\/(ui(?:-[\w-]+)?\.js)"/g)].map(m => m[1]);
   assert.deepStrictEqual([...loaded].sort(), parts, 'each ui*.js file, on every page');
   assert.strictEqual(loaded[0], 'ui.js', 'the core first');
