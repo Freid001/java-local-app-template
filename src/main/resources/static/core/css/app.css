@@ -132,7 +132,8 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 
 /* a card's search box (in its header) and loading bar (under its header), like a notification's bar */
 .ui-card-search { width:9rem; margin:-.25rem 0; }   /* (doesn't make the header taller than the others) */
-.ui-card-bar { height:3px; overflow:hidden; color:var(--theme, var(--bs-primary)); background:rgba(var(--theme-rgb),.12); }   /* (its track: seen from 0%, as the refresh bar's) */
+.card-header { position:relative; }
+.ui-card-bar { position:absolute; left:0; right:0; bottom:-1px; z-index:1; height:3px; overflow:hidden; color:var(--theme, var(--bs-primary)); background:rgba(var(--theme-rgb),.12); }   /* (its track: seen from 0%, as the refresh bar's) */
 .ui-card-bar-fill { height:100%; width:0; background:color-mix(in srgb, var(--theme) 55%, #fff); transition:width .4s ease; }   /* (the same colour for loading and the countdown) */
 .ui-card-bar-unknown .ui-card-bar-fill { width:30%; transition:none; animation:toastSlide 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ui-card-bar-unknown .ui-card-bar-fill { animation:none; width:100%; } }

@@ -680,12 +680,20 @@ window.UI = (function () {
     c.appendChild(head);
     // a loading bar under the header: c.loading() slides (not known how long), c.loading(0.4) or ([2, 5]) fills,
     // c.loading(false) hides it
+    // (both lie over the header's bottom edge: showing or hiding them never moves what's under it)
     var bar = el('div', 'ui-card-bar d-none'), fillBar = el('div', 'ui-card-bar-fill');
     bar.appendChild(fillBar);
-    c.appendChild(bar);
+    head.appendChild(bar);
     var nextBar = el('div', 'ui-card-bar ui-card-bar-next d-none'), nextFill = el('div', 'ui-card-bar-fill');   // (nextRefresh)
     nextBar.appendChild(nextFill);
-    c.appendChild(nextBar);
+    head.appendChild(nextBar);
+    /** The countdown's fill: it grows smoothly, but starts again at once (no shrinking back, which looks like a bounce). */
+    var nextAt = 0;
+    function nextWidth(pct) {
+      nextFill.style.transition = pct < nextAt ? 'none' : '';
+      nextFill.style.width = pct + '%';
+      nextAt = pct;
+    }
     c.loading = function (done) {
       bar.classList.toggle('d-none', done === false);
       var known = typeof done === 'number' || Array.isArray(done);
@@ -779,7 +787,7 @@ window.UI = (function () {
     c.countdown = function (fraction, tabId, title) {
       var shown = !tabId || !tabButtons || !tabButtons[tabId] || tabButtons[tabId].classList.contains('active');
       nextBar.classList.toggle('d-none', !shown);
-      nextFill.style.width = Math.round(100 * Math.max(0, Math.min(1, fraction))) + '%';
+      nextWidth(Math.round(100 * Math.max(0, Math.min(1, fraction))));
       if (title) nextBar.title = title;
       return c;
     };
@@ -791,7 +799,7 @@ window.UI = (function () {
         var shown = !tabId || !tabButtons || !tabButtons[tabId] || tabButtons[tabId].classList.contains('active');
         var left = Math.max(0, start + everyMs - Date.now());
         nextBar.classList.toggle('d-none', !shown);
-        nextFill.style.width = Math.round(100 * (1 - left / everyMs)) + '%';
+        nextWidth(Math.round(100 * (1 - left / everyMs)));
         nextBar.title = left > 0 ? 'Next refresh in ' + Math.ceil(left / 1000) + 's' : 'Refreshing…';
       };
       tick();
