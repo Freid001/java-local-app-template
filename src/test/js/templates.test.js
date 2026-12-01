@@ -54,7 +54,7 @@ test('Templates page: the cards (titles without "A"), the theme picker and the p
   const w = page();
   await settle();
   const cards = cardsIn(w, 'Cards').map(c => c.querySelector('.card-header .ui-title').textContent);
-  assert.deepStrictEqual(cards, ['Card', 'Card Table', 'Card Chart', 'Card Inputs', 'Card: Loading', 'Card Grid']);
+  assert.deepStrictEqual(cards, ['Card', 'Card Table', 'Card Chart', 'Card Inputs', 'Card: Loading', 'Card Grid', 'Card Grid: Carousel']);
   const footers = sectionOf(w, 'Card Footers').querySelectorAll('pre.ui-code').map(p => p.closest('.card').querySelector('.ui-title').textContent);
   assert.deepStrictEqual(footers, ['Updated & Source', 'Usage', 'Pagination', 'Info & Danger Zones']);
   assert.ok(!cardOf(w, 'Card Grid').querySelector('button'), 'the grid\'s tiles have no buttons');
@@ -154,7 +154,7 @@ test('Templates page: the footers in a card with its title, no content; Paginati
 test('Templates page: each templates section has Visual and Code tabs; Code shows each example\'s own code, under its title', async () => {
   const w = page();
   await settle();
-  for (const [name, count, first] of [['Cards', 6, /^Cards\.basic\(\{\s+title: 'Card',\s+image: \[picture, 'Hills and a sun'\],\s+tabs: \[/], ['Card Footers', 4, /^Footers\.updated\(\s+'Updated 2 minutes ago'/]]) {
+  for (const [name, count, first] of [['Cards', 7, /^Cards\.basic\(\{\s+title: 'Card',\s+image: \[picture, 'Hills and a sun'\],\s+tabs: \[/], ['Card Footers', 4, /^Footers\.updated\(\s+'Updated 2 minutes ago'/]]) {
     const sec = sectionOf(w, name);
     assert.deepStrictEqual(sec.children[0].querySelectorAll('.nav-link').map(b => b.textContent), ['Visual', 'Code'], name);
     const code = sec.querySelectorAll('pre.ui-code');

@@ -315,6 +315,10 @@
     function () { return Cards.grid({ title: 'Card Grid', tiles: [   // each kind: clear, info, success, warning, danger
       { title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' },
       { title: 'Backups', note: 'Last one today', kind: 'success' }, { title: 'Reminders', note: '3 due today', kind: 'warning' },
+      { title: 'Uploads', note: '1 failed', kind: 'danger' }] }); },
+    function () { return Cards.grid({ title: 'Card Grid: Carousel', view: 'carousel', every: 4000, tiles: [   // one at a time
+      { title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' },
+      { title: 'Backups', note: 'Last one today', kind: 'success' }, { title: 'Reminders', note: '3 due today', kind: 'warning' },
       { title: 'Uploads', note: '1 failed', kind: 'danger' }] }); }
   ];
   /** Cards two to a row, each its own height (stretching one to its neighbour's leaves a gap inside it). */

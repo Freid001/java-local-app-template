@@ -254,6 +254,11 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 /* its colours (as an editor shows code): strings, numbers, keywords, option names, what's called, comments */
 .ui-code-string { color:#0a3069; } .ui-code-number { color:#0550ae; } .ui-code-keyword { color:#cf222e; }
 .ui-code-key { color:#953800; } .ui-code-call { color:#8250df; } .ui-code-comment { color:#6e7781; font-style:italic; }
+/* dark mode: light text and lighter colours for each kind (GitHub's dark scheme), readable on the dark box */
+[data-bs-theme=dark] .ui-code { color:#e6edf3; }
+[data-bs-theme=dark] .ui-code-string { color:#a5d6ff; } [data-bs-theme=dark] .ui-code-number { color:#79c0ff; }
+[data-bs-theme=dark] .ui-code-keyword { color:#ff7b72; } [data-bs-theme=dark] .ui-code-key { color:#ffa657; }
+[data-bs-theme=dark] .ui-code-call { color:#d2a8ff; } [data-bs-theme=dark] .ui-code-comment { color:#8b949e; }
 /* its copy icon: top right, faint until it's hovered */
 .ui-code-box { position:relative; }
 .ui-code-copy { position:absolute; top:.25rem; right:.25rem; --bs-btn-padding-x:.35rem; --bs-btn-padding-y:.15rem; color:var(--bs-secondary-color);
@@ -328,3 +333,9 @@ html[data-bs-theme=dark][data-theme=black] { --theme:#e9ecef !important; --theme
 
 /* a Card Table's pages, with tabs: under its table, in its tab (no tabs: the card's footer) */
 .ui-tab-pages { border-top: 1px solid var(--bs-border-color); padding-top: .35rem; margin-top: .35rem; }
+
+/* a carousel (Card Grid's view: 'carousel'): one tile at a time, sliding in */
+.ui-carousel-slide { animation:uiSlideIn .35s ease-out; }
+@keyframes uiSlideIn { from { opacity:0; transform:translateX(1.5rem); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .ui-carousel-slide { animation:none; } }
+.ui-carousel-count { min-width:3rem; text-align:center; font-variant-numeric:tabular-nums; }

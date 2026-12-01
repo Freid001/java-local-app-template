@@ -12,7 +12,7 @@
 // Cards.chart({title, views: [{label, type, labels, values, format, title}], updated, source})   Card Chart
 //   (one view: no tabs; several: a tab each)
 // Cards.inputs({title, rows: [[name, control, note]]})                                         Card Inputs
-// Cards.grid({title, tiles: [{title, note, kind, buttons}], minRem})                                     Card Grid
+// Cards.grid({title, tiles: [{title, note, kind, buttons}], minRem, view: 'grid' | 'carousel', every})                                     Card Grid
 // A Card's tabs can load (any of them; Cards.loading: the same):                                Card
 //   a tab: {label, content}  (as [label, content]: there to start with)
 //          {label, load: () => promise of its content}  (the bar slides until it's there; content as a Card's: parts)
@@ -126,10 +126,15 @@ window.Cards = (function () {
     return variant(o, function (t) { return { body: [UI.rows(t.rows || [])] }; });
   }
 
-  /** Card Grid: tiles ({title, note, kind, buttons}) as many to a row as fit: a glance at how things stand. Tabs: tiles each. */
+  /**
+   * Card Grid: tiles ({title, note, kind, buttons}): a glance at how things stand. view: 'grid' (as many to a row as
+   * fit) or 'carousel' (one at a time, the next every few seconds: every, in ms). Tabs: tiles each.
+   */
   function grid(o) {
     return variant(o, function (t) {
-      return { body: [UI.grid((t.tiles || []).map(function (x) { return { title: x.title, note: x.note, kind: x.kind, buttons: x.buttons }; }), t.minRem || o.minRem || 9)] };
+      var tiles = (t.tiles || []).map(function (x) { return { title: x.title, note: x.note, kind: x.kind, buttons: x.buttons }; });
+      return { body: [(t.view || o.view) === 'carousel' ? UI.carousel(tiles, { every: t.every || o.every })
+        : UI.grid(tiles, t.minRem || o.minRem || 9)] };
     });
   }
 

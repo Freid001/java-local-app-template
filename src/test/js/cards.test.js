@@ -125,3 +125,26 @@ test('a Card\'s tabs can load: once loaded, a tab looks as any Card tab does (su
   panes.forEach(p => p.classList.add('show', 'active'));
   assert.strictEqual(Inspect.scan().own.length, 0, 'nothing of the app\'s own in it');
 });
+
+test('Card Grid as a carousel: one tile at a time, ‹ › and "1 / 3", the next on its own every few seconds, held while the mouse is over it', () => {
+  const w = load(['ui.js', 'cards.js']);
+  const card = w.Cards.grid({ title: 'Overview', view: 'carousel', every: 1000, tiles: [{ title: 'A' }, { title: 'B', kind: 'info' }, { title: 'C' }] });
+  assert.strictEqual(card.getAttribute('data-ui'), 'Card Grid');
+  const shown = () => card.querySelectorAll('.ui-carousel-slide').filter(s => !s.classList.contains('d-none')).map(s => s.textContent);
+  const count = () => card.querySelector('.ui-carousel-count').textContent;
+  const btn = t => card.querySelectorAll('button').find(b => b.title === t);
+  assert.deepStrictEqual(shown(), ['A']);
+  assert.strictEqual(count(), '1 / 3');
+  btn('Next').click();
+  assert.deepStrictEqual(shown(), ['B']);
+  btn('Previous').click();
+  btn('Previous').click();
+  assert.deepStrictEqual(shown(), ['C'], 'round from the first to the last');
+  w.tick();
+  assert.deepStrictEqual(shown(), ['A'], 'the next on its own');
+  card.querySelector('.ui-carousel').dispatchEvent(new w.Event('mouseenter'));
+  w.tick();
+  assert.deepStrictEqual(shown(), ['A'], 'held while the mouse is over it');
+  // the grid, as before, when it isn't one
+  assert.ok(w.Cards.grid({ title: 'G', tiles: [{ title: 'A' }] }).querySelector('.ui-grid'));
+});

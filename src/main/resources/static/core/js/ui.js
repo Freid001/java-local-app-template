@@ -86,6 +86,8 @@ window.UI = (function () {
 
   // Bootstrap Icons, drawn inline (their colour follows the text's)
   var ICONS = {
+    'chevron-left': ['M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0'],
+    'chevron-right': ['M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708'],
     info: ['M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16',
            'm8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0'],
     eye: ['M16 8s-3-5.5-8-5.5S0 8 0 8s3 5.5 8 5.5S16 8 16 8M1.173 8a13 13 0 0 1 1.66-2.043C4.12 4.668 5.88 3.5 8 3.5s3.879 1.168 5.168 2.457A13 13 0 0 1 14.828 8q-.086.13-.195.288c-.335.48-.83 1.12-1.465 1.755C11.879 11.332 10.119 12.5 8 12.5s-3.879-1.168-5.168-2.457A13 13 0 0 1 1.172 8z',
@@ -391,6 +393,41 @@ window.UI = (function () {
     g.style.gridTemplateColumns = 'repeat(auto-fill, minmax(' + (minRem || 12) + 'rem, 1fr))';
     tiles.forEach(function (t) { g.appendChild(t && t.nodeType ? t : tile(t)); });
     return g;
+  }
+
+  /**
+   * Tiles as a carousel: one at a time, the next every few seconds (every: ms, 5000 by default), ‹ › and "2 / 5" under
+   * it, paused while the mouse is over it. .go(i) shows one; .stop() stops it turning.
+   */
+  function carousel(tiles, opts) {
+    opts = opts || {};
+    var box = el('div', 'ui-carousel'), slides = el('div', 'ui-carousel-slides'), at = 0, timer = null, held = false;
+    var items = tiles.map(function (t) {
+      var s = el('div', 'ui-carousel-slide');
+      s.appendChild(t && t.nodeType ? t : tile(t));
+      slides.appendChild(s);
+      return s;
+    });
+    var bar = el('div', 'd-flex align-items-center justify-content-center gap-2 mt-2 small text-muted');
+    var count = el('span', 'ui-carousel-count');
+    var prev = iconButton('chevron-left', 'Previous', function () { go(at - 1); });
+    var next = iconButton('chevron-right', 'Next', function () { go(at + 1); });
+    bar.append(prev, count, next);
+    box.append(slides, bar);
+    function go(i) {
+      if (!items.length) return;
+      at = (i + items.length) % items.length;
+      items.forEach(function (s, k) { s.classList.toggle('d-none', k !== at); });
+      count.textContent = (at + 1) + ' / ' + items.length;
+    }
+    box.addEventListener('mouseenter', function () { held = true; });
+    box.addEventListener('mouseleave', function () { held = false; });
+    if (items.length > 1 && opts.every !== 0) timer = setInterval(function () { if (!held) go(at + 1); }, opts.every || 5000);
+    if (items.length < 2) bar.classList.add('d-none');
+    go(0);
+    box.go = go;
+    box.stop = function () { clearInterval(timer); };
+    return box;
   }
 
   /**
@@ -1567,7 +1604,7 @@ window.UI = (function () {
   }
   /** The kit's pieces as the overlay names them (buttons, badges, links and the like are left out: too many to label). */
   var NAMES = { page: 'Page Title', card: 'Card', table: 'Table', rows: 'Rows', compare: 'Compare', usage: 'Usage',
-    usages: 'Usages', timeline: 'Timeline', chart: 'Chart', grid: 'Grid', tiles: 'Tiles', tile: 'Tile', form: 'Form',
+    usages: 'Usages', timeline: 'Timeline', chart: 'Chart', grid: 'Grid', tiles: 'Tiles', tile: 'Tile', carousel: 'Carousel', form: 'Form',
     pathPicker: 'Path Picker', toggle: 'Toggle', multiToggle: 'Sticky Toggle', onOff: 'On / Off', choice: 'Choice',
     select: 'Select', search: 'Search', text: 'Text Input', number: 'Number Input', date: 'Date Input', block: 'Block',
     box: 'Box', boxes: 'Boxes', figures: 'Figures', code: 'Code', progressBar: 'Progress Bar', stat: 'Stat', empty: 'Empty',
@@ -1578,7 +1615,7 @@ window.UI = (function () {
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
     modal: modal, confirm: confirm, table: table, rows: rows, compare: compare,
     toggle: toggle, multiToggle: multiToggle, pathPicker: pathPicker, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
-    date: date, heading: heading, inline: inline, headButton: headButton, code: code, tile: tile, grid: grid, form: form, chart: chart, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip,
+    date: date, heading: heading, inline: inline, headButton: headButton, code: code, tile: tile, grid: grid, carousel: carousel, form: form, chart: chart, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip,
     mark: mark
   };
   Object.keys(NAMES).forEach(function (k) {
