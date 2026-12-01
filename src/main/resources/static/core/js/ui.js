@@ -976,15 +976,17 @@ window.UI = (function () {
   function profile(opts) {
     var top = el('div', 'd-flex align-items-center gap-3 mb-3 ui-details-head');
     top.appendChild(avatar(opts.image, opts.initials || (opts.title || '').split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase()));
-    var who = el('div');
-    if (opts.subtitle) who.appendChild(el('div', 'text-muted', opts.subtitle));
+    var own = function (n, kind) { n.setAttribute('data-ui-part', kind || 'text'); return n; };   // the template's own (Template Overlay)
+    own(top, 'wrap');
+    var who = own(el('div'), 'wrap');
+    if (opts.subtitle) who.appendChild(own(el('div', 'text-muted', opts.subtitle)));
     if (opts.badges && opts.badges.length) {
-      var bs = el('div', 'd-flex flex-wrap gap-1 mt-1');
+      var bs = own(el('div', 'd-flex flex-wrap gap-1 mt-1'), 'wrap');
       opts.badges.forEach(function (b) { bs.appendChild(badge(b[0], b[1])); });
       who.appendChild(bs);
     }
     if (opts.facts && opts.facts.length) {
-      var fs = el('div', 'd-flex flex-wrap gap-3 mt-1 small');
+      var fs = own(el('div', 'd-flex flex-wrap gap-3 mt-1 small'));
       opts.facts.forEach(function (f) {
         var s = el('span');
         s.append(el('span', 'text-muted', f[0] + ' '), el('span', 'fw-semibold', String(f[1])));
@@ -995,14 +997,14 @@ window.UI = (function () {
     top.appendChild(who);
     var body = [top];
     if (opts.stats && opts.stats.length) {
-      var row = el('div', 'row g-2 mb-2');
-      opts.stats.forEach(function (st) { var c = el('div', 'col'); c.appendChild(stat(st[0], st[1], st[2], st[3])); row.appendChild(c); });
+      var row = own(el('div', 'row g-2 mb-2'), 'wrap');
+      opts.stats.forEach(function (st) { var c = own(el('div', 'col'), 'wrap'); c.appendChild(stat(st[0], st[1], st[2], st[3])); row.appendChild(c); });
       body.push(row);
     }
     var packed = function (sections) { return columns(sections.map(function (sec) { return figures(sec.title, sec.rows); })); };
     if (opts.tabs && opts.tabs.length) {
       var id = 'details' + Math.random().toString(36).slice(2, 8);
-      var pills = el('ul', 'nav nav-pills small mb-2 ui-body-tabs'), panes = el('div', 'tab-content');
+      var pills = own(el('ul', 'nav nav-pills small mb-2 ui-body-tabs')), panes = own(el('div', 'tab-content'), 'wrap');
       opts.tabs.forEach(function (t, i) {
         var li = el('li', 'nav-item');
         var b = el('button', 'nav-link py-0 px-2' + (i === 0 ? ' active' : ''), t[0]);
@@ -1032,7 +1034,7 @@ window.UI = (function () {
   function details(opts) {
     var body = [];
     if (opts.facts && opts.facts.length) body.push(rows(opts.facts.map(function (f) { return [f[0], f[1] == null ? '–' : (f[1].nodeType ? f[1] : String(f[1]))]; })));
-    if (opts.note) body.push(el('div', 'text-muted small mt-2', opts.note));
+    if (opts.note) { var nt = el('div', 'text-muted small mt-2', opts.note); nt.setAttribute('data-ui-part', 'text'); body.push(nt); }   // (the template's own)
     if (opts.body) body.push(opts.body);
     return modal({ ui: 'Pop-up: Details', title: opts.title, body: body, buttons: opts.buttons });
   }
@@ -1716,5 +1718,6 @@ window.UI = (function () {
   toggle = api.toggle; onOff = api.onOff; multiToggle = api.multiToggle; progressBar = api.progressBar; stat = api.stat;
   table = api.table; inline = api.inline; figures = api.figures; box = api.box; block = api.block; carousel = api.carousel;
   text = api.text; number = api.number; select = api.select; search = api.search; date = api.date; tiles = api.tiles;
+  avatar = api.avatar; columns = api.columns; boxes = api.boxes;
   return api;
 })();

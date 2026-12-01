@@ -198,3 +198,13 @@ test('on the Templates page every component inside each template is shown too, a
     Inspect.set(false);
   }
 });
+
+test('Profile and Details pop-ups: their own parts (subtitle, facts, tabs, a note) aren\'t In App', () => {
+  const { UI, Inspect } = kit();
+  UI.profile({ title: 'Example Project', subtitle: 'Created March 2026', badges: [['On Track', 'success']],
+    facts: [['Owner', 'You']], stats: [['Done', '60%', 'of items', 'success']],
+    tabs: [['This Month', [{ title: 'Tasks', rows: [['Done', 12]] }]], ['Overall', [{ title: 'Tasks', rows: [['Done', 30]] }]]] });
+  UI.details({ title: 'Order #1042', facts: [['Placed', '28 Nov 2026']], note: 'Delivery expected on Wednesday.' });
+  const own = [...Inspect.scan().own].map(n => n.className + ': ' + n.textContent);   // (as text: a DOM node's diff is huge)
+  assert.deepStrictEqual(own, [], 'nothing of the app\'s own in them');
+});
