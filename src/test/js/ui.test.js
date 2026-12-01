@@ -772,7 +772,17 @@ test('UI.chart: bars or a line in the theme\'s colour, grid and labels, a hover 
   const bars = UI.chart(Object.assign({ type: 'bar' }, opts));
   assert.strictEqual(bars.querySelectorAll('.ui-chart-bar').length, 3);
   assert.strictEqual(bars.querySelectorAll('.ui-chart-grid').length, 4);
-  assert.deepStrictEqual(bars.querySelectorAll('.ui-chart-hit title').map(t => t.textContent), ['Jun: £100', 'Jul: £250', 'Aug: £180']);
+  // hover: a box over the point with its label and value (and note), the bar highlighted; gone on leaving
+  const w2 = load(['ui.js']);
+  const hb = w2.UI.chart(Object.assign({ notes: [null, 'The most', null] }, opts));
+  const hits = hb.querySelectorAll('.ui-chart-hit'), tip = hb.querySelector('.ui-chart-tip');
+  assert.strictEqual(hits.length, 3);
+  hits[1].dispatchEvent(new w2.Event('mouseenter'));
+  assert.ok(!tip.classList.contains('d-none'));
+  assert.strictEqual(tip.textContent, 'Jul£250The most');
+  assert.ok(hb.querySelectorAll('.ui-chart-bar')[1].classList.contains('ui-chart-on'));
+  hits[1].dispatchEvent(new w2.Event('mouseleave'));
+  assert.ok(tip.classList.contains('d-none'));
   assert.match(bars.querySelector('svg').getAttribute('aria-label'), /Spending: Jun £100, Jul £250, Aug £180/);
   const top = bars.querySelectorAll('.ui-chart-label').map(t => t.textContent);
   assert.ok(top.includes('£300') && top.includes('£0'), 'a round top: 0 to 300');
@@ -786,7 +796,11 @@ test('UI.chart pie: a part per value in the series colours, in order; the total 
   const p = UI.chart({ type: 'pie', title: 'By category', labels: ['Home', 'Food', 'Work', 'Other'], values: [120, 65, 30, 15], format: v => '£' + v });
   const parts = p.querySelectorAll('.ui-pie-part');
   assert.deepStrictEqual(parts.map(x => x.getAttribute('class')), ['ui-pie-part ui-series-1', 'ui-pie-part ui-series-2', 'ui-pie-part ui-series-3', 'ui-pie-part ui-series-4']);
-  assert.deepStrictEqual(parts.map(x => x.querySelector('title').textContent), ['Home: £120 (52%)', 'Food: £65 (28%)', 'Work: £30 (13%)', 'Other: £15 (7%)']);
+  const w3 = load(['ui.js']);
+  const hp = w3.UI.chart({ type: 'pie', labels: ['Home', 'Food'], values: [120, 65], format: v => '£' + v });
+  hp.querySelectorAll('.ui-pie-part')[0].dispatchEvent(new w3.Event('mouseenter'));
+  assert.strictEqual(hp.querySelector('.ui-chart-tip').textContent, 'Home£120 · 65%', 'hover: its box');
+  assert.ok(hp.querySelectorAll('.ui-pie-legend li')[0].classList.contains('ui-pie-on'), 'and its legend row');
   assert.strictEqual(p.querySelector('.ui-pie-total').textContent, '£230');
   assert.deepStrictEqual(p.querySelectorAll('.ui-pie-legend li').map(li => li.textContent), ['Home£12052%', 'Food£6528%', 'Work£3013%', 'Other£157%']);
   assert.match(p.querySelector('svg').getAttribute('aria-label'), /By category: Home £120 \(52%\)/);

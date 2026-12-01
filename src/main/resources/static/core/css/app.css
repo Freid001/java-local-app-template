@@ -349,3 +349,12 @@ html[data-bs-theme=dark][data-theme=black] { --theme:#e9ecef !important; --theme
 .ui-inspect-layer.ui-inspect-tpl { border-color:#00e676; color:#0a8a43; } .ui-inspect-layer.ui-inspect-tpl.ui-inspect-layer-on { background:#00e676; color:#000; }
 .ui-inspect-layer.ui-inspect-cmp { border-color:#2979ff; color:#1d5fb8; } .ui-inspect-layer.ui-inspect-cmp.ui-inspect-layer-on { background:#2979ff; color:#fff; }
 .ui-inspect-layer.ui-inspect-own { border-color:#ff1744; color:#c21f1f; } .ui-inspect-layer.ui-inspect-own.ui-inspect-layer-on { background:#ff1744; color:#fff; }
+/* a chart's hover box (over the point), its guide line, the highlighted mark */
+.ui-chart { position:relative; }
+.ui-chart-tip { position:absolute; z-index:5; pointer-events:none; transform:translate(-50%, calc(-100% - 10px)); white-space:nowrap;
+  background:var(--bs-body-bg); color:var(--bs-body-color); border:1px solid var(--bs-border-color); border-radius:.375rem;
+  padding:.25rem .5rem; font-size:.8rem; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+.ui-chart-guide { stroke:var(--bs-secondary-color); stroke-dasharray:3 3; }
+.ui-chart-bar.ui-chart-on { filter:brightness(1.15); }
+.ui-pie-part.ui-chart-on { filter:brightness(1.12); }
+.ui-pie-legend .ui-pie-on { font-weight:600; }

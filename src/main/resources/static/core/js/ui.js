@@ -271,6 +271,14 @@ window.UI = (function () {
    * tops on a baseline) or 'line' (a 2px line, a dot per point). Light grid lines and labels; hovering a bar or point
    * shows its label and value. opts: {type, labels, values, format (a value as text), title (what it's of)}.
    */
+  /** A chart's hover box: its label (bold), value and note, over the point (x, y: % of the chart). */
+  function tipShow(tip, label, value, note, x, y) {
+    tip.replaceChildren(el('div', 'fw-semibold', label), el('div', null, value));
+    if (note) tip.appendChild(el('div', 'text-muted', note));
+    tip.style.left = x + '%';
+    tip.style.top = y + '%';
+    tip.classList.remove('d-none');
+  }
   function chart(opts) {
     if (opts.type === 'pie') return pie(opts);
     var NS = 'http://www.w3.org/2000/svg', W = 600, H = 220, L = 48, R = 8, T = 10, B = 26;
@@ -302,22 +310,34 @@ window.UI = (function () {
     if (opts.type === 'line') {
       var pts = values.map(function (v, i) { return [L + slot * (i + 0.5), y(v)]; });
       node('polyline', { points: pts.map(function (p) { return p.join(','); }).join(' '), 'class': 'ui-chart-line' });
-      pts.forEach(function (p) { node('circle', { cx: p[0], cy: p[1], r: 4, 'class': 'ui-chart-dot' }); });
+      var marks = pts.map(function (p) { return node('circle', { cx: p[0], cy: p[1], r: 4, 'class': 'ui-chart-dot' }); });
     } else {
       var w = Math.min(48, slot * 0.6);
-      values.forEach(function (v, i) {
+      var marks = values.map(function (v, i) {
         var x = L + slot * (i + 0.5) - w / 2, top0 = y(v), base = y(0), rr = Math.min(4, (base - top0) / 2);
-        node('path', { d: 'M' + x + ',' + base + 'V' + (top0 + rr) + 'Q' + x + ',' + top0 + ' ' + (x + rr) + ',' + top0 + 'H' + (x + w - rr) +
+        return node('path', { d: 'M' + x + ',' + base + 'V' + (top0 + rr) + 'Q' + x + ',' + top0 + ' ' + (x + rr) + ',' + top0 + 'H' + (x + w - rr) +
           'Q' + (x + w) + ',' + top0 + ' ' + (x + w) + ',' + (top0 + rr) + 'V' + base + 'Z', 'class': 'ui-chart-bar' });
       });
     }
-    // hover: a tall target per label (bigger than the mark), its value in the tooltip
+    // hover: a tall target per label (bigger than the mark); its box shows the label, the value and its note
+    // (opts.notes[i]); a line chart's guide line and a bigger dot mark the point, a bar is highlighted
+    var guide = opts.type === 'line' ? node('line', { x1: 0, x2: 0, y1: T, y2: H - B, 'class': 'ui-chart-guide d-none' }) : null;
+    var tip = el('div', 'ui-chart-tip d-none');
     labels.forEach(function (l, i) {
       var hit = node('rect', { x: L + slot * i, y: T, width: slot, height: H - T - B, 'class': 'ui-chart-hit' });
-      var tip = document.createElementNS(NS, 'title');
-      tip.textContent = l + ': ' + fmt(values[i]);
-      hit.appendChild(tip);
+      hit.addEventListener('mouseenter', function () {
+        var cx = L + slot * (i + 0.5), cy = y(values[i]);
+        marks.forEach(function (m, k) { m.classList.toggle('ui-chart-on', k === i); if (opts.type === 'line') m.setAttribute('r', k === i ? 6 : 4); });
+        if (guide) { guide.setAttribute('x1', cx); guide.setAttribute('x2', cx); guide.classList.remove('d-none'); }
+        tipShow(tip, l, fmt(values[i]), opts.notes && opts.notes[i], 100 * cx / W, 100 * cy / H);
+      });
+      hit.addEventListener('mouseleave', function () {
+        marks.forEach(function (m) { m.classList.remove('ui-chart-on'); if (opts.type === 'line') m.setAttribute('r', 4); });
+        if (guide) guide.classList.add('d-none');
+        tip.classList.add('d-none');
+      });
     });
+    wrap.appendChild(tip);
     wrap.appendChild(svg);
     return wrap;
   }
@@ -349,25 +369,37 @@ window.UI = (function () {
     }
     var pt = function (r, a) { return [C + r * Math.sin(a), C - r * Math.cos(a)]; };
     var at = 0;
+    var pieTip = el('div', 'ui-chart-tip d-none'), legend = el('ul', 'list-unstyled mb-0 small ui-pie-legend');
+    var holder = el('div', 'position-relative');   // (the box goes over the pie)
     values.forEach(function (v, i) {
       if (!(v > 0) || !total) return;
       var span = 2 * Math.PI * v / total, end = at + Math.min(span, 2 * Math.PI - 1e-4), big = span > Math.PI ? 1 : 0;
       var a = pt(RO, at), b = pt(RO, end), c = pt(RI, end), d = pt(RI, at);
       var slice = node('path', { d: 'M' + a + 'A' + RO + ',' + RO + ' 0 ' + big + ' 1 ' + b + 'L' + c + 'A' + RI + ',' + RI + ' 0 ' + big + ' 0 ' + d + 'Z',
         'class': 'ui-pie-part ui-series-' + (i + 1) });
-      node('title', {}, labels[i] + ': ' + fmt(v) + ' (' + share(v) + ')', slice);
+      var mid = pt((RO + RI) / 2, at + span / 2);
+      slice.addEventListener('mouseenter', function () {
+        slice.classList.add('ui-chart-on');
+        tipShow(pieTip, labels[i], fmt(v) + ' · ' + share(v), opts.notes && opts.notes[i], 100 * mid[0] / S, 100 * mid[1] / S);
+        if (legend.children[i]) legend.children[i].classList.add('ui-pie-on');
+      });
+      slice.addEventListener('mouseleave', function () {
+        slice.classList.remove('ui-chart-on');
+        pieTip.classList.add('d-none');
+        if (legend.children[i]) legend.children[i].classList.remove('ui-pie-on');
+      });
       at += span;
     });
     node('text', { x: C, y: C - 2, 'text-anchor': 'middle', 'class': 'ui-pie-total' }, fmt(total));
     node('text', { x: C, y: C + 16, 'text-anchor': 'middle', 'class': 'ui-chart-label' }, 'Total');
-    var legend = el('ul', 'list-unstyled mb-0 small ui-pie-legend');
     labels.forEach(function (l, i) {
       var li = el('li', 'd-flex align-items-center gap-2');
       li.append(el('span', 'ui-swatch ui-series-' + (i + 1)), el('span', 'me-auto', l),
         el('span', 'fw-semibold text-body ms-3', fmt(values[i])), el('span', 'text-muted ui-pie-share', share(values[i])));
       legend.appendChild(li);
     });
-    wrap.append(svg, legend);
+    holder.append(svg, pieTip);
+    wrap.append(holder, legend);
     return wrap;
   }
 
