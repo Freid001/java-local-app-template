@@ -153,21 +153,9 @@ window.Settings = (function () {
       box.replaceChildren(control);
     });
   }
-  /** Any of a few (checkboxes as a button group): onChange(values picked) on every change. Not remembered in the browser. */
+  /** Any of a few: the kit's toggle where several can be on (saved by the template, not in the browser). */
   function manyToggle(name, options, picked, onChange) {
-    var group = el('div', 'btn-group btn-group-sm flex-wrap');
-    group.setAttribute('role', 'group');
-    options.forEach(function (o) {
-      var input = el('input', 'btn-check');
-      input.type = 'checkbox'; input.name = name; input.id = name + '-' + o[0]; input.checked = picked.indexOf(o[0]) >= 0;
-      input.addEventListener('change', function () {
-        onChange(options.map(function (x) { return x[0]; }).filter(function (v) { return group.querySelector('#' + name + '-' + v).checked; }));
-      });
-      var label = el('label', 'btn btn-outline-theme', o[1]);
-      label.htmlFor = input.id;
-      group.append(input, label);
-    });
-    return group;
+    return UI.multiToggle(name, options, picked, onChange, { remember: false });
   }
   /**
    * Shows a declared setting as shown (value) and locked, or unlocks it again with what's saved (shown undefined):

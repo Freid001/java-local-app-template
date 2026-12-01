@@ -853,3 +853,33 @@ test('dark mode: the coloured boxes (UI.block: Info Zone, Danger Zone...; colour
   assert.strictEqual(UI.grid([{ title: 'Sync', kind: 'info' }]).children[0].getAttribute('data-bs-theme'), 'light');
   assert.strictEqual(UI.grid([{ title: 'Plain' }]).children[0].getAttribute('data-bs-theme'), null, 'a plain tile follows the page');
 });
+
+test('kit options an app\'s settings use: tiles two to a row with a note and a line under, some greyed; a toggle not remembered; a chip with a logo', () => {
+  const w = load(['ui.js']);
+  const UI = w.UI;
+  const picked = [];
+  const tiles = UI.tiles('m', [['a', 'Alpha', '1 credit', 'The first'], ['b', 'Beta', null, 'The second']], ['a'],
+    v => picked.push(v), { columns: 2, disabled: ['a'] });
+  assert.match(tiles.className, /row-cols-md-2/);
+  assert.strictEqual(tiles.item('a').box.disabled, true);
+  assert.strictEqual(tiles.item('a').box.checked, true);
+  assert.match(tiles.item('a').label.textContent, /Alpha· 1 credit\s*The first/);
+  tiles.item('b').note.textContent = '· not here';
+  assert.match(tiles.item('b').label.textContent, /not here/);
+  tiles.item('b').box.checked = true;
+  tiles.item('b').box.dispatchEvent(new w.Event('change'));
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(picked)), [['a', 'b']]);
+
+  const t = UI.multiToggle('comps', [['pl', 'Premier League', '20 teams'], ['ch', 'Championship']], ['pl'], () => {}, { remember: false });
+  assert.match(t.textContent, /Premier League20 teams/);
+  const ch = t.querySelector('#comps-ch');
+  ch.checked = true;
+  ch.dispatchEvent(new w.Event('change'));
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(t.picked())), ['pl', 'ch']);
+  assert.strictEqual(w.localStorage.getItem('ui.comps'), null, 'not remembered in the browser');
+
+  const logo = w.document.createElement('img');
+  const c = UI.chip('Arsenal', () => {}, logo);
+  assert.strictEqual(c.children[0], logo, 'the logo first');
+  assert.match(c.textContent, /Arsenal/);
+});

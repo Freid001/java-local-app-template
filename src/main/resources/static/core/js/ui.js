@@ -1228,12 +1228,14 @@ window.UI = (function () {
   /**
    * A sticky toggle (as the betting app's Pre-Match / Live / Post-Match): theme-coloured buttons, several can be on,
    * and what's picked is remembered in this browser (under name) for next time. picked: the default before anything's
-   * remembered. onChange(values picked) on every change. .picked() gives what's on now.
+   * remembered. onChange(values picked) on every change. .picked() gives what's on now. options: [[value, label, note]]
+   * (note: small, after the label, e.g. "20 teams"). opts: {remember: false} (the app saves it itself: not in the browser).
    */
-  function multiToggle(name, options, picked, onChange) {
+  function multiToggle(name, options, picked, onChange, opts) {
+    var remember = !(opts && opts.remember === false);
     var key = 'ui.' + name, now = (picked || []).slice();
     try {
-      var kept = JSON.parse(localStorage.getItem(key) || 'null');
+      var kept = remember ? JSON.parse(localStorage.getItem(key) || 'null') : null;
       if (Array.isArray(kept)) now = options.map(function (o) { return o[0]; }).filter(function (v) { return kept.indexOf(v) >= 0; });
     } catch (e) { /* the default */ }
     var group = el('div', 'btn-group btn-group-sm flex-wrap');
@@ -1243,10 +1245,11 @@ window.UI = (function () {
       input.type = 'checkbox'; input.name = name; input.id = name + '-' + o[0]; input.value = o[0]; input.checked = now.indexOf(o[0]) >= 0;
       input.addEventListener('change', function () {
         now = options.map(function (x) { return x[0]; }).filter(function (v) { return group.querySelector('#' + name + '-' + v).checked; });
-        try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) { /* this visit only */ }
+        if (remember) try { localStorage.setItem(key, JSON.stringify(now)); } catch (e) { /* this visit only */ }
         if (onChange) onChange(now.slice());
       });
       var label = el('label', 'btn btn-outline-theme', o[1]);
+      if (o[2]) label.appendChild(el('span', 'small opacity-75 ms-1', o[2]));
       label.htmlFor = input.id;
       group.append(input, label);
     });
@@ -1258,14 +1261,22 @@ window.UI = (function () {
     return toggle(name, [[true, 'On'], [false, 'Off']], !!on, onPick);
   }
 
-  /** Tick tiles: several can be picked ([[value, label, note], ...]); onChange(values picked). */
-  function tiles(name, options, picked, onChange) {
-    var row = el('div', 'd-flex flex-wrap gap-2 ui-tiles');
-    var now = (picked || []).slice();
+  /**
+   * Tick tiles: several can be picked ([[value, label, note, about], ...]: note after the label, about a line under it);
+   * onChange(values picked). opts: {columns: 2 (two to a row on wider screens), disabled: [values]}.
+   * .item(value) gives a tile's {box, label, note} (e.g. to change its note, or dim it: item.label.classList).
+   */
+  function tiles(name, options, picked, onChange, opts) {
+    opts = opts || {};
+    var cols = opts.columns > 1;
+    var row = el('div', (cols ? 'row row-cols-1 row-cols-md-' + opts.columns + ' g-2' : 'd-flex flex-wrap gap-2') + ' ui-tiles');
+    var now = (picked || []).slice(), items = {};
     options.forEach(function (o) {
-      var lab = el('label', 'ui-tile border rounded px-2 py-1');
-      var box = el('input', 'form-check-input me-1');
+      var lab = el('label', 'ui-tile border rounded px-2 py-1' + (cols ? ' d-flex gap-2 h-100' : ''));
+      var box = el('input', 'form-check-input ' + (cols ? 'mt-1 flex-shrink-0' : 'me-1'));
       box.type = 'checkbox'; box.name = name; box.value = o[0]; box.checked = now.indexOf(o[0]) >= 0;
+      box.id = name + '-' + o[0];
+      box.disabled = (opts.disabled || []).indexOf(o[0]) >= 0;
       box.addEventListener('change', function () {
         now = options.map(function (x) { return x[0]; }).filter(function (v) {
           return v === o[0] ? box.checked : now.indexOf(v) >= 0;
@@ -1274,10 +1285,25 @@ window.UI = (function () {
         if (onChange) onChange(now.slice());
       });
       lab.classList.toggle('ui-tile-on', box.checked);
-      lab.append(box, el('span', 'fw-semibold', o[1]));
-      if (o[2]) lab.appendChild(el('span', 'text-muted ms-1', '· ' + o[2]));
-      row.appendChild(lab);
+      var note = el('span', 'text-muted small fw-normal ms-1', o[2] ? '· ' + o[2] : '');
+      var head = el('span', 'fw-semibold', o[1]);
+      head.appendChild(note);
+      if (cols) {
+        var words = el('div');
+        words.appendChild(head);
+        if (o[3]) words.appendChild(el('div', 'text-muted small', o[3]));
+        lab.append(box, words);
+        var cell = el('div', 'col');
+        cell.appendChild(lab);
+        row.appendChild(cell);
+      } else {
+        lab.append(box, head);
+        if (o[3]) lab.appendChild(el('div', 'text-muted small', o[3]));
+        row.appendChild(lab);
+      }
+      items[o[0]] = { box: box, label: lab, note: note };
     });
+    row.item = function (v) { return items[v]; };
     return row;
   }
 
@@ -1403,9 +1429,11 @@ window.UI = (function () {
   function badge(text, kind) {
     return el('span', 'badge rounded-pill ' + (BADGES[kind || 'muted'] || kind), text);
   }
-  /** A chip: a label with an × to remove it (onRemove; none: no ×). */
-  function chip(text, onRemove) {
-    var c = el('span', 'ui-chip d-inline-flex align-items-center gap-1 border rounded-pill px-2 small', text);
+  /** A chip: a label with an × to remove it (onRemove; none: no ×); before: an element in front of it (e.g. a logo). */
+  function chip(text, onRemove, before) {
+    var c = el('span', 'ui-chip d-inline-flex align-items-center gap-1 border rounded-pill px-2 small');
+    if (before) c.appendChild(before);
+    c.appendChild(el('span', null, text));
     if (onRemove) {
       var x = iconButton('x', 'Remove ' + text, function () { onRemove(); c.remove(); });
       x.classList.remove('ms-1');
