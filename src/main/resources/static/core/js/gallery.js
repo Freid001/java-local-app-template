@@ -341,7 +341,7 @@
     function () { return Cards.basic({ title: 'Card', image: [picture, 'Hills and a sun'], tabs: [   // tabs, image: optional
       ['Content', [['Sub-heading', 'Its content, there to start with.'], ['Another Part', 'More of its content.']]],
       // a tab can load when it's opened: once (load) or in steps (steps), refresh on a timer (refresh), or stream (live)
-      { label: 'On Open', steps: 5, step: function () { return work(500); }, again: true,   // again: click it to load it again
+      { label: 'Fetch', steps: 5, step: function () { return work(500); }, again: true,   // again: click it to load it again
         done: function () { return nextView('loaded in 5 steps'); } },   // its parts and a new picture
       { label: 'Refresh', refresh: { every: 10000, load: function () {   // fetched again every 10 seconds, replacing it
         return work(600).then(function () { return nextView('refreshed'); }); } } },
