@@ -54,11 +54,13 @@ test('Templates page: the cards (titles without "A"), the theme picker and the p
   const w = page();
   await settle();
   const cards = cardsIn(w, 'Cards').map(c => c.querySelector('.card-header .ui-title').textContent);
-  assert.deepStrictEqual(cards, ['Card', 'Card Table', 'Card Chart', 'Card Inputs', 'Card: Loading', 'Card Grid', 'Card Grid: Carousel']);
+  assert.deepStrictEqual(cards, ['Card', 'Card Table', 'Card Chart', 'Card Inputs', 'Card Grid']);
   const footers = sectionOf(w, 'Card Footers').querySelectorAll('pre.ui-code').map(p => p.closest('.card').querySelector('.ui-title').textContent);
   assert.deepStrictEqual(footers, ['Updated & Source', 'Usage', 'Pagination', 'Info & Danger Zones']);
-  assert.ok(!cardOf(w, 'Card Grid').querySelector('button'), 'the grid\'s tiles have no buttons');
-  assert.deepStrictEqual(cardOf(w, 'Card Grid').querySelectorAll('.ui-tile-box').map(b => (b.className.match(/alert-(\w+)/) || [0, 'clear'])[1]),
+  assert.ok(!cardOf(w, 'Card Grid').querySelector('.ui-tile-box button'), 'the grid\'s tiles have no buttons');
+  assert.deepStrictEqual(cardOf(w, 'Card Grid').querySelectorAll('.nav-link').map(b => b.textContent), ['Grid', 'Carousel'], 'its two views, a tab each');
+  assert.ok(cardOf(w, 'Card Grid').querySelectorAll('.tab-pane')[1].querySelector('.ui-carousel'), 'the carousel');
+  assert.deepStrictEqual(cardOf(w, 'Card Grid').querySelector('.tab-pane').querySelectorAll('.ui-tile-box').map(b => (b.className.match(/alert-(\w+)/) || [0, 'clear'])[1]),
     ['clear', 'info', 'success', 'warning', 'danger'], 'every kind of tile');
   assert.strictEqual(w.document.getElementById('ex-usage').querySelectorAll('.card-footer .ui-usage').length, 2, 'the APIs\' usage in a footer, as in the betting app');
   assert.deepStrictEqual(w.document.getElementById('ex-info-danger-zones').querySelectorAll('.card-footer .alert').map(a => a.className.match(/alert-(info|danger)/)[1]),
@@ -66,8 +68,8 @@ test('Templates page: the cards (titles without "A"), the theme picker and the p
   assert.deepStrictEqual(w.document.getElementById('ex-info-danger-zones').querySelectorAll('.card-footer .alert button').map(b => b.textContent), ['Learn More', 'Delete All Records'],
     'each zone has its button');
   assert.match(w.document.getElementById('ex-updated-source').querySelector('.card-footer').textContent, /Updated 2 minutes agoSource: Example API/);
-  const loading = cardOf(w, 'Card: Loading');
-  assert.deepStrictEqual(loading.querySelectorAll('.nav-link').map(b => b.textContent), ['Once', 'Steps', 'Stream']);
+  const loading = cardOf(w, 'Card');
+  assert.deepStrictEqual(loading.querySelectorAll('.nav-link').map(b => b.textContent), ['First', 'Second', 'Loading', 'Stream']);
   assert.strictEqual(loading.querySelector('.card-header .ui-head-btn').title, 'Play', 'Play / Pause next to the title, on every tab');
   const section = name => sectionOf(w, name);
   const popups = section('Pop-ups').querySelectorAll('.ui-tile-box .ui-title').map(d => d.textContent);
@@ -92,7 +94,7 @@ test('Templates page: Card Table: search narrows it, totals add up', async () =>
 test('Templates page: Live: Play adds a line on top (NEW, +1), Pause stops the refresh', async () => {
   const w = page();
   await settle();
-  const card = cardOf(w, 'Card: Loading');
+  const card = cardOf(w, 'Card');
   const play = card.querySelector('.ui-head-btn');
   const lines = () => card.querySelectorAll('.ui-feed-line').length;
   const before = lines();
@@ -154,7 +156,7 @@ test('Templates page: the footers in a card with its title, no content; Paginati
 test('Templates page: each templates section has Visual and Code tabs; Code shows each example\'s own code, under its title', async () => {
   const w = page();
   await settle();
-  for (const [name, count, first] of [['Cards', 7, /^Cards\.basic\(\{\s+title: 'Card',\s+image: \[picture, 'Hills and a sun'\],\s+tabs: \[/], ['Card Footers', 4, /^Footers\.updated\(\s+'Updated 2 minutes ago'/]]) {
+  for (const [name, count, first] of [['Cards', 5, /^Cards\.basic\(\{\s+title: 'Card',\s+image: \[picture, 'Hills and a sun'\],\s+tabs: \[/], ['Card Footers', 4, /^Footers\.updated\(\s+'Updated 2 minutes ago'/]]) {
     const sec = sectionOf(w, name);
     assert.deepStrictEqual(sec.children[0].querySelectorAll('.nav-link').map(b => b.textContent), ['Visual', 'Code'], name);
     const code = sec.querySelectorAll('pre.ui-code');
@@ -196,7 +198,7 @@ test('every template and component the overlay names has its example on these pa
       assert.ok(w.document.getElementById(link.split('#')[1]), name + ' → #' + link.split('#')[1] + ' is on the ' + which + ' page');
     });
   };
-  await check('templates', ['Card', 'Card Table', 'Card Chart', 'Card Inputs', 'Card: Loading',
+  await check('templates', ['Card', 'Card Table', 'Card Chart', 'Card Inputs',
     'Card Grid', 'Footer: Updated & Source', 'Footer: Usage', 'Footer: Pagination', 'Footer: Zone', 'Footer: Side by Side',
     'Footer: Steps', 'Pop-up', 'Pop-up: Detailed', 'Pop-up: Confirmation', 'Pop-up: Danger Confirmation', 'Pop-up: Folder Picker',
     'Notification', 'Notification: Steps']);

@@ -140,11 +140,16 @@ test('Card Grid as a carousel: one tile at a time, ‹ › and "1 / 3", the next
   btn('Previous').click();
   btn('Previous').click();
   assert.deepStrictEqual(shown(), ['C'], 'round from the first to the last');
-  w.tick();
+  const fill = () => card.querySelector('.ui-carousel-fill').style.width;
+  for (let i = 0; i < 25; i++) w.tick();
+  assert.strictEqual(fill(), '50%', 'the bar: half way to the next');
+  for (let i = 0; i < 25; i++) w.tick();
   assert.deepStrictEqual(shown(), ['A'], 'the next on its own');
+  assert.strictEqual(fill(), '0%', 'the bar starts again');
   card.querySelector('.ui-carousel').dispatchEvent(new w.Event('mouseenter'));
-  w.tick();
+  for (let i = 0; i < 60; i++) w.tick();
   assert.deepStrictEqual(shown(), ['A'], 'held while the mouse is over it');
+  assert.strictEqual(fill(), '0%', 'the bar holds too');
   // the grid, as before, when it isn't one
   assert.ok(w.Cards.grid({ title: 'G', tiles: [{ title: 'A' }] }).querySelector('.ui-grid'));
 });

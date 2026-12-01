@@ -396,37 +396,49 @@ window.UI = (function () {
   }
 
   /**
-   * Tiles as a carousel: one at a time, the next every few seconds (every: ms, 5000 by default), ‹ › and "2 / 5" under
-   * it, paused while the mouse is over it. .go(i) shows one; .stop() stops it turning.
+   * Tiles as a carousel: one at a time, the next every few seconds (every: ms, 5000 by default), a thin bar filling
+   * until then, ‹ › and "2 / 5" under it, held while the mouse is over it. .go(i) shows one; .stop() stops it turning.
    */
   function carousel(tiles, opts) {
     opts = opts || {};
     var box = el('div', 'ui-carousel'), slides = el('div', 'ui-carousel-slides'), at = 0, timer = null, held = false;
+    var every = opts.every || 5000, STEPS = 50, gone = 0;
     var items = tiles.map(function (t) {
       var s = el('div', 'ui-carousel-slide');
       s.appendChild(t && t.nodeType ? t : tile(t));
       slides.appendChild(s);
       return s;
     });
-    var bar = el('div', 'd-flex align-items-center justify-content-center gap-2 mt-2 small text-muted');
+    var track = el('div', 'ui-carousel-timer'), fill = el('div', 'ui-carousel-fill');   // how long until the next
+    track.appendChild(fill);
+    var bar = el('div', 'd-flex align-items-center justify-content-center gap-2 mt-1 small text-muted');
     var count = el('span', 'ui-carousel-count');
     var prev = iconButton('chevron-left', 'Previous', function () { go(at - 1); });
     var next = iconButton('chevron-right', 'Next', function () { go(at + 1); });
     bar.append(prev, count, next);
-    box.append(slides, bar);
+    box.append(slides, track, bar);
     function go(i) {
       if (!items.length) return;
       at = (i + items.length) % items.length;
       items.forEach(function (s, k) { s.classList.toggle('d-none', k !== at); });
       count.textContent = (at + 1) + ' / ' + items.length;
+      gone = 0;
+      fill.style.width = '0%';
     }
     box.addEventListener('mouseenter', function () { held = true; });
     box.addEventListener('mouseleave', function () { held = false; });
-    if (items.length > 1 && opts.every !== 0) timer = setInterval(function () { if (!held) go(at + 1); }, opts.every || 5000);
+    var turns = items.length > 1 && opts.every !== 0;
+    if (turns) timer = setInterval(function () {   // a step at a time, so the bar holds where it is while held
+      if (held) return;
+      gone++;
+      fill.style.width = Math.min(100, gone / STEPS * 100) + '%';
+      if (gone >= STEPS) go(at + 1);
+    }, every / STEPS);
     if (items.length < 2) bar.classList.add('d-none');
+    if (!turns) track.classList.add('d-none');
     go(0);
     box.go = go;
-    box.stop = function () { clearInterval(timer); };
+    box.stop = function () { clearInterval(timer); track.classList.add('d-none'); };
     return box;
   }
 

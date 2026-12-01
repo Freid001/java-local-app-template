@@ -287,8 +287,18 @@
     { text: 'Backup finished', kind: 'theme' }, { text: 'Note changed', detail: 'Alex', initials: 'AM' },
     { text: 'Sync is slow', kind: 'warning' }, { text: 'Upload failed', detail: 'photo.jpg', kind: 'danger', flash: true }];
   var cardExamples = [
-    function () { return Cards.basic({ title: 'Card', image: [picture, 'Hills and a sun'], tabs: [   // tabs and image: optional
-      ['First', [['Sub-heading', 'Its content.'], ['Another Part', 'More of its content.']]], ['Second', [['Sub-heading', 'The second tab\'s content.'], ['Another Part', 'More of its content.']]]] }); },
+    function () { return Cards.basic({ title: 'Card', image: [picture, 'Hills and a sun'], tabs: [   // tabs, image: optional
+      ['First', [['Sub-heading', 'Its content.'], ['Another Part', 'More of its content.']]],
+      ['Second', [['Sub-heading', 'The second tab\'s content.'], ['Another Part', 'More of its content.']]],
+      // a tab can load when it's opened: once (load), or in steps with the bar filling (steps), or a stream (live)
+      { label: 'Loading', steps: 5, step: function () { return work(500); },
+        done: [['Sub-heading', 'Its content, loaded in 5 steps.'], ['Another Part', 'More of its content.']] },
+      { label: 'Stream', live: { every: 6000, max: 30, items: [{ time: '09:12', text: 'Backup finished', kind: 'theme' },
+        { time: '09:05', text: 'Record added', detail: 'Record E', initials: 'AM', kind: 'success' }],
+        next: function (n) {
+          var e = EVENTS[n % EVENTS.length];
+          return { time: new Date().toTimeString().slice(0, 5), text: e.text, detail: e.detail, initials: e.initials, kind: e.kind, flash: e.flash };
+        } } }] }); },
     function () { return Cards.table({ title: 'Card Table', sort: ['name', 'asc'], totals: true,
       columns: [{ key: 'name', label: 'Name' }, { key: 'type', label: 'Type', render: function (v) { return UI.badge(v, 'muted'); } },
         { key: 'count', label: 'Count', align: 'end', total: true }],
@@ -301,25 +311,15 @@
     function () { return Cards.inputs({ title: 'Card Inputs', tabs: [   // tabs: optional, as on every card (rows: one set)
       ['General', { rows: settingRows(1) }],
       ['Alerts', { rows: [['Email', UI.onOff('galleryEmail', false, function () {}), 'Sends a summary each morning.']] }]] }); },
-    function () { return Cards.basic({ title: 'Card: Loading', tabs: [   // a Card's tabs can load: once, in steps, or a stream
-      { label: 'Once', load: function () { return work(2000).then(function () {
-        return [['Sub-heading', 'Its content, loaded once.'], ['Another Part', 'More of its content.']]; }); } },
-      { label: 'Steps', steps: 5, step: function () { return work(500); },
-        done: [['Sub-heading', 'Its content, loaded in 5 steps.'], ['Another Part', 'More of its content.']] },
-      { label: 'Stream', live: { every: 6000, max: 30, items: [{ time: '09:12', text: 'Backup finished', kind: 'theme' },
-        { time: '09:05', text: 'Record added', detail: 'Record E', initials: 'AM', kind: 'success' }],
-        next: function (n) {
-          var e = EVENTS[n % EVENTS.length];
-          return { time: new Date().toTimeString().slice(0, 5), text: e.text, detail: e.detail, initials: e.initials, kind: e.kind, flash: e.flash };
-        } } }] }); },
-    function () { return Cards.grid({ title: 'Card Grid', tiles: [   // each kind: clear, info, success, warning, danger
-      { title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' },
-      { title: 'Backups', note: 'Last one today', kind: 'success' }, { title: 'Reminders', note: '3 due today', kind: 'warning' },
-      { title: 'Uploads', note: '1 failed', kind: 'danger' }] }); },
-    function () { return Cards.grid({ title: 'Card Grid: Carousel', view: 'carousel', every: 4000, tiles: [   // one at a time
-      { title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' },
-      { title: 'Backups', note: 'Last one today', kind: 'success' }, { title: 'Reminders', note: '3 due today', kind: 'warning' },
-      { title: 'Uploads', note: '1 failed', kind: 'danger' }] }); }
+    function () {
+      var card = { title: 'Card Grid' }, tiles = [   // each kind: clear, info, success, warning, danger
+        { title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' },
+        { title: 'Backups', note: 'Last one today', kind: 'success' }, { title: 'Reminders', note: '3 due today', kind: 'warning' },
+        { title: 'Uploads', note: '1 failed', kind: 'danger' }];
+      // two views, a tab each: as many to a row as fit, or one at a time, turning on its own
+      card.tabs = [['Grid', { tiles: tiles }], ['Carousel', { tiles: tiles, view: 'carousel', every: 4000 }]];
+      return Cards.grid(card);
+    }
   ];
   /** Cards two to a row, each its own height (stretching one to its neighbour's leaves a gap inside it). */
   function pairs(list) {

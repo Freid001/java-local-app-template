@@ -339,3 +339,6 @@ html[data-bs-theme=dark][data-theme=black] { --theme:#e9ecef !important; --theme
 @keyframes uiSlideIn { from { opacity:0; transform:translateX(1.5rem); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion: reduce) { .ui-carousel-slide { animation:none; } }
 .ui-carousel-count { min-width:3rem; text-align:center; font-variant-numeric:tabular-nums; }
+.ui-carousel-timer { height:3px; margin-top:.4rem; background:var(--bs-border-color); border-radius:2px; overflow:hidden; }
+.ui-carousel-fill { height:100%; width:0; background:var(--theme); transition:width .1s linear; }
+[data-bs-theme=dark] .ui-carousel-fill { background:color-mix(in srgb, var(--theme) 50%, #fff); }
