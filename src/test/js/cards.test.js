@@ -122,6 +122,15 @@ test('a Card\'s tabs can load: once loaded, a tab looks as any Card tab does (su
   card.querySelectorAll('.nav-link')[2].click();
   await new Promise(r => setTimeout(r, 0));
   assert.ok(panes[2].querySelector('.ui-empty'), 'couldn\'t load: the template\'s Empty');
+  // loaded once: clicking its tab again leaves it; with again: true, it loads again (the bar too)
+  let loads = 0;
+  const twice = Cards.basic({ title: 'T', tabs: [{ label: 'Again', again: true, load: () => Promise.resolve('Loaded ' + (++loads)) },
+    { label: 'Once', load: () => Promise.resolve('x') }] });
+  const btn = twice.querySelectorAll('.nav-link')[0];
+  btn.click(); await new Promise(r => setTimeout(r, 0));
+  btn.click(); await new Promise(r => setTimeout(r, 0));
+  assert.strictEqual(loads, 2, 'again: each click loads it again');
+  assert.match(twice.querySelectorAll('.tab-pane')[0].textContent, /Loaded 2/);
   panes.forEach(p => p.classList.add('show', 'active'));
   assert.strictEqual(Inspect.scan().own.length, 0, 'nothing of the app\'s own in it');
 });

@@ -290,7 +290,7 @@
     function () { return Cards.basic({ title: 'Card', image: [picture, 'Hills and a sun'], tabs: [   // tabs, image: optional
       ['Content', [['Sub-heading', 'Its content, there to start with.'], ['Another Part', 'More of its content.']]],
       // a tab can load when it's opened: once (load), or in steps with the bar filling (steps), or a stream (live)
-      { label: 'Loading', steps: 5, step: function () { return work(500); },
+      { label: 'Loading', steps: 5, step: function () { return work(500); }, again: true,   // again: click it to load it again
         done: [['Sub-heading', 'Its content, loaded in 5 steps.'], ['Another Part', 'More of its content.']] },
       { label: 'Stream', live: { every: 6000, max: 30, items: [{ time: '09:12', text: 'Backup finished', kind: 'theme' },
         { time: '09:05', text: 'Record added', detail: 'Record E', initials: 'AM', kind: 'success' }],

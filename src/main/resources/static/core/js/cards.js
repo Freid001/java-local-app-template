@@ -16,6 +16,7 @@
 // A Card's tabs can load (any of them; Cards.loading: the same):                                Card
 //   a tab: {label, content}  (as [label, content]: there to start with)
 //          {label, load: () => promise of its content}  (the bar slides until it's there; content as a Card's: parts)
+//          again: true: loads again each time its tab's clicked (else once)
 //          {label, steps: n, step: i => promise, done: content}  (the bar fills a step at a time)
 //          {label, live: {every, items, next: () => item, max}}  (a timeline: something new every `every` ms, Play /
 //          Pause next to the title, +N on the tab, the refresh bar; starts when the tab's first opened)
@@ -165,7 +166,7 @@ window.Cards = (function () {
       if (!t.load && !t.steps) return [id, t.label, partsOf(t.content == null ? '' : t.content), t.onOpen];
       var loaded = false;
       return [id, t.label, partsOf(t.start || 'Opens when its tab is clicked.'), function (pane) {
-        if (busy || loaded) return;
+        if (busy || (loaded && !t.again)) return;   // (again: each time its tab's clicked, even when it's open)
         busy = true;
         pane.replaceChildren(UI.loading());
         var finish = function (content, failed) {
