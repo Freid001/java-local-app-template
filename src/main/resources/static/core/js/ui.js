@@ -1047,7 +1047,12 @@ window.UI = (function () {
    */
   function details(opts) {
     var body = [];
-    if (opts.facts && opts.facts.length) body.push(rows(opts.facts.map(function (f) { return [f[0], f[1] == null ? '–' : (f[1].nodeType ? f[1] : String(f[1]))]; })));
+    var value = function (v) { return v == null ? '–' : (v.nodeType ? v : String(v)); };
+    if (opts.facts && opts.facts.length) {
+      // view: 'list' (the default: a row each, a bold label and its value) or 'grid' (a Stat Tile each, side by side)
+      body.push(opts.view === 'grid' ? grid(opts.facts.map(function (f) { return stat(f[0], value(f[1])); }), 9)
+        : rows(opts.facts.map(function (f) { return [f[0], value(f[1])]; })));
+    }
     if (opts.note) { var nt = el('div', 'text-muted small mt-2', opts.note); nt.setAttribute('data-ui-part', 'text'); body.push(nt); }   // (the template's own)
     if (opts.body) body.push(opts.body);
     return modal({ ui: 'Pop-up: Details', title: opts.title, body: body, buttons: opts.buttons });
@@ -1056,7 +1061,8 @@ window.UI = (function () {
   /**
    * A pop-up made on the spot (and removed once closed): title, body (an element, text or a list; a long one scrolls
    * inside; opened from another pop-up, that one steps aside and comes back when this one closes) and buttons ([{label, kind, onClick (return false to keep it open)}]; Close if
-   * none). note: muted text (or a link) on the footer's left. size: 'lg' for a wide one. Returns {el, body, close, buttons}.
+   * none). note: muted text (or a link) on the footer's left. size: 'lg' for a wide one. load: () => promise of its body (the
+   * loading bar under the title until it's there, as a card's). Returns {el, body, close, buttons, loading(done)}.
    */
   var shownModals = [];   // the kit's pop-ups showing (or stepped aside for one opened from them), newest last
   function modal(opts) {
@@ -1073,6 +1079,17 @@ window.UI = (function () {
     x.setAttribute('data-bs-dismiss', 'modal');
     x.setAttribute('aria-label', 'Close');
     head.appendChild(x);
+    // a loading bar under the title, as a card's (not a spinner): .loading() slides, .loading([2, 5]) fills,
+    // .loading(false) hides it; load: () => promise of the body: the bar until it's there
+    var bar = el('div', 'ui-card-bar d-none'), fillBar = el('div', 'ui-card-bar-fill');
+    bar.appendChild(fillBar);
+    head.appendChild(bar);
+    var loadingBar = function (done) {
+      bar.classList.toggle('d-none', done === false);
+      var known = typeof done === 'number' || Array.isArray(done);
+      bar.classList.toggle('ui-card-bar-unknown', done !== false && !known);
+      fillBar.style.width = known ? Math.round(100 * Math.min(1, Array.isArray(done) ? done[0] / done[1] : done)) + '%' : '';
+    };
     var body = fill(el('div', 'modal-body small'), opts.body);
     var foot = el('div', 'modal-footer');
     if (opts.note) foot.appendChild(fill(el('span', 'small text-muted me-auto ui-modal-note'), opts.note));
@@ -1115,7 +1132,12 @@ window.UI = (function () {
     } else {
       bs.show();
     }
-    return { el: m, body: body, close: close, buttons: made };
+    if (opts.load) {
+      loadingBar();
+      Promise.resolve(opts.load()).then(function (c) { body.replaceChildren(); fill(body, c); loadingBar(false); },
+        function () { body.replaceChildren(empty('Couldn\'t load it', 'Close it and try again.')); loadingBar(false); });
+    }
+    return { el: m, body: body, close: close, buttons: made, loading: function (done) { loadingBar(done); } };
   }
 
   /**
@@ -1663,7 +1685,7 @@ window.UI = (function () {
   function stat(label, value, note, kind) {
     var d = el('div', 'ui-stat border rounded px-3 py-2 h-100');
     d.appendChild(el('div', 'small text-muted', label));
-    d.appendChild(el('div', 'fs-4 fw-semibold' + (kind ? ' text-' + kind : ''), String(value)));
+    d.appendChild(fill(el('div', 'fs-4 fw-semibold' + (kind ? ' text-' + kind : '')), value && value.nodeType ? value : String(value)));   // (a badge, say)
     if (note) d.appendChild(el('div', 'small text-muted', note));
     return d;
   }

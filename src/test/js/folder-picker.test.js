@@ -13,7 +13,9 @@ test('FolderPicker: a folder that isn\'t there falls back to its parent, then ho
     ['/api/settings/storage/folders?dir=' + encodeURIComponent('/home/me/Documents')]: { status: 404, body: { error: 'Not there' } },
     '/api/settings/storage/folders?dir=': HOME } });
   const picked = w.FolderPicker.pick('/home/me/Documents/App');
-  assert.match(w.document.getElementById('folderPickerList').textContent, /Opening…/, 'not the last one\'s folders');
+  assert.strictEqual(w.document.getElementById('folderPickerList').textContent, '', 'not the last one\'s folders');
+  const bar = w.document.getElementById('folderPicker').querySelector('.modal-header .ui-card-bar');
+  assert.ok(!bar.classList.contains('d-none'), 'opening: the bar under the title, as a card\'s (no spinner)');
   w.document.getElementById('folderPickerOk').click();   // still opening: nothing happens
   await settle(); await settle();
   assert.match(w.document.getElementById('folderPickerList').textContent, /Documents/, 'home, in the end');

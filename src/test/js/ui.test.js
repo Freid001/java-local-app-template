@@ -906,3 +906,23 @@ test('UI.details: one record\'s facts as rows (a bold label, its value), a note 
   assert.match(m.el.textContent, /Due Wednesday\./);
   assert.strictEqual(m.el.querySelector('.ui-details-head'), null, 'no picture: that\'s a Profile');
 });
+
+test('pop-ups load as cards do: the bar under the title (no spinner) until load\'s content is there; Details as a list or a grid', async () => {
+  const { UI, document } = load(['ui.js']);
+  let done;
+  const m = UI.modal({ title: 'T', load: () => new Promise(r => { done = r; }) });
+  const bar = m.el.querySelector('.modal-header .ui-card-bar');
+  assert.ok(!bar.classList.contains('d-none') && bar.classList.contains('ui-card-bar-unknown'), 'sliding while it loads');
+  assert.strictEqual(m.body.querySelector('.ui-loading'), null, 'no spinner');
+  done('Text content.');
+  await new Promise(r => setTimeout(r, 0));
+  assert.strictEqual(m.body.textContent, 'Text content.');
+  assert.ok(bar.classList.contains('d-none'), 'gone once it\'s there');
+  m.loading([1, 4]);
+  assert.strictEqual(bar.querySelector('.ui-card-bar-fill').style.width, '25%', 'or fills, a step at a time');
+  const list = UI.details({ title: 'D', facts: [['Label', 'Value']] });
+  assert.ok(list.body.querySelector('.ui-rows'), 'a list by default');
+  const grid = UI.details({ title: 'D', view: 'grid', facts: [['Label', '10'], ['Label', UI.badge('Badge', 'success')]] });
+  assert.strictEqual(grid.body.querySelectorAll('.ui-grid .ui-stat').length, 2, 'or a Stat Tile each');
+  assert.ok(grid.body.querySelector('.ui-stat .badge'), 'a badge as a value');
+});

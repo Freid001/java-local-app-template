@@ -20,7 +20,6 @@ window.FolderPicker = (function () {
 
     var quick = el('div', 'mb-2'), path = el('div', 'mb-2 text-break'), list = el('div', 'mb-2');
     quick.id = 'folderPickerQuick'; path.id = 'folderPickerPath'; list.id = 'folderPickerList';
-    list.appendChild(UI.loading('Opening…'));   // (not the last one's folders)
     var newFolder = UI.text({ placeholder: 'New folder name', buttons: [UI.button('New Folder', { kind: 'outline', size: 'sm', onClick: makeFolder })] });
     newFolder.classList.add('mb-2');
     newFolder.input.id = 'folderPickerNewName';
@@ -46,11 +45,12 @@ window.FolderPicker = (function () {
       m.close();
     }
     function open(dir, fallback) {
-      F.getJson('/api/settings/storage/folders?dir=' + encodeURIComponent(dir || '')).then(draw).catch(function () {
+      m.loading();   // (the bar under the title, as a card's, while it opens)
+      F.getJson('/api/settings/storage/folders?dir=' + encodeURIComponent(dir || '')).then(function (f) { m.loading(false); draw(f); }).catch(function () {
         // not there (any more): the fallback, then home; only home failing says so
         if (fallback !== undefined) open(fallback, fallback ? '' : undefined);
         else if (dir) open('');
-        else notify('Couldn\'t open that folder.', 'warning');
+        else { m.loading(false); notify('Couldn\'t open that folder.', 'warning'); }
       });
     }
     function draw(f) {

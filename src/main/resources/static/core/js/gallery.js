@@ -34,7 +34,7 @@
     'Badges': 'A word or two of status.', 'Chips': 'Tags you can remove.', 'Progress Bars': 'How much is used.',
     'Stat Tiles': 'One number that matters, and what it means.', 'Figures': 'Labels and values, in a box.',
     'Empty and Loading': 'Nothing there yet, or on its way.',
-    'Basic': 'For most things.', 'Form': 'Add or edit a record.', 'Profile': 'Everything about one person or thing.', 'Folder Picker': 'Pick a folder or a .db file on this computer.', 'Details': 'One record\'s facts.', 'Confirmation': 'Asks before doing something.', 'Danger Confirmation': 'Asks before something that can\'t be undone.', 'Tooltip': 'A bit more, on hover.', 'Icons': 'The icons in the kit.'
+    'Basic': 'For most things.', 'Form': 'Add or edit a record.', 'Profile': 'Everything about one person or thing.', 'Folder Picker': 'Pick a folder or a .db file on this computer.', 'Details': 'One thing\'s facts: as a list, or a grid.', 'Loading': 'Its content once it\'s loaded: the bar under the title until then.', 'Confirmation': 'Asks before doing something.', 'Danger Confirmation': 'Asks before something that can\'t be undone.', 'Tooltip': 'A bit more, on hover.', 'Icons': 'The icons in the kit.'
   };
   /** Pieces as tiles in a grid (UI.grid), as Notifications: a dangerous one red, as its block would be. */
   function grid(rows) {
@@ -118,12 +118,13 @@
   // each of the app's pages (the top bar's links) opened out of sight, and the templates on it counted
   function usagePopUp() {
     var out = el('div');
-    UI.modal({ ui: 'Pop-up: Basic', title: 'Usage', size: 'lg', body: out });
+    var m = UI.modal({ ui: 'Pop-up: Basic', title: 'Usage', size: 'lg', body: out });
     var list = usagePages(), found = [], i = 0;
     if (!list.length) return out.replaceChildren(UI.empty('No pages', 'This app has no pages of its own in the top bar yet.'));
-    (function next() {
-      out.replaceChildren(UI.loading('Looking at ' + list[Math.min(i, list.length - 1)][0] + '… (' + (i + 1) + ' of ' + list.length + ')'));
-      if (i >= list.length) return usageShow(out, found, list.length);
+    (function next() {   // the bar under the title fills a page at a time (as a card's)
+      m.loading([i, list.length]);
+      if (i >= list.length) { m.loading(false); return usageShow(out, found, list.length); }
+      out.replaceChildren(UI.para('Looking at ' + list[i][0] + '… (' + (i + 1) + ' of ' + list.length + ')'));
       usageLook(list[i]).then(function (r) { found.push(r); i++; next(); });
     })();
   }
@@ -333,8 +334,13 @@
     ['Basic', function () {
       UI.modal({ title: 'Title', body: UI.para('Text content.') });
     }],
-    ['Details', function () {
+    ['Details', [['List', function () {
       UI.details({ title: 'Title', facts: [['Label', 'Value'], ['Label', 'Value'], ['Label', UI.badge('Badge', 'success')]], note: 'Text content.' });
+    }], ['Grid', function () {
+      UI.details({ title: 'Title', view: 'grid', facts: [['Label', '10'], ['Label', '20'], ['Label', UI.badge('Badge', 'success')]], note: 'Text content.' });
+    }]]],
+    ['Loading', function () {   // its body when it's there: the bar under the title until then (as a card's)
+      UI.modal({ title: 'Title', load: function () { return work(1500).then(function () { return UI.para('Text content.'); }); } });
     }],
     ['Profile', function () {
       UI.profile({ title: 'Title', subtitle: 'Subtitle', badges: [['Badge', 'success'], ['Badge', 'muted']],
@@ -363,7 +369,9 @@
     }]
   ];
   if (on('templates')) tabbed('Pop-ups', { tiles: grid(popupExamples.map(function (x) {
-    return [x[0], [UI.button('Try It', { kind: /^Danger/.test(x[0]) ? 'danger-block' : 'outline', size: 'sm', onClick: x[1] })]];
+    var kind = /^Danger/.test(x[0]) ? 'danger-block' : 'outline';
+    return [x[0], Array.isArray(x[1]) ? x[1].map(function (w) { return UI.button(w[0], { kind: kind, size: 'sm', onClick: w[1] }); })   // (several ways: a button each)
+      : [UI.button('Try It', { kind: kind, size: 'sm', onClick: x[1] })]];
   })) }, popupExamples);
 
   // ---------------------------------------------------------------- card templates (core/js/cards.js)

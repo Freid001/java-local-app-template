@@ -351,3 +351,6 @@ html[data-bs-theme=dark][data-theme=black] { --theme:#e9ecef !important; --theme
 
 /* blocks (Info, Danger...): small text wherever they sit, on a page or in a card */
 .ui-block { font-size:.875rem; }
+
+/* a pop-up's loading bar lies over its header's bottom edge, as a card's */
+.modal-header { position:relative; }
