@@ -60,7 +60,7 @@ test('Components page: the small pieces, in order, each row with its short note 
     });
     assert.strictEqual(sec.querySelectorAll('pre.ui-code').length, rows.length, name + ': a block of code for each row');
   }
-  assert.match(sectionOf(w, 'Toggles').querySelectorAll('pre.ui-code')[0].textContent, /^UI\.toggle\(\s*'galleryPeriod'/);
+  assert.match(sectionOf(w, 'Toggles').querySelectorAll('pre.ui-code')[0].textContent, /^UI\.toggle\(\s*'galleryToggle'/);
 });
 
 test('Templates page: the cards (titles without "A"), the theme picker and the pop-up kinds', async () => {
@@ -81,9 +81,9 @@ test('Templates page: the cards (titles without "A"), the theme picker and the p
   assert.strictEqual(w.document.getElementById('ex-usage').querySelectorAll('.card-footer .ui-usage').length, 2, 'the APIs\' usage in a footer, as in the betting app');
   assert.deepStrictEqual(w.document.getElementById('ex-info-danger-zones').querySelectorAll('.card-footer .alert').map(a => a.className.match(/alert-(info|danger)/)[1]),
     ['info', 'danger'], 'side by side');
-  assert.deepStrictEqual(w.document.getElementById('ex-info-danger-zones').querySelectorAll('.card-footer .alert button').map(b => b.textContent), ['Learn More', 'Delete All Records'],
+  assert.deepStrictEqual(w.document.getElementById('ex-info-danger-zones').querySelectorAll('.card-footer .alert button').map(b => b.textContent), ['Button', 'Delete'],
     'each zone has its button');
-  assert.match(w.document.getElementById('ex-updated-source').querySelector('.card-footer').textContent, /Updated 2 minutes agoSource: Example API/);
+  assert.match(w.document.getElementById('ex-updated-source').querySelector('.card-footer').textContent, /Updated 2 minutes agoSource: Source/);
   const loading = cardOf(w, 'Card');
   assert.deepStrictEqual(loading.querySelectorAll('.nav-link').map(b => b.textContent), ['Content', 'Fetch', 'Refresh', 'Stream']);
   assert.strictEqual(loading.querySelector('.card-header .ui-head-btn').title, 'Play', 'Play / Pause next to the title, on every tab');
@@ -100,11 +100,11 @@ test('Templates page: Card Table: search narrows it, totals add up', async () =>
   await settle();
   const card = cardOf(w, 'Card Table');
   const tfoot = card.querySelector('tfoot');
-  assert.match(tfoot.textContent, /Total.*58/);
+  assert.match(tfoot.textContent, /Total.*150/);
   const input = card.querySelector('.card-header input');
-  input.value = 'draft';
+  input.value = 'item 2';
   input.dispatchEvent(new w.Event('input'));
-  assert.strictEqual(card.querySelectorAll('tbody tr').length, 2);
+  assert.strictEqual(card.querySelectorAll('tbody tr').length, 1);
 });
 
 test('Templates page: Live: Play adds a line on top (NEW, +1), Pause stops the refresh', async () => {
@@ -134,15 +134,15 @@ test('Templates page: the Form pop-up: Save checks it first, then the pop-up clo
   const tile = w.document.querySelectorAll('#templates .ui-tile-box').find(t => t.querySelector('.ui-title').textContent === 'Form');
   tile.querySelector('button').click();
   const pop = w.document.body.children.filter(c => /\bmodal\b/.test(c.className)).pop();
-  assert.strictEqual(pop.querySelector('.modal-title').textContent, 'Add Record');
+  assert.strictEqual(pop.querySelector('.modal-title').textContent, 'Title');
   // its buttons where every pop-up's are: the footer, on the right, Cancel first, the main action last
-  assert.deepStrictEqual(pop.querySelector('.modal-footer').querySelectorAll('button').map(b => b.textContent), ['Cancel', 'Add Record']);
+  assert.deepStrictEqual(pop.querySelector('.modal-footer').querySelectorAll('button').map(b => b.textContent), ['Cancel', 'Save']);
   assert.ok(!pop.querySelector('.modal-body button.btn-theme'), 'none left in the form');
-  const save = pop.querySelectorAll('button').find(b => b.textContent === 'Add Record');
+  const save = pop.querySelectorAll('button').find(b => b.textContent === 'Save');
   save.click();
   assert.match(pop.textContent, /Needed\./);
   const [name, amount] = pop.querySelectorAll('input');
-  name.value = 'Record F'; amount.value = '25';
+  name.value = 'Text'; amount.value = '25';
   save.click();
   await new Promise(r => setTimeout(r, 700));
   assert.strictEqual(w.modals[w.modals.length - 1].shown, false, 'the pop-up closed');
@@ -172,7 +172,7 @@ test('Templates page: the footers in a card with its title, no content; Paginati
 test('Templates page: each templates section has Visual and Code tabs; Code shows each example\'s own code, under its title', async () => {
   const w = page();
   await settle();
-  for (const [name, count, first] of [['Cards', 5, /^Cards\.basic\(\{\s+title: 'Card',\s+image: \[picture, 'Hills and a sun'\],\s+tabs: \[/], ['Card Footers', 4, /^Footers\.updated\(\s+'Updated 2 minutes ago'/]]) {
+  for (const [name, count, first] of [['Cards', 5, /^Cards\.basic\(\{\s+title: 'Card',\s+image: \[picture, 'Image'\],\s+tabs: \[/], ['Card Footers', 4, /^Footers\.updated\(\s+'Updated 2 minutes ago'/]]) {
     const sec = sectionOf(w, name);
     assert.deepStrictEqual(sec.children[0].querySelectorAll('.nav-link').map(b => b.textContent), ['Visual', 'Code'], name);
     const code = sec.querySelectorAll('pre.ui-code');
@@ -194,14 +194,14 @@ test('Templates page: Pop-up and Notification Templates have Visual and Code tab
   assert.deepStrictEqual(pop.children[0].querySelectorAll('.nav-link').map(b => b.textContent), ['Visual', 'Code']);
   const popCode = pop.querySelectorAll('pre.ui-code').map(p => p.closest('.card').querySelector('.ui-title').textContent);
   assert.deepStrictEqual(popCode, ['Basic', 'Profile', 'Details', 'Form', 'Folder Picker', 'Confirmation', 'Danger Confirmation']);
-  assert.match(pop.querySelectorAll('pre.ui-code')[5].textContent, /^UI\.confirm\(\{\n  title: 'Archive Records',[^]*\}\)\.then\(function \(yes\)/);
+  assert.match(pop.querySelectorAll('pre.ui-code')[5].textContent, /^UI\.confirm\(\{\n  title: 'Title',[^]*\}\)\.then\(function \(yes\)/);
   const note = sectionOf(w, 'Notifications');
   const noteCode = note.querySelectorAll('pre.ui-code');
   assert.strictEqual(noteCode.length, 6, 'Info\'s three ways, then Success, Warning, Danger');
   const info = note.querySelectorAll('.card').find(c => c.querySelector('.ui-title') && c.querySelector('.ui-title').textContent === 'Info' && c.querySelector('pre.ui-code'));
   assert.deepStrictEqual(info.querySelectorAll('.nav-link').map(b => b.textContent), ['Notify', 'Progress', 'Steps'], 'Info\'s ways as tabs');
-  assert.match(info.querySelectorAll('pre.ui-code')[1].textContent, /^progress\('gallerySpin', 'Connecting…'\);/);
-  assert.strictEqual(noteCode[3].textContent, "notify('Saved.', 'success');");
+  assert.match(info.querySelectorAll('pre.ui-code')[1].textContent, /^progress\('galleryProgress', 'Loading…'\);/);
+  assert.strictEqual(noteCode[3].textContent, "notify('Success notification.', 'success');");
 });
 
 test('every template and component the overlay names has its example on these pages (its label opens it)', async () => {
@@ -234,4 +234,21 @@ test('Templates page: what templates are, and Usage (a pop-up: it looks at each 
   const pop = w.popUp();
   assert.strictEqual(pop.querySelector('.modal-title').textContent, 'Usage');
   assert.ok(pop.querySelector('.ui-empty, .ui-loading, table, [data-ui]'), 'something in it at once (no pages here: says so)');
+});
+
+test('Notifications: a Card Grid, a coloured tile each kind with its Try It; examples are plain placeholders (as Bootstrap\'s)', async () => {
+  const w = page();
+  await settle();
+  const sec = sectionOf(w, 'Notifications');
+  assert.strictEqual(sec.getAttribute('data-ui'), 'Card Grid');
+  const tiles = sec.querySelector('.tab-pane').querySelectorAll('.ui-tile-box');
+  assert.deepStrictEqual(tiles.map(t => t.querySelector('.ui-title').textContent), ['Info', 'Success', 'Warning', 'Danger']);
+  assert.deepStrictEqual(tiles.map(t => t.className.match(/alert-(\w+)/)[1]), ['info', 'success', 'warning', 'danger']);
+  assert.deepStrictEqual(tiles[0].querySelectorAll('button').map(b => b.textContent.trim()), ['Try It', 'Progress', 'Steps']);
+  for (const which of ['templates', 'components']) {
+    const p = which === 'templates' ? w : page('components');
+    await settle();
+    const shown = p.document.getElementById(which).querySelectorAll('.tab-pane').map(t => t.textContent).join(' ');
+    assert.doesNotMatch(shown, /Record|Archive|Backup|Example API|Hills/, which + ': no made-up content');
+  }
 });

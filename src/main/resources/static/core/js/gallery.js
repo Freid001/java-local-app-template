@@ -5,7 +5,8 @@
 //   card footers.
 // Every section and example has an id (section-cards, ex-card-table...): the overlay's labels open the page at
 // the example they name, which is brought into view and outlined for a moment.
-// The examples are made up and generic (records, items): the template knows nothing about any one app.
+// The examples are plain placeholders, as Bootstrap's own (Title, Subtitle, Text content, Button, Item 1, Option 1...):
+// the template knows nothing about any one app.
 (function () {
   var el = UI.el, root = document.getElementById('templates') || document.getElementById('components');
   if (!root) return;
@@ -46,12 +47,6 @@
     var list = UI.rows(rows.map(function (r) { return [r[0], r[1](), NOTES[r[0]]]; }));
     Array.prototype.forEach.call(list.querySelector('tbody').children, function (tr, i) { tr.id = exId(rows[i][0]); });
     tabbed(title, [list], rows);
-  }
-  /** A link that opens a pop-up (e.g. "what's this?"), not another page. */
-  function popupLink(inBlock) {
-    return UI.link('Opens Widget', '#', { inBlock: inBlock, onClick: function () {
-      UI.modal({ title: 'Pop-up', body: UI.block('info', null, 'Opened from a link: for a little more detail without leaving the page.') });
-    } });
   }
   /** Something that takes a while (a refresh, a save...): done after ms. */
   function work(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms || 1500); }); }
@@ -177,127 +172,118 @@
   // ---------------------------------------------------------------- components, a section each kind (as Card Inputs' tabs)
   if (on('components')) rowsSection('Toggles', [
     ['Toggle', function () {
-      return UI.toggle('galleryPeriod', [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']], 'week', function (v) {});
+      return UI.toggle('galleryToggle', [['1', 'Option 1'], ['2', 'Option 2'], ['3', 'Option 3']], '1', function (v) {});
     }],
     ['Sticky Toggle', function () {
-      var shown = UI.el('span', 'text-muted small');
-      return UI.inline([UI.multiToggle('galleryShow', [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live'],
-        function (v) { shown.textContent = 'Showing: ' + (v.join(', ') || 'nothing'); }), shown]);
+      return UI.multiToggle('galleryMulti', [['1', 'Option 1'], ['2', 'Option 2'], ['3', 'Option 3']], ['1', '2'], function (v) {});
     }],
     ['On | Off', function () { return UI.onOff('galleryOnOff', false, function (on) {}); }]
   ]);
   if (on('components')) rowsSection('Pickers', [
     ['Tick tiles', function () {
-      var picked = UI.el('span', 'text-muted small');
-      return UI.inline([UI.tiles('galleryExtras', [['a', 'Reminders', 'free'], ['b', 'Weekly summary', '1 call'], ['c', 'Backups']], ['a'],
-        function (v) { picked.textContent = 'Picked: ' + (v.join(', ') || 'none'); }), picked]);
+      return UI.tiles('galleryTiles', [['1', 'Option 1', 'Note'], ['2', 'Option 2', 'Note'], ['3', 'Option 3']], ['1'], function (v) {});
     }],
-    ['Drop-down', function () { return UI.select([['a', 'Option A'], ['b', 'Option B']], 'a'); }],
+    ['Drop-down', function () { return UI.select([['1', 'Option 1'], ['2', 'Option 2'], ['3', 'Option 3']], '1'); }],
     ['Choices', function () {
-      return [UI.choice('galleryPlace', 'a', 'Documents (recommended)', 'C:\\Users\\you\\Documents\\App\\app.db', true),
-        UI.choice('galleryPlace', 'b', 'OneDrive (synced)', 'C:\\Users\\you\\OneDrive\\Documents\\App\\app.db', false, 'Existing data found: it will be used')];
+      return [UI.choice('galleryChoice', '1', 'Option 1', 'Its description.', true),
+        UI.choice('galleryChoice', '2', 'Option 2', 'Its description.', false, 'A note about it.')];
     }]
   ]);
   if (on('components')) rowsSection('Inputs', [
-    ['Text', function () { return UI.text({ placeholder: 'Type something', buttons: [UI.button('Save', { size: 'sm' })] }); }],
-    ['Hidden', function () { return UI.text({ value: 'abcd1234secret', mask: true, buttons: [UI.button('Remove', { size: 'sm', kind: 'outline' })] }); }],
+    ['Text', function () { return UI.text({ placeholder: 'Text', buttons: [UI.button('Button', { size: 'sm' })] }); }],
+    ['Hidden', function () { return UI.text({ value: 'secret', mask: true, buttons: [UI.button('Button', { size: 'sm', kind: 'outline' })] }); }],
     ['Money', function () { return UI.number({ value: 10, prefix: '£', min: 0, step: 1 }); }],
-    ['Date', function () { return UI.date('2026-11-30'); }],
-    ['Search', function () { return UI.search('Search records', function (text) {}); }],
-    ['Folder Picker', function () { return UI.pathPicker({ placeholder: 'Press Browse… to pick a folder' }); }],   // (as Settings › Storage)
+    ['Date', function () { return UI.date('2026-01-01'); }],
+    ['Search', function () { return UI.search('Search', function (text) {}); }],
+    ['Folder Picker', function () { return UI.pathPicker({ placeholder: 'Folder' }); }]
   ]);
   if (on('components')) rowsSection('Forms', [
-    ['Rows', function () {   // Settings-style rows: a name, the control, a note (what Card Inputs and a Form are made of)
-      return UI.rows([['Sounds', UI.onOff('galleryRowsSounds', true, function () {}), 'Plays a sound.'], ['Name', UI.text({ placeholder: 'Its name' })]]);
+    ['Rows', function () {
+      return UI.rows([['Label', UI.onOff('galleryRowsOnOff', true, function () {}), 'Note.'], ['Label', UI.text({ placeholder: 'Text' }), 'Note.']]);
     }],
-    ['Form', function () {   // fields checked on Save, then saved (in a card, or a pop-up: Pop-ups › Form)
-      return UI.form({ saveLabel: 'Save', fields: [{ key: 'name', label: 'Name', required: true, placeholder: 'Its name' }],
-        onSave: function (v) { return work(400).then(function () { notify('Saved ' + v.name + '.', 'success'); }); } });
+    ['Form', function () {
+      return UI.form({ saveLabel: 'Save', fields: [{ key: 'text', label: 'Label', required: true, placeholder: 'Text' }],
+        onSave: function (v) { return work(400).then(function () { notify('Saved.', 'success'); }); } });
     }]
   ]);
   if (on('components')) rowsSection('Buttons', [
     ['Styles', function () {
-      return UI.inline([UI.button('Save'), UI.button('Edit', { kind: 'outline' }), UI.button('Cancel', { kind: 'secondary' }),
-        UI.button('Delete', { kind: 'danger' })]);
+      return UI.inline([UI.button('Primary'), UI.button('Outline', { kind: 'outline' }), UI.button('Secondary', { kind: 'secondary' }),
+        UI.button('Danger', { kind: 'danger' })]);
     }],
     ['Small', function () {
-      return UI.inline([UI.button('Refresh', { size: 'sm', icon: 'refresh', title: 'Click: busy for a moment',
-          onClick: function () { return work(2000).then(function () { notify('Refreshed.', 'success'); }); } }),
-        UI.button('Add', { size: 'sm', kind: 'outline', icon: 'plus' }), UI.button('Turned off', { size: 'sm', disabled: true })]);
+      return UI.inline([UI.button('Button', { size: 'sm', icon: 'refresh', onClick: function () { return work(2000); } }),
+        UI.button('Button', { size: 'sm', kind: 'outline', icon: 'plus' }), UI.button('Disabled', { size: 'sm', disabled: true })]);
     }],
     ['Icon Button', function () {
-      var title = UI.el('div', 'fw-semibold', 'Usage');
-      title.appendChild(UI.iconButton('info', 'What this is', function () {
-        UI.modal({ title: 'Usage', body: UI.block('info', null, 'A little more about it: opened from the ⓘ next to its title.') });
-      }));
+      var title = UI.el('div', 'fw-semibold', 'Title');
+      title.appendChild(UI.iconButton('info', 'More', function () { UI.modal({ title: 'Title', body: UI.para('Text content.') }); }));
       return title;
     }],
     ['Links', function () {
-      return UI.inline([UI.link('Opens Page', '/ui/templates'), UI.link('Opens New Tab', 'https://github.com', { external: true }),
-        UI.link('Opens Widget', '#', { onClick: function () { UI.modal({ title: 'Pop-up', body: UI.block('info', null, 'Opened from a link.') }); } })]);
+      return UI.inline([UI.link('Page Link', '/ui/templates'), UI.link('New Tab Link', 'https://getbootstrap.com', { external: true }),
+        UI.link('Pop-up Link', '#', { onClick: function () { UI.modal({ title: 'Title', body: UI.para('Text content.') }); } })]);
     }]
   ]);
   if (on('components')) rowsSection('Text', [
-    ['Sub-headings and Text', function () {   // a Card's parts: a Heading and its Text
-      return [UI.heading('Sub-heading'), UI.para('Its content.'), UI.heading('Another Part'), UI.para('More of its content.')];
+    ['Sub-headings and Text', function () {
+      return [UI.heading('Subtitle'), UI.para('Text content.'), UI.heading('Subtitle'), UI.para('Text content.')];
     }]
   ]);
   if (on('components')) rowsSection('Blocks', [
-    ['Blocks', function () {   // coloured boxes with a title and points: what the Info and Danger Zones are made of
-      return UI.columns([UI.block('info', 'Info', ['Good to know before changing the settings above.']),
-        UI.block('success', 'Success', ['Saved, and backed up.']), UI.block('warning', 'Warning', ['3 records need a look.']),
-        UI.block('danger', 'Danger', ['Deletes every record', ['This can\'t be undone!', true]])]);
+    ['Blocks', function () {
+      return UI.columns([UI.block('info', 'Info', ['Text content.']), UI.block('success', 'Success', ['Text content.']),
+        UI.block('warning', 'Warning', ['Text content.']), UI.block('danger', 'Danger', ['Text content.', ['Bold text.', true]])]);
     }],
-    ['Boxes', function () {   // plain boxes side by side (a Confirmation pop-up's: what it does and what it keeps)
-      return UI.boxes([UI.box('Archives', ['Records before 2026']), UI.box('Keeps', ['This year\'s records', 'Your settings'])]);
+    ['Boxes', function () {
+      return UI.boxes([UI.box('Title', ['Item 1', 'Item 2']), UI.box('Title', ['Item 1', 'Item 2'])]);
     }]
   ]);
   if (on('components')) rowsSection('Tiles', [
     ['Stat Tiles', function () {
-      return UI.grid([UI.stat('Records', '128', 'this month'), UI.stat('Done', '96', 'of 128', 'success'), UI.stat('Overdue', '2', 'need a look', 'danger')], 9);
+      return UI.grid([UI.stat('Title', '10', 'Subtitle'), UI.stat('Title', '20', 'Subtitle', 'success'), UI.stat('Title', '30', 'Subtitle', 'danger')], 9);
     }],
     ['Figures', function () {
-      return UI.columns([UI.figures('This Month', [['Entries', 12], ['Per week', '3.0', ['Good', 'success']], ['Missed', 1]]),
-        UI.figures('This Year', [['Entries', 140], ['Per week', '2.9', ['Good', 'success']]])]);
+      return UI.columns([UI.figures('Title', [['Label', 1], ['Label', 2, ['Badge', 'success']], ['Label', 3]]),
+        UI.figures('Title', [['Label', 1], ['Label', 2]])]);
     }],
-    ['Tiles in a Grid', function () {   // what Card Grid's made of
-      return UI.grid([UI.tile({ title: 'Records', note: '128 saved' }), UI.tile({ title: 'Sync', note: 'Syncing now', kind: 'info' })], 9);
+    ['Tiles in a Grid', function () {
+      return UI.grid([UI.tile({ title: 'Title', note: 'Text content.' }), UI.tile({ title: 'Title', note: 'Text content.', kind: 'info' })], 9);
     }],
-    ['Carousel', function () {   // the same tiles, one at a time (Card Grid's other view)
-      return UI.carousel([{ title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' }]);
+    ['Carousel', function () {
+      return UI.carousel([{ title: 'Title', note: 'Text content.' }, { title: 'Title', note: 'Text content.', kind: 'info' }]);
     }]
   ]);
   if (on('components')) rowsSection('Data', [
-    ['Table', function () {   // click a heading to sort; search, totals, pages and a new row's glow too (Card Table)
-      return UI.table({ sort: ['count', 'desc'], columns: [{ key: 'name', label: 'Name' }, { key: 'count', label: 'Count', align: 'end' }],
-        rows: [{ name: 'Record A', count: 12 }, { name: 'Record B', count: 30 }, { name: 'Record C', count: 8 }] });
+    ['Table', function () {
+      return UI.table({ columns: [{ key: 'name', label: 'Name' }, { key: 'value', label: 'Value', align: 'end' }],
+        rows: [{ name: 'Item 1', value: 10 }, { name: 'Item 2', value: 20 }, { name: 'Item 3', value: 30 }] });
     }],
-    ['Chart', function () {   // bars, a line or a pie; hover for each value (Card Chart)
-      return UI.chart({ type: 'bar', labels: ['Jun', 'Jul', 'Aug', 'Sep'], values: [12, 28, 19, 24], notes: [null, 'The most', null, null] });
+    ['Chart', function () {
+      return UI.chart({ type: 'bar', labels: ['A', 'B', 'C', 'D'], values: [10, 30, 20, 25] });
     }],
-    ['Timeline', function () {   // what's happened, newest first (a Card's Stream tab adds to it live)
-      return UI.timeline([{ time: '09:12', text: 'Backup finished', kind: 'theme' }, { time: '09:05', text: 'Record added', detail: 'Record E', initials: 'AM', kind: 'success' }]);
+    ['Timeline', function () {
+      return UI.timeline([{ time: '09:10', text: 'Title', kind: 'theme' }, { time: '09:00', text: 'Title', detail: 'Subtitle', initials: 'AB', kind: 'success' }]);
     }],
-    ['Usage', function () {   // an API's allowance: green, yellow from 75%, red from 90% (Card Footers › Usage)
-      return UI.usage({ api: 'Example API Usage', level: ['Low Usage', 'success', 'About 20 refreshes a day'], costs: [['2 calls per refresh']],
-        used: 40, limit: 100, text: '40 of 100 calls used · 60 left', right: ['12 more refreshes today', 'About 20 a day'] });
+    ['Usage', function () {
+      return UI.usage({ api: 'Title', level: ['Low', 'success', 'Text content.'], costs: [['Text content.']],
+        used: 40, limit: 100, text: '40 of 100 used · 60 left', right: ['Text content.', 'Subtitle'] });
     }]
   ]);
   if (on('components')) rowsSection('Badges and Chips', [
     ['Badges', function () {
-      return UI.inline([UI.badge('Theme', 'theme'), UI.badge('Done', 'success'), UI.badge('Due soon', 'warning'), UI.badge('Overdue', 'danger'),
-        UI.badge('New', 'info'), UI.badge('Draft', 'muted')]);
+      return UI.inline([UI.badge('Theme', 'theme'), UI.badge('Success', 'success'), UI.badge('Warning', 'warning'), UI.badge('Danger', 'danger'),
+        UI.badge('Info', 'info'), UI.badge('Muted', 'muted')]);
     }],
-    ['Chips', function () { return UI.inline([UI.chip('Work', function () {}), UI.chip('Home', function () {}), UI.chip('Can\'t remove')]); }],
-    ['Tooltip', function () { return UI.tooltip(UI.badge('Hover me', 'info'), 'A tooltip:\nsays a bit more on hover'); }]
+    ['Chips', function () { return UI.inline([UI.chip('Chip', function () {}), UI.chip('Chip', function () {}), UI.chip('Chip')]); }],
+    ['Tooltip', function () { return UI.tooltip(UI.badge('Hover me', 'info'), 'Tooltip text.'); }]
   ]);
   if (on('components')) rowsSection('Progress and Empty', [
     ['Progress Bars', function () {
-      return [UI.progressBar(40, 100, '40 of 100 calls used · 60 left', ['About 3 a day', 'At this rate']),
-        UI.progressBar(80, 100, '80 of 100 used'), UI.progressBar(95, 100, '95 of 100 used')];
+      return [UI.progressBar(40, 100, '40 of 100'), UI.progressBar(80, 100, '80 of 100'), UI.progressBar(95, 100, '95 of 100')];
     }],
     ['Empty and Loading', function () {
-      return UI.inline([UI.empty('No records yet', 'Add one to get started.', UI.button('Add Record', { size: 'sm', icon: 'plus' })), UI.loading()]);
+      return UI.inline([UI.empty('Title', 'Text content.', UI.button('Button', { size: 'sm' })), UI.loading()]);
     }]
   ]);
   if (on('components')) rowsSection('Icons', [
@@ -309,108 +295,71 @@
       }));
     }]
   ]);
-  // ---------------------------------------------------------------- notification templates
-  // each kind once: its block says when to use it (as a block on the page), and its buttons show its notifications
-  function buttonsRow(list) { var d = el('div', 'd-flex flex-wrap align-items-center gap-2'); list.forEach(function (x) { d.appendChild(x); }); return d; }
-  var importing = function () {
-    var steps = 5, n = 0;
-    progress('galleryBar', 'Importing… 0 of ' + steps, [0, steps]);
+  // ---------------------------------------------------------------- notification templates: a Card Grid, a tile each kind
+  var notifyInfo = function () { notify('Info notification.', 'info'); };
+  var notifySuccess = function () { notify('Success notification.', 'success'); };
+  var notifyWarning = function () { notify('Warning notification.', 'warning'); };
+  var notifyDanger = function () { notify('Danger notification.', 'danger'); };
+  var notifyProgress = function () {   // how long isn't known: the bar slides
+    progress('galleryProgress', 'Loading…');
+    return work(2500).then(function () { progress('galleryProgress', null); notify('Done.', 'success'); });
+  };
+  var notifySteps = function () {   // how far it's got is known: the bar fills up
+    var n = 0;
+    progress('gallerySteps', 'Step 0 of 5', [0, 5]);
     return new Promise(function (resolve) {
       var timer = setInterval(function () {
-        n++;
-        progress('galleryBar', 'Importing… ' + n + ' of ' + steps, [n, steps]);
-        if (n === steps) { clearInterval(timer); setTimeout(resolve, 400); }
+        progress('gallerySteps', 'Step ' + (++n) + ' of 5', [n, 5]);
+        if (n === 5) { clearInterval(timer); setTimeout(resolve, 400); }
       }, 700);
-    }).then(function () { progress('galleryBar', null); notify('Imported 5 files.', 'success'); });
+    }).then(function () { progress('gallerySteps', null); notify('Done.', 'success'); });
   };
-  var connecting = function () {
-    progress('gallerySpin', 'Connecting…');
-    return work(2500).then(function () { progress('gallerySpin', null); notify('Connected.', 'success'); });
-  };
-  var notifyInfo = function () { notify('3 new records since yesterday.', 'info'); };
-  var notifySuccess = function () { notify('Saved.', 'success'); };
-  var notifyWarning = function () { notify('Done, but 2 records were skipped.', 'warning'); };
-  var notifyDanger = function () { notify('Couldn\'t reach the server. Check your connection and try again.', 'danger'); };
-  var kinds = [
-    ['info', 'Info', [{ text: 'Use this for:', points: ['something good to know', 'something that takes a while (connecting, importing)'] },
-      { text: 'Progress:', points: ['a bar along the bottom', 'sliding while it isn\'t known how long it\'ll take', 'filling up once it\'s known how far it\'s got'] }, { text: 'Notification:', points: ['clears after 5 seconds'] }],
-      [UI.button('Try It', { kind: 'info', size: 'sm', onClick: notifyInfo }),
-       UI.button('Try Progress', { kind: 'info', size: 'sm', title: 'How long isn\'t known: the bar slides', onClick: connecting }),
-       UI.button('Try Steps', { kind: 'info', size: 'sm', title: 'How far it\'s got is known: the bar fills up in steps', onClick: importing })]],
-    ['success', 'Success', [{ text: 'Use this for:', points: ['something that worked (saved, refreshed, imported)'] }, { text: 'Notification:', points: ['clears after 5 seconds'] }],
-      [UI.button('Try It', { kind: 'success', size: 'sm', onClick: notifySuccess })]],
-    ['warning', 'Warning', [{ text: 'Use this for:', points: ['done, but with a problem worth knowing', 'something coming up (an allowance nearly used)'] },
-      { text: 'Notification:', points: ['clears after 10 seconds'] }],
-      [UI.button('Try It', { kind: 'warning', size: 'sm', onClick: notifyWarning })]],
-    ['danger', 'Danger', [{ text: 'Use this for:', points: ['something that failed (say what, and what to do)', 'before something that can\'t be undone'] },
-      { text: 'Notification:', points: ['stays until closed'] }],
-      [UI.button('Try It', { kind: 'danger-block', size: 'sm', onClick: notifyDanger })]]
+  var notifications = [
+    ['Info', 'info', 'Clears after 5 seconds.', [['Try It', notifyInfo], ['Progress', notifyProgress], ['Steps', notifySteps]]],
+    ['Success', 'success', 'Clears after 5 seconds.', [['Try It', notifySuccess]]],
+    ['Warning', 'warning', 'Clears after 10 seconds.', [['Try It', notifyWarning]]],
+    ['Danger', 'danger', 'Stays until closed.', [['Try It', notifyDanger]]]
   ];
-  var blocks = el('div', 'row g-2 mb-2');
-  kinds.forEach(function (k) {
-    var col = el('div', 'col-md-6');
-    col.id = exId(k[1]);   // ex-info, ex-success...
-    var buttons = buttonsRow(k[3]);
-    // its links, in the block's colour, as the last point
-    var points = k[2].concat([{ text: 'Links:', points: [UI.link('Opens Page', '/ui/templates', { inBlock: true }),
-      UI.link('Opens New Tab', 'https://github.com', { inBlock: true, external: true }), popupLink(true)] }]);
-    var blk = UI.block(k[0], k[1], points, buttons);
-    // the buttons at the bottom of the block (blocks side by side are the same height), with room above them
-    blk.classList.add('d-flex', 'flex-column');
-    buttons.classList.replace('mt-2', 'mt-auto');
-    buttons.classList.add('pt-3');
-    // top right: the icon its notification has (as in the notifications top right of the page)
-    var head = blk.firstElementChild;
-    head.classList.add('d-flex', 'align-items-center', 'justify-content-between', 'gap-2');
-    head.appendChild(svgIcon(k[0]));
-    blk.classList.add('h-100', 'mb-0');
-    col.appendChild(blk);
-    blocks.appendChild(col);
-  });
-  if (on('templates')) tabbed('Notifications', [blocks], [
-    ['Info', [['Notify', notifyInfo], ['Progress', connecting], ['Steps', importing]]],
+  if (on('templates')) tabbed('Notifications', { tiles: notifications.map(function (n) {
+    return { title: n[0], note: n[2], kind: n[1], buttons: n[3].map(function (b) {
+      return UI.button(b[0], { kind: n[1] === 'danger' ? 'danger-block' : n[1], size: 'sm', onClick: b[1] });
+    }) };
+  }) }, [['Info', [['Notify', notifyInfo], ['Progress', notifyProgress], ['Steps', notifySteps]]],
     ['Success', notifySuccess], ['Warning', notifyWarning], ['Danger', notifyDanger]]);
 
   // ---------------------------------------------------------------- pop-up templates
   // each pop-up is one call; Try It runs it, and the Code tab shows it
   var popupExamples = [
     ['Basic', function () {
-      UI.modal({ title: 'Basic', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
-        UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/ui/templates'))])] });
+      UI.modal({ title: 'Title', body: UI.para('Text content.') });
     }],
     ['Profile', function () {
-      UI.profile({ title: 'Example Project', subtitle: 'Created March 2026', badges: [['On Track', 'success'], ['Due June', 'muted']],
-        facts: [['Owner', 'You'], ['Items', 50], ['Due', '30 Jun']],
-        stats: [['Done', '60%', 'of items', 'success'], ['Open', 20, 'items'], ['Days Left', 42, 'until due']],
-        tabs: [['This Month', [{ title: 'Tasks', rows: [['Done', 12], ['Open', 5, ['Due Soon', 'warning']], ['Overdue', 1, ['Late', 'danger']]] },
-          { title: 'Time', rows: [['Hours', 36], ['Per Week', 9]] }]],
-          ['Overall', [{ title: 'Tasks', rows: [['Done', 30], ['Open', 20, ['On Track', 'success']]] }]]] });
+      UI.profile({ title: 'Title', subtitle: 'Subtitle', badges: [['Badge', 'success'], ['Badge', 'muted']],
+        facts: [['Label', 'Value'], ['Label', 'Value']],
+        stats: [['Title', '10', 'Subtitle', 'success'], ['Title', '20', 'Subtitle'], ['Title', '30', 'Subtitle']],
+        tabs: [['Tab 1', [{ title: 'Title', rows: [['Label', 1], ['Label', 2, ['Badge', 'warning']]] }, { title: 'Title', rows: [['Label', 3]] }]],
+          ['Tab 2', [{ title: 'Title', rows: [['Label', 4], ['Label', 5]] }]]] });
     }],
     ['Details', function () {
-      UI.details({ title: 'Order #1042', facts: [['Placed', '28 Nov 2026'], ['Customer', 'Alex Morgan'], ['Items', 3],
-        ['Total', '£84.50'], ['Status', UI.badge('Dispatched', 'success')]], note: 'Delivery expected on Wednesday.' });
+      UI.details({ title: 'Title', facts: [['Label', 'Value'], ['Label', 'Value'], ['Label', UI.badge('Badge', 'success')]], note: 'Text content.' });
     }],
     ['Form', function () {
-      var m = UI.modal({ title: 'Add Record', buttons: [], body: UI.form({
-        fields: [{ key: 'name', label: 'Name', required: true, placeholder: 'Its name' },
-          { key: 'count', label: 'Count', type: 'number', required: true, placeholder: '0' }, { key: 'date', label: 'Date', type: 'date' },
-          { key: 'type', label: 'Type', type: 'select', options: [['Draft', 'Draft'], ['Done', 'Done'], ['New', 'New']] }],
-        values: { date: new Date().toISOString().slice(0, 10) }, saveLabel: 'Add Record',
-        onCancel: function () { m.close(); },
-        onSave: function (v) { return work(600).then(function () { m.close(); notify('Added ' + v.name + '.', 'success'); }); } }) });
+      var m = UI.modal({ title: 'Title', buttons: [], body: UI.form({
+        fields: [{ key: 'text', label: 'Label', required: true, placeholder: 'Text' }, { key: 'number', label: 'Label', type: 'number', placeholder: '0' },
+          { key: 'date', label: 'Label', type: 'date' }, { key: 'option', label: 'Label', type: 'select', options: [['1', 'Option 1'], ['2', 'Option 2']] }],
+        saveLabel: 'Save', onCancel: function () { m.close(); },
+        onSave: function (v) { return work(600).then(function () { m.close(); notify('Saved.', 'success'); }); } }) });
     }],
-    ['Folder Picker', function () {   // this computer's folders: pick one, or a .db file (Settings › Storage › Browse…)
+    ['Folder Picker', function () {
       FolderPicker.pick('').then(function (path) { notify(path ? 'Picked ' + path : 'Cancelled.', path ? 'success' : 'info'); });
     }],
     ['Confirmation', function () {
-      UI.confirm({ title: 'Archive Records', block: ['Archives last year\'s records', 'Keeps this year\'s'], ok: 'Archive Records',
-        boxes: [UI.box('Archives', ['Records before 2026']), UI.box('Keeps', ['This year\'s records', 'Your settings'])] })
-        .then(function (yes) { notify(yes ? 'You said yes.' : 'Cancelled.', yes ? 'success' : 'info'); });
+      UI.confirm({ title: 'Title', block: ['Text content.'], ok: 'Confirm', boxes: [UI.box('Title', ['Item 1']), UI.box('Title', ['Item 2'])] })
+        .then(function (yes) { notify(yes ? 'Confirmed.' : 'Cancelled.', yes ? 'success' : 'info'); });
     }],
     ['Danger Confirmation', function () {
-      UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
-        ok: 'Delete All Records', typeToConfirm: 'DELETE' })
-        .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the templates page).' : 'Cancelled.', yes ? 'warning' : 'info'); });
+      UI.confirm({ title: 'Title', danger: true, block: ['Text content.', ['Bold text.', true]], ok: 'Delete', typeToConfirm: 'DELETE' })
+        .then(function (yes) { notify(yes ? 'Deleted.' : 'Cancelled.', yes ? 'warning' : 'info'); });
     }]
   ];
   if (on('templates')) tabbed('Pop-ups', { tiles: grid(popupExamples.map(function (x) {
@@ -426,82 +375,56 @@
     '<rect width="150" height="150" fill="#1f2a44"/><circle cx="108" cy="38" r="14" fill="#f4f1de"/><circle cx="114" cy="34" r="12" fill="#1f2a44"/>' +
     '<circle cx="30" cy="30" r="1.5" fill="#fff"/><circle cx="60" cy="18" r="1.2" fill="#fff"/><circle cx="80" cy="45" r="1" fill="#fff"/>' +
     '<path d="M0 150 L50 70 L90 125 L120 90 L150 150 Z" fill="#3c5a48"/></svg>');   // (the same hills at night)
-  /** The example's data, as it changes: day, then night, then day... (each load or refresh gets the other one). */
+  /** What a Fetch or Refresh gets: the other picture (day, night...), and when. */
   var turn = 0;
   function nextView(how) {
     var day = turn++ % 2 === 0;
-    return { image: [day ? night : picture, day ? 'Hills at night' : 'Hills and a sun'],
-      parts: [[day ? 'Night' : 'Day', (day ? 'The moon is up' : 'The sun is up') + ': ' + how + ' at ' + new Date().toTimeString().slice(0, 8) + '.'],
-        ['Another Part', day ? 'Each time, it gets the other one.' : 'More of its content.']] };
+    return { image: [day ? night : picture, 'Image'],
+      parts: [['Subtitle', how + ' at ' + new Date().toTimeString().slice(0, 8) + '.'], ['Subtitle', 'Text content.']] };
   }
-  var count = function (v) { return String(Math.round(v)); };
-  var months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], added = [31, 28, 36, 24, 29, 23];
-  var about = function (name) {
-    return function () { UI.modal({ title: name, body: UI.block('info', null, ['What it\'s for, its plans, and getting a key.']) }); };
-  };
-  /** The same settings rows for the three Card Inputs templates (names kept apart, so each is its own). */
-  var EVENTS = [
-    { text: 'Record added', detail: 'Record F', initials: 'JS', kind: 'success', flash: true },
-    { text: 'Reminder sent', detail: 'Weekly summary', kind: 'info' },
-    { text: 'Backup finished', kind: 'theme' }, { text: 'Note changed', detail: 'Alex', initials: 'AM' },
-    { text: 'Sync is slow', kind: 'warning' }, { text: 'Upload failed', detail: 'photo.jpg', kind: 'danger', flash: true }];
+  var KINDS = ['success', 'info', 'theme', null, 'warning', 'danger'];
   var cardExamples = [
-    function () { return Cards.basic({ title: 'Card', image: [picture, 'Hills and a sun'], tabs: [   // tabs, image: optional
-      ['Content', [['Sub-heading', 'Its content, there to start with.'], ['Another Part', 'More of its content.']]],
-      // a tab can load when it's opened: once (load) or in steps (steps), refresh on a timer (refresh), or stream (live)
-      { label: 'Fetch', steps: 5, step: function () { return work(500); }, again: true,   // again: click it to load it again
-        done: function () { return nextView('loaded in 5 steps'); } },   // its parts and a new picture
-      { label: 'Refresh', refresh: { every: 10000, load: function () {   // fetched again every 10 seconds, replacing it
-        return work(600).then(function () { return nextView('refreshed'); }); } } },
-      { label: 'Stream', live: { every: 6000, max: 30, items: [{ time: '09:12', text: 'Backup finished', kind: 'theme' },
-        { time: '09:05', text: 'Record added', detail: 'Record E', initials: 'AM', kind: 'success' }],
-        next: function (n) {
-          var e = EVENTS[n % EVENTS.length];
-          return { time: new Date().toTimeString().slice(0, 5), text: e.text, detail: e.detail, initials: e.initials, kind: e.kind, flash: e.flash };
-        } } }] }); },
-    function () { return Cards.table({ title: 'Card Table', sort: ['name', 'asc'], totals: true,
+    function () { return Cards.basic({ title: 'Card', image: [picture, 'Image'], tabs: [
+      ['Content', [['Subtitle', 'Text content.'], ['Subtitle', 'Text content.']]],
+      { label: 'Fetch', steps: 5, step: function () { return work(500); }, again: true, done: function () { return nextView('Loaded'); } },
+      { label: 'Refresh', refresh: { every: 10000, load: function () { return work(600).then(function () { return nextView('Refreshed'); }); } } },
+      { label: 'Stream', live: { every: 6000, max: 30, items: [{ time: '09:10', text: 'Title', kind: 'theme' }, { time: '09:00', text: 'Title', detail: 'Subtitle', kind: 'success' }],
+        next: function (n) { return { time: new Date().toTimeString().slice(0, 5), text: 'Title', detail: 'Subtitle', kind: KINDS[n % KINDS.length] }; } } }] }); },
+    function () { return Cards.table({ title: 'Card Table', totals: true,
       columns: [{ key: 'name', label: 'Name' }, { key: 'type', label: 'Type', render: function (v) { return UI.badge(v, 'muted'); } },
-        { key: 'count', label: 'Count', align: 'end', total: true }],
-      rows: [{ name: 'Record A', type: 'Done', count: 12 }, { name: 'Record B', type: 'Draft', count: 8 },
-        { name: 'Record C', type: 'Done', count: 30 }, { name: 'Record D', type: 'Draft', count: 3 }, { name: 'Record E', type: 'New', count: 5 }] }); },
+        { key: 'value', label: 'Value', align: 'end', total: true }],
+      rows: [{ name: 'Item 1', type: 'Badge', value: 10 }, { name: 'Item 2', type: 'Badge', value: 20 }, { name: 'Item 3', type: 'Badge', value: 30 },
+        { name: 'Item 4', type: 'Badge', value: 40 }, { name: 'Item 5', type: 'Badge', value: 50 }] }); },
     function () { return Cards.chart({ title: 'Card Chart', views: [
-      { label: 'Bars', type: 'bar', title: 'Records per month', labels: months, values: added, format: count },
-      { label: 'Trend', type: 'line', title: 'Records per month', labels: months, values: added, format: count },
-      { label: 'Pie', type: 'pie', title: 'November by type', labels: ['Done', 'Draft', 'New', 'Other'], values: [120, 65, 30, 15], format: count }] }); },
-    function () { return Cards.inputs({ title: 'Card Inputs', tabs: [   // a row each: its name, the input, a note under it
+      { label: 'Bars', type: 'bar', title: 'Title', labels: ['A', 'B', 'C', 'D', 'E', 'F'], values: [10, 30, 20, 25, 15, 35] },
+      { label: 'Line', type: 'line', title: 'Title', labels: ['A', 'B', 'C', 'D', 'E', 'F'], values: [10, 30, 20, 25, 15, 35] },
+      { label: 'Pie', type: 'pie', title: 'Title', labels: ['A', 'B', 'C', 'D'], values: [40, 30, 20, 10] }] }); },
+    function () { return Cards.inputs({ title: 'Card Inputs', tabs: [
       ['Toggles', { rows: [
-        ['Sounds', UI.onOff('cardSounds', true, function () {}), 'On | Off: turn one thing on or off.'],
-        ['Refresh', UI.toggle('cardRefresh', [[1, '1 min'], [5, '5 min'], [15, '15 min'], [0, 'Off']], 5, function () {}), 'Toggle: one of a few.'],
-        ['Show', UI.multiToggle('cardShow', [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live']),
-          'Sticky Toggle: several, remembered next time.']] }],
+        ['Label', UI.onOff('cardOnOff', true, function () {}), 'On | Off.'],
+        ['Label', UI.toggle('cardToggle', [['1', 'Option 1'], ['2', 'Option 2'], ['3', 'Option 3']], '1', function () {}), 'Toggle.'],
+        ['Label', UI.multiToggle('cardMulti', [['1', 'Option 1'], ['2', 'Option 2'], ['3', 'Option 3']], ['1', '2']), 'Sticky Toggle.']] }],
       ['Pickers', { rows: [
-        ['Extras', UI.tiles('cardExtras', [['a', 'Reminders', 'free'], ['b', 'Weekly summary', '1 call'], ['c', 'Backups']], ['a']),
-          'Tick tiles: any of them, each with a note.'],
-        ['Category', UI.select([['a', 'Work'], ['b', 'Home'], ['c', 'Other']], 'a'), 'Drop-down: one of a longer list.'],
-        ['Saved in', [UI.choice('cardPlace', 'a', 'Documents (recommended)', 'C:\\Users\\you\\Documents\\App', true),
-          UI.choice('cardPlace', 'b', 'OneDrive (synced)', 'C:\\Users\\you\\OneDrive\\App', false)], 'Choices: one, with more about each.']] }],
+        ['Label', UI.tiles('cardTiles', [['1', 'Option 1', 'Note'], ['2', 'Option 2', 'Note'], ['3', 'Option 3']], ['1']), 'Tick tiles.'],
+        ['Label', UI.select([['1', 'Option 1'], ['2', 'Option 2'], ['3', 'Option 3']], '1'), 'Drop-down.'],
+        ['Label', [UI.choice('cardChoice', '1', 'Option 1', 'Its description.', true), UI.choice('cardChoice', '2', 'Option 2', 'Its description.', false)], 'Choices.']] }],
       ['Inputs', { rows: [
-        ['Name', UI.text({ placeholder: 'Type a name' }), 'Text.'],
-        ['API Key', UI.text({ value: 'abcd1234secret', mask: true }), 'Hidden: shown with its eye button.'],
-        ['Budget', UI.number({ value: 10, prefix: '£', min: 0, step: 1 }), 'Money.'],
-        ['Starts', UI.date('2026-11-30'), 'Date.'],
-        ['Find', UI.search('Search records', function () {}), 'Search.'],
-        ['Folder', UI.pathPicker({ placeholder: 'Press Browse… to pick a folder' }), 'Folder Picker.']] }],
-      // a Form: its fields checked on Save (a missing one says "Needed."), then saved; Cancel puts it back
-      ['Form', { body: UI.form({ saveLabel: 'Add Record', fields: [
-        { key: 'name', label: 'Name', required: true, placeholder: 'Its name' },
-        { key: 'budget', label: 'Budget', type: 'money', placeholder: '0' },
-        { key: 'date', label: 'Date', type: 'date' },
-        { key: 'type', label: 'Type', type: 'select', options: [['Draft', 'Draft'], ['Done', 'Done']] }],
-        onSave: function (v) { return work(600).then(function () { notify('Added ' + v.name + '.', 'success'); }); } }) }]] }); },
+        ['Label', UI.text({ placeholder: 'Text' }), 'Text.'],
+        ['Label', UI.text({ value: 'secret', mask: true }), 'Hidden.'],
+        ['Label', UI.number({ value: 10, prefix: '£', min: 0, step: 1 }), 'Money.'],
+        ['Label', UI.date('2026-01-01'), 'Date.'],
+        ['Label', UI.search('Search', function () {}), 'Search.'],
+        ['Label', UI.pathPicker({ placeholder: 'Folder' }), 'Folder Picker.']] }],
+      ['Form', { body: UI.form({ saveLabel: 'Save', fields: [
+        { key: 'text', label: 'Label', required: true, placeholder: 'Text' }, { key: 'money', label: 'Label', type: 'money', placeholder: '0' },
+        { key: 'date', label: 'Label', type: 'date' }, { key: 'option', label: 'Label', type: 'select', options: [['1', 'Option 1'], ['2', 'Option 2']] }],
+        onSave: function (v) { return work(600).then(function () { notify('Saved.', 'success'); }); } }) }]] }); },
     function () {
       var card = { title: 'Card Grid' }, tiles = [   // any of: a Tile, a Stat Tile (value) or Figures (figures)
-        { title: 'Records', value: '128', note: 'saved this month' },
-        { title: 'Sync', note: 'Syncing now', kind: 'info' }, { title: 'Backups', note: 'Last one today', kind: 'success' },
-        { title: 'This Week', figures: [['Added', 12], ['Per day', '1.7', ['Good', 'success']], ['Missed', 1]] },
-        { title: 'Reminders', note: '3 due today', kind: 'warning' }, { title: 'Uploads', note: '1 failed', kind: 'danger' }];
-      // two views, a tab each: as many to a row as fit, or one at a time, turning on its own
-      card.tabs = [['Grid', { tiles: tiles }], ['Carousel', { tiles: tiles, view: 'carousel' }]];
+        { title: 'Title', value: '10', note: 'Subtitle' }, { title: 'Title', note: 'Text content.', kind: 'info' },
+        { title: 'Title', note: 'Text content.', kind: 'success' }, { title: 'Title', figures: [['Label', 1], ['Label', 2], ['Label', 3]] },
+        { title: 'Title', note: 'Text content.', kind: 'warning' }, { title: 'Title', note: 'Text content.', kind: 'danger' }];
+      card.tabs = [['Grid', { tiles: tiles }], ['Carousel', { tiles: tiles, view: 'carousel' }]];   // as many to a row as fit, or one at a time
       return Cards.grid(card);
     }
   ];
@@ -549,29 +472,21 @@
 
   // ---------------------------------------------------------------- footer templates (Footers.* in core/js/cards.js)
   // the footer on its own (an app passes it as a card's footer: footer: Footers.usage([...]) and so on)
+  var about = function () { UI.modal({ title: 'Title', body: UI.para('Text content.') }); };
   var footerExamples = [
-    ['Updated & Source', function () { return Footers.updated('Updated 2 minutes ago', ['Example API', 'https://example.com']); }],
+    ['Updated & Source', function () { return Footers.updated('Updated 2 minutes ago', ['Source', 'https://getbootstrap.com']); }],
     ['Usage', function () { return Footers.usage([
-      { api: 'Example API Usage', info: about('Example API'), level: ['Low Usage', 'success', 'About 20 refreshes a day on your 100 calls'],
-        costs: [['2 calls per list refresh'], ['5 calls per live refresh (about 40 a day)', true]],
-        used: 40, limit: 100, text: '40 of 100 calls used · 60 left · resets 00:00', right: ['12 more refreshes today', 'About 20 a day'] },
-      { api: 'Other API Usage', info: about('Other API'), level: ['High Usage', 'danger', 'About 2 refreshes a month on your 10,000 credits'],
-        costs: [['20 credits per list refresh'], ['300 credits per full refresh', true]],
-        used: 9400, limit: 10000, text: '9,400 of 10,000 credits used · 600 left · resets on the 1st',
-        right: ['2 more refreshes this month', 'About 2 a month'] }]); }],
-    ['Pagination', function () { return Footers.pagination(UI.table({ pageSize: 3,   // (Cards.table's pageSize adds it itself)
-      columns: [{ key: 'name', label: 'Name' }], rows: [1, 2, 3, 4, 5, 6, 7, 8].map(function (n) { return { name: 'Record ' + n }; }) })); }],
+      { api: 'Title', info: about, level: ['Low', 'success', 'Text content.'], costs: [['Text content.']],
+        used: 40, limit: 100, text: '40 of 100 used · 60 left', right: ['Text content.', 'Subtitle'] },
+      { api: 'Title', info: about, level: ['High', 'danger', 'Text content.'], costs: [['Text content.']],
+        used: 94, limit: 100, text: '94 of 100 used · 6 left', right: ['Text content.', 'Subtitle'] }]); }],
+    ['Pagination', function () { return Footers.pagination(UI.table({ pageSize: 3,
+      columns: [{ key: 'name', label: 'Name' }], rows: [1, 2, 3, 4, 5, 6, 7, 8].map(function (n) { return { name: 'Item ' + n }; }) })); }],
     ['Info & Danger Zones', function () { return Footers.side([
-      Footers.zone('info', 'Info Zone', ['Good to know before changing the settings above.'],
-        UI.button('Learn More', { kind: 'info', size: 'sm', onClick: function () {
-          UI.modal({ title: 'Learn More', body: UI.block('info', null, ['A little more about these settings, and what they change.']) });
-        } })),
-      Footers.zone('danger', 'Danger Zone', ['Deletes every record', ['This can\'t be undone!', true]],
-        UI.button('Delete All Records', { kind: 'danger-block', size: 'sm', onClick: function () {
-          UI.confirm({ title: 'Delete All Records', danger: true, block: ['Deletes every record', ['This can\'t be undone!', true]],
-            ok: 'Delete All Records', typeToConfirm: 'DELETE' })
-            .then(function (yes) { notify(yes ? 'Deleted (not really: it\'s the templates page).' : 'Cancelled.', yes ? 'warning' : 'info'); });
-        } }))]); }]
+      Footers.zone('info', 'Info Zone', ['Text content.'], UI.button('Button', { kind: 'info', size: 'sm', onClick: about })),
+      Footers.zone('danger', 'Danger Zone', ['Text content.', ['Bold text.', true]], UI.button('Delete', { kind: 'danger-block', size: 'sm', onClick: function () {
+        UI.confirm({ title: 'Title', danger: true, block: ['Text content.', ['Bold text.', true]], ok: 'Delete', typeToConfirm: 'DELETE' });
+      } }))]); }]
   ];
   /** A footer as it sits under a card: the card's title and the footer, no content between. */
   function footerOnly(x) {
