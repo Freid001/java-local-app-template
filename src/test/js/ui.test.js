@@ -73,16 +73,14 @@ test('UI.choice: a bordered radio choice; with existing data, a green badge', ()
 
 test('Folder picker: lists folders and .db files; clicking a .db resolves to its full path at once', async () => {
   const { settle } = require('./load-scripts');
-  const html = ['folderPicker', 'folderPickerQuick', 'folderPickerPath', 'folderPickerList', 'folderPickerNew', 'folderPickerOk']
-    .map(id => '<div id="' + id + '"></div>').join('') + '<input id="folderPickerName"><input id="folderPickerNewName">';
-  const w = load(['app.js', 'ui.js', 'folder-picker.js'], { html, routes: {
+  const w = load(['app.js', 'ui.js', 'folder-picker.js'], { routes: {
     '/api/settings/storage/folders*': { dir: 'C:\\Users\\me\\Documents', home: 'C:\\Users\\me', roots: ['C:\\'], parent: 'C:\\Users\\me',
       folders: ['Bets'], files: ['old.db'] } } });
   const picked = w.FolderPicker.pick('C:\\Users\\me\\Documents');
   await settle();
-  const items = w.document.getElementById('folderPickerList').querySelectorAll('button');
+  const items = w.document.getElementById('folderPickerList').querySelectorAll('tbody tr');
   assert.deepStrictEqual(items.map(b => b.textContent), ['📁 ..', '📁 Bets', '🗄 old.db (use this file)']);
-  items[2].onclick();
+  items[2].click();
   assert.strictEqual(await picked, 'C:\\Users\\me\\Documents\\old.db');
 });
 

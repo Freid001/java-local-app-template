@@ -113,8 +113,9 @@ test('Storage: an existing .db picked on a new install is used straight away (it
 
 test('Choose a Folder: clicking an existing .db file uses it straight away (nothing new is made)', () => {
   const js = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'folder-picker.js'), 'utf8');
-  assert.match(js, /item\('🗄 ' \+ n \+ ' \(use this file\)', function \(\) \{ useFile\(n\); \}/);
-  assert.match(js, /useFile = function \(n\) \{\s*done = true; modal\.hide\(\);/);
+  // (its row in the kit's Table: clicking it finishes with that file, straight away)
+  assert.match(js, /name: '🗄 ' \+ n \+ ' \(use this file\)', file: true, go: function \(\) \{ finish\(/);
+  assert.match(js, /function finish\(picked\) \{[\s\S]*?resolve\(picked\);\s*m\.close\(\);/);
 });
 
 test('Storage choices: a place with a database already there gets a green Existing data found badge', () => {

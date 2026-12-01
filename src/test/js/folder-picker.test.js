@@ -3,9 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { load, settle } = require('./load-scripts');
 
-const HTML = '<div id="folderPicker" class="modal"><div id="folderPickerQuick"></div><div id="folderPickerPath"></div>' +
-  '<div id="folderPickerList"></div><input id="folderPickerNewName"><button id="folderPickerNew"></button>' +
-  '<input id="folderPickerName"><button id="folderPickerOk"></button></div>';
+// (the pop-up's made when it opens: the kit's UI.modal and pieces)
+const HTML = '';
 const HOME = { dir: '/home/me', parent: '/home', home: '/home/me', roots: [], folders: ['Documents'], files: [] };
 
 test('FolderPicker: a folder that isn\'t there falls back to its parent, then home; Use This Folder gives the file in it', async () => {
@@ -15,11 +14,24 @@ test('FolderPicker: a folder that isn\'t there falls back to its parent, then ho
     '/api/settings/storage/folders?dir=': HOME } });
   const picked = w.FolderPicker.pick('/home/me/Documents/App');
   assert.match(w.document.getElementById('folderPickerList').textContent, /Opening…/, 'not the last one\'s folders');
-  w.document.getElementById('folderPickerOk').onclick();   // still opening: nothing happens
+  w.document.getElementById('folderPickerOk').click();   // still opening: nothing happens
   await settle(); await settle();
   assert.match(w.document.getElementById('folderPickerList').textContent, /Documents/, 'home, in the end');
   w.document.getElementById('folderPickerName').value = 'notes';
-  w.document.getElementById('folderPickerOk').onclick();
+  w.document.getElementById('folderPickerOk').click();
   assert.strictEqual(await picked, '/home/me/notes.db');
   assert.deepStrictEqual(w.notes.filter(n => n.type === 'warning'), [], 'no "Couldn\'t open that folder."');
+});
+
+test('FolderPicker is the kit\'s Pop-up: Folder Picker, made of its pieces (buttons, links, a table, text boxes): nothing of the app\'s own', async () => {
+  const w = load(['app.js', 'ui.js', 'folder-picker.js', 'inspect.js'], { routes: { '/api/settings/storage/folders?dir=': HOME } });
+  w.FolderPicker.pick('');
+  await settle(); await settle();
+  const pop = w.document.getElementById('folderPicker');
+  assert.strictEqual(pop.getAttribute('data-ui'), 'Pop-up: Folder Picker');
+  assert.deepStrictEqual(pop.querySelectorAll('.modal-footer button').map(b => b.textContent), ['Cancel', 'Use This Folder'], 'its buttons where every pop-up\'s are');
+  assert.ok(pop.querySelector('#folderPickerList [data-ui="Table"]'), 'its folders: the kit\'s Table');
+  assert.ok(pop.querySelector('#folderPickerPath [data-ui="Link"]'), 'where it is: Links');
+  pop.querySelectorAll('[data-ui]').forEach(n => n.closest('.d-none') || 0);
+  assert.strictEqual(w.Inspect.scan(pop).own.length, 0, 'nothing In App');
 });
