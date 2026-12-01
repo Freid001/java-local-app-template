@@ -129,7 +129,7 @@ window.Cards = (function () {
     return c;
   }
 
-  /** Card Table: the table edge to edge, a search box in the header (unless search: false), its source below. Tabs: a table each. */
+  /** Card Table: the table in the card's body (as any card's content), a search box in the header (unless search: false), its source below. Tabs: a table each. */
   function table(o) {
     return variant(o, function (t) {
       var made = UI.table({ columns: t.columns, rows: t.rows, sort: t.sort, totals: t.totals, empty: t.empty, onRow: t.onRow,

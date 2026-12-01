@@ -158,3 +158,8 @@ test('Setup page: each step\'s content from the server, made a card by setup.js 
   assert.match(html, /\/core\/js\/setup\.js/);
   assert.match(read('templates/core/fragments.html'), /\$\{ready != false\} \? 'Settings' : 'Setup'/);
 });
+
+test('Card Table: its table sits in the card\'s body, as any card\'s content (no edge-to-edge style left)', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'css', 'app.css'), 'utf8');
+  assert.doesNotMatch(css, /\.ui-table:only-child|ui-flush/);
+});
