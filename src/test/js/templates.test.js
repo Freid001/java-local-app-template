@@ -117,7 +117,9 @@ test('Templates page: the Form pop-up: Save checks it first, then the pop-up clo
   tile.querySelector('button').click();
   const pop = w.document.body.children.filter(c => /\bmodal\b/.test(c.className)).pop();
   assert.strictEqual(pop.querySelector('.modal-title').textContent, 'Add Record');
-  assert.ok(!pop.querySelector('.modal-footer'), 'the form has its own Save and Cancel');
+  // its buttons where every pop-up's are: the footer, on the right, Cancel first, the main action last
+  assert.deepStrictEqual(pop.querySelector('.modal-footer').querySelectorAll('button').map(b => b.textContent), ['Cancel', 'Add Record']);
+  assert.ok(!pop.querySelector('.modal-body button.btn-theme'), 'none left in the form');
   const save = pop.querySelectorAll('button').find(b => b.textContent === 'Add Record');
   save.click();
   assert.match(pop.textContent, /Needed\./);

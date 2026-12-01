@@ -255,8 +255,9 @@ window.UI = (function () {
       return Promise.resolve(opts.onSave ? opts.onSave(f.values()) : null);
     } });
     var cancel = button('Cancel', { kind: 'secondary', onClick: function () { if (opts.onCancel) opts.onCancel(); else f.reset(); } });
-    var bar = el('div', 'd-flex gap-2 mt-3');
-    bar.append(save, cancel);
+    // as every pop-up's: on the right, Cancel first, the main action last (in a pop-up: moved into its footer)
+    var bar = el('div', 'd-flex justify-content-end gap-2 mt-3 ui-form-buttons');
+    bar.append(cancel, save);
     f.appendChild(bar);
     f.addEventListener('submit', function (e) { e.preventDefault(); save.click(); });   // Enter in a box: Save
     f.save = save;
@@ -934,7 +935,10 @@ window.UI = (function () {
     var foot = el('div', 'modal-footer');
     if (opts.note) foot.appendChild(fill(el('span', 'small text-muted me-auto ui-modal-note'), opts.note));
     content.append(head, body);
-    if (!opts.buttons || opts.buttons.length) content.appendChild(foot);   // (buttons: []: none, e.g. a form's own Save)
+    // a form's buttons (UI.form) go in the footer, where every pop-up's are
+    var formButtons = body.querySelector('.ui-form-buttons');
+    if (formButtons) { formButtons.classList.remove('mt-3'); foot.appendChild(formButtons); }
+    if (!opts.buttons || opts.buttons.length || formButtons) content.appendChild(foot);   // (buttons: []: none of its own)
     dialog.appendChild(content);
     m.appendChild(dialog);
     document.body.appendChild(m);
