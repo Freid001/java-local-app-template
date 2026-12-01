@@ -215,16 +215,20 @@ window.Inspect = (function () {
     pill.textContent = UI.plural(counts.template, 'template') + ' · ' + UI.plural(counts.component, 'component') + ' · ' + counts.own + ' in app';
     pill.classList.toggle('ui-inspect-pill-off', !LAYER_NAMES.some(function (l) { return isShown(l[0]); }));
     pill.title = 'Click to show or hide each kind (Settings → General → Template Overlay: Off to remove this button)';
-    // the menu: a button per layer, its colour, how many, shown or not
-    menu.replaceChildren();
+    // the menu: a button per layer, its colour, how many, shown or not (made once, kept: only its words change, so a
+    // click isn't lost while the page keeps changing and the outlines are drawn again)
     LAYER_NAMES.forEach(function (l) {
-      var b = document.createElement('button');
-      b.type = 'button';
+      var b = menu.querySelector('[data-layer="' + l[0] + '"]');
+      if (!b) {
+        b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('data-layer', l[0]);
+        b.addEventListener('click', function () { toggle(l[0]); });
+        menu.appendChild(b);
+      }
       b.className = 'ui-inspect-layer ' + l[2] + (isShown(l[0]) ? ' ui-inspect-layer-on' : '');
-      b.setAttribute('data-layer', l[0]);
-      b.textContent = (isShown(l[0]) ? 'Hide ' : 'Show ') + l[1] + ' (' + counts[l[0]] + ')';
-      b.addEventListener('click', function () { toggle(l[0]); });
-      menu.appendChild(b);
+      var words = (isShown(l[0]) ? 'Hide ' : 'Show ') + l[1] + ' (' + counts[l[0]] + ')';
+      if (b.textContent !== words) b.textContent = words;
     });
   }
   /** Draws it again soon (once, however many changes come in a row). */

@@ -185,6 +185,8 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 @keyframes uiBlink { 50% { opacity:.2; } }
 /* the refresh bar: a lighter shade of the theme, filling up until the next refresh */
 .ui-card-bar-next { background:rgba(var(--theme-rgb),.12); cursor:help; }
+/* one bar under the header: while it's loading, the countdown makes way (no second bar pushing the content down) */
+.ui-card-bar:not(.d-none) + .ui-card-bar-next { display:none; }
 .ui-card-bar-next .ui-card-bar-fill { transition:width .5s linear; }
 @media (prefers-reduced-motion: reduce) {
   .ui-feed-line.ui-new, tr.ui-new > td, .ui-new-pill, .ui-tab-count, .ui-feed-latest .ui-feed-time::before { animation:none; }

@@ -205,11 +205,13 @@ window.Cards = (function () {
       }
       if (t.refresh) {   // its content fetched when it's opened, then again every few seconds (replaced, not added to)
         var r = t.refresh, started = false, again = function (pane) {
+          // the countdown starts as each refresh does: on the same clock as the timer, so it's full when the next one starts
+          card.nextRefresh(r.every || 10000, id);
           card.loading();
           Promise.resolve(r.load()).then(function (c) {
             spot(pane).replaceChildren.apply(spot(pane), toContent(c, pane));
           }, function () { spot(pane).replaceChildren(UI.empty('Couldn\'t refresh it', 'It tries again in a moment.')); })
-            .then(function () { card.loading(false); card.updatedAt(); card.nextRefresh(r.every || 10000, id); });
+            .then(function () { card.loading(false); card.updatedAt(); });
         };
         return [id, t.label, partsOf(t.start || 'Refreshes while its tab is open.'), function (pane) {
           if (started) return;
