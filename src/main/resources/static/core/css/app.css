@@ -133,7 +133,7 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 /* a card's search box (in its header) and loading bar (under its header), like a notification's bar */
 .ui-card-search { width:9rem; margin:-.25rem 0; }   /* (doesn't make the header taller than the others) */
 .ui-card-bar { height:3px; overflow:hidden; color:var(--theme, var(--bs-primary)); background:rgba(var(--theme-rgb),.12); }   /* (its track: seen from 0%, as the refresh bar's) */
-.ui-card-bar-fill { height:100%; width:0; background:currentColor; opacity:.6; transition:width .4s ease; }
+.ui-card-bar-fill { height:100%; width:0; background:color-mix(in srgb, var(--theme) 55%, #fff); transition:width .4s ease; }   /* (the same colour for loading and the countdown) */
 .ui-card-bar-unknown .ui-card-bar-fill { width:30%; transition:none; animation:toastSlide 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ui-card-bar-unknown .ui-card-bar-fill { animation:none; width:100%; } }
 
@@ -185,7 +185,7 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 @keyframes uiBlink { 50% { opacity:.2; } }
 /* the refresh bar: a lighter shade of the theme, filling up until the next refresh */
 .ui-card-bar-next { background:rgba(var(--theme-rgb),.12); cursor:help; }
-.ui-card-bar-next .ui-card-bar-fill { background:color-mix(in srgb, var(--theme) 55%, #fff); opacity:1; transition:width .5s linear; }
+.ui-card-bar-next .ui-card-bar-fill { transition:width .5s linear; }
 @media (prefers-reduced-motion: reduce) {
   .ui-feed-line.ui-new, tr.ui-new > td, .ui-new-pill, .ui-tab-count, .ui-feed-latest .ui-feed-time::before { animation:none; }
   .ui-feed-line.ui-new, tr.ui-new > td { background-color:color-mix(in srgb, var(--theme) 14%, transparent); }
