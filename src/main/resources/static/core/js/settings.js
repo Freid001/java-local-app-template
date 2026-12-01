@@ -414,7 +414,7 @@ window.Settings = (function () {
     actionsFoot.id = 'storageActions';
     var card = Cards.inputs({ title: 'Storage', footer: actionsFoot, tabs: [
       ['Local', { body: local }, function () { actionsFoot.classList.remove('d-none'); }],
-      ['Cloud Backup', { body: el('span', 'text-muted', 'Coming later') }, function () { actionsFoot.classList.add('d-none'); }]] });
+      ['Cloud Backup', { body: UI.empty('Coming later', 'Backing up your data to the cloud.') }, function () { actionsFoot.classList.add('d-none'); }]] });
     spot.replaceWith(card);
   })();
 

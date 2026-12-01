@@ -381,4 +381,5 @@ test('Settings: Storage is a Card Inputs (the template\'s), its tabs Local and C
   const card = w.document.getElementById('storage').closest('.card');
   assert.strictEqual(card.getAttribute('data-ui'), 'Card Inputs');
   assert.deepStrictEqual(card.querySelectorAll('.card-header .nav-link').map(b => b.textContent), ['Local', 'Cloud Backup']);
+  assert.ok(card.querySelectorAll('.tab-pane')[1].querySelector('.ui-empty'), 'Cloud Backup: the template\'s Empty (Coming later)');
 });
