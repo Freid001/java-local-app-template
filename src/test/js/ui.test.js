@@ -445,12 +445,12 @@ test('UI.button: an action that takes a while makes it busy (a spinner, turned o
   assert.strictEqual(other.disabled, false, 'done, whatever the outcome');
 });
 
-test('UI.figures and UI.details: boxes of figures with badges; a details pop-up with initials, badges, facts, stats and tabs', () => {
+test('UI.figures and UI.profile: boxes of figures with badges; a profile pop-up with initials, badges, facts, stats and tabs', () => {
   const w = load(['ui.js']);
   const f = w.UI.figures('This month', [['Entries', 12], ['Per week', '3.0', ['Good', 'success']]]);
   assert.match(f.textContent, /This monthEntries12Per week3\.0Good/);
   assert.match(f.querySelector('.badge').className, /text-bg-success/);
-  const m = w.UI.details({ title: 'Kitchen Renovation', subtitle: 'Home', badges: [['On Track', 'success']], facts: [['Owner', 'You']],
+  const m = w.UI.profile({ title: 'Kitchen Renovation', subtitle: 'Home', badges: [['On Track', 'success']], facts: [['Owner', 'You']],
     stats: [['Done', '60%']], tabs: [['This Month', [{ title: 'Tasks', rows: [['Done', 12]] }]], ['Notes', 'Some notes']] });
   const body = m.el.querySelector('.modal-body');
   assert.strictEqual(m.el.querySelector('.modal-title').textContent, 'Kitchen Renovation');
@@ -459,7 +459,7 @@ test('UI.figures and UI.details: boxes of figures with badges; a details pop-up 
   assert.match(body.textContent, /Home.*On Track.*Owner You.*Done60%/);
   assert.deepStrictEqual(body.querySelectorAll('.nav-link').map(b => b.textContent), ['This Month', 'Notes']);
   assert.match(body.querySelector('.ui-columns').textContent, /TasksDone12/);
-  const withPhoto = w.UI.details({ title: 'X', image: 'https://example.com/a.png', sections: [{ title: 'S', rows: [['a', 1]] }] });
+  const withPhoto = w.UI.profile({ title: 'X', image: 'https://example.com/a.png', sections: [{ title: 'S', rows: [['a', 1]] }] });
   assert.ok(withPhoto.el.querySelector('.ui-avatar img'));
   assert.ok(withPhoto.el.querySelector('.ui-columns'));
 });
@@ -896,4 +896,13 @@ test('kit options an app\'s settings use: tiles two to a row with a note and a l
   const c = UI.chip('Arsenal', () => {}, logo);
   assert.strictEqual(c.children[0], logo, 'the logo first');
   assert.match(c.textContent, /Arsenal/);
+});
+
+test('UI.details: one record\'s facts as rows (a bold label, its value), a note under them', () => {
+  const w = load(['ui.js']);
+  const m = w.UI.details({ title: 'Order #1042', facts: [['Placed', '28 Nov'], ['Items', 3], ['Status', w.UI.badge('Dispatched', 'success')]], note: 'Due Wednesday.' });
+  const rows = m.el.querySelectorAll('.ui-rows tr').map(tr => tr.children[0].textContent + '=' + tr.children[1].textContent);
+  assert.deepStrictEqual(rows, ['Placed=28 Nov', 'Items=3', 'Status=Dispatched']);
+  assert.match(m.el.textContent, /Due Wednesday\./);
+  assert.strictEqual(m.el.querySelector('.ui-details-head'), null, 'no picture: that\'s a Profile');
 });

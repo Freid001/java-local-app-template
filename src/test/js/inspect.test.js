@@ -22,7 +22,8 @@ test('every piece of the kit names its template, with the options it was made wi
   assert.strictEqual(UI.modal({ title: 'Hi', body: 'x' }).el.getAttribute('data-ui'), 'Pop-up: Basic');
   UI.confirm({ title: 'Delete', danger: true, ok: 'Delete' });
   assert.strictEqual(document.querySelectorAll('.modal').pop().getAttribute('data-ui'), 'Pop-up: Danger Confirmation');
-  assert.strictEqual(UI.details({ title: 'A Record' }).el.getAttribute('data-ui'), 'Pop-up: Detailed');
+  assert.strictEqual(UI.profile({ title: 'A Player' }).el.getAttribute('data-ui'), 'Pop-up: Profile');
+  assert.strictEqual(UI.details({ title: 'A Record', facts: [['Placed', 'Today']] }).el.getAttribute('data-ui'), 'Pop-up: Details');
   assert.strictEqual(UI.mark(document.createElement('div'), 'My Piece').getAttribute('data-ui'), 'My Piece', 'an app can name its own');
 });
 

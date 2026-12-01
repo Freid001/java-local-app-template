@@ -56,7 +56,7 @@ window.Inspect = (function () {
   var slug = function (name) { return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
   var FOOTERS = { 'Updated & Source': 'updated-source', 'Usage': 'usage', 'Pagination': 'pagination',
     'Zone': 'info-danger-zones', 'Side by Side': 'info-danger-zones' };
-  var POP_UPS = ['basic', 'form', 'detailed', 'confirmation', 'danger-confirmation'];
+  var POP_UPS = ['basic', 'profile', 'details', 'form', 'folder-picker', 'confirmation', 'danger-confirmation'];
   // a component's name → its row on the Components page
   var COMPONENTS = { 'Toggle': 'Toggle', 'Sticky Toggle': 'Sticky Toggle', 'On / Off': 'On | Off', 'Text Input': 'Text',
     'Number Input': 'Money', 'Select': 'Drop-down', 'Search': 'Search', 'Date Input': 'Date', 'Path Picker': 'Folder Picker',
@@ -64,7 +64,8 @@ window.Inspect = (function () {
     'Empty': 'Empty and Loading', 'Heading': 'Sub-headings and Text', 'Text': 'Sub-headings and Text',
     'Rows': 'Rows', 'Tile': 'Tiles in a Grid', 'Grid': 'Tiles in a Grid', 'Carousel': 'Carousel', 'Form': 'Form',
     'Button': 'Styles', 'Icon Button': 'Icon Button', 'Link': 'Links', 'Badge': 'Badges', 'Chip': 'Chips', 'Loading': 'Empty and Loading',
-    'Block': 'Blocks', 'Box': 'Boxes', 'Boxes': 'Boxes', 'Columns': 'Blocks' };
+    'Block': 'Blocks', 'Box': 'Boxes', 'Boxes': 'Boxes', 'Columns': 'Blocks',
+    'Table': 'Table', 'Chart': 'Chart', 'Timeline': 'Timeline', 'Usage': 'Usage', 'Usages': 'Usage' };
   /** The page (and the example on it) that shows this template or component: e.g. /ui/templates#ex-card-table. */
   function linkOf(name, component) {
     if (component) return COMPONENTS_PAGE + (COMPONENTS[name] ? '#ex-' + slug(COMPONENTS[name]) : '');

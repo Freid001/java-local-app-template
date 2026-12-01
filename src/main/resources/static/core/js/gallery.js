@@ -17,6 +17,8 @@
 
   /** What each row is for: a short line above it (as in Pop-ups). */
   var NOTES = {
+    'Table': 'Rows and columns: sort, search, totals, pages.', 'Chart': 'Bars, a line or a pie, with hover.',
+    'Timeline': 'What\'s happened, newest first.', 'Usage': 'An API\'s allowance, and what\'s left.',
     'Blocks': 'Info, success, warning or danger: a title and its points.', 'Boxes': 'Plain boxes side by side, a title and points.',
     'Rows': 'A name, its control and a note under it (as in Settings).', 'Tiles in a Grid': 'Boxes side by side, as many to a row as fit.',
     'Carousel': 'One at a time, the next every few seconds.', 'Form': 'Its fields checked on Save, then saved.',
@@ -31,7 +33,7 @@
     'Badges': 'A word or two of status.', 'Chips': 'Tags you can remove.', 'Progress Bars': 'How much is used.',
     'Stat Tiles': 'One number that matters, and what it means.', 'Figures': 'Labels and values, in a box.',
     'Empty and Loading': 'Nothing there yet, or on its way.',
-    'Basic': 'For most things.', 'Form': 'Add or edit a record.', 'Detailed': 'Everything about one record.', 'Confirmation': 'Asks before doing something.', 'Danger Confirmation': 'Asks before something that can\'t be undone.', 'Tooltip': 'A bit more, on hover.', 'Icons': 'The icons in the kit.'
+    'Basic': 'For most things.', 'Form': 'Add or edit a record.', 'Profile': 'Everything about one person or thing.', 'Folder Picker': 'Pick a folder or a .db file on this computer.', 'Details': 'One record\'s facts.', 'Confirmation': 'Asks before doing something.', 'Danger Confirmation': 'Asks before something that can\'t be undone.', 'Tooltip': 'A bit more, on hover.', 'Icons': 'The icons in the kit.'
   };
   /** Pieces as tiles in a grid (UI.grid), as Notifications: a dangerous one red, as its block would be. */
   function grid(rows) {
@@ -182,6 +184,22 @@
       return UI.carousel([{ title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' }]);
     }]
   ]);
+  if (on('components')) rowsSection('Data', [
+    ['Table', function () {   // click a heading to sort; search, totals, pages and a new row's glow too (Card Table)
+      return UI.table({ sort: ['count', 'desc'], columns: [{ key: 'name', label: 'Name' }, { key: 'count', label: 'Count', align: 'end' }],
+        rows: [{ name: 'Record A', count: 12 }, { name: 'Record B', count: 30 }, { name: 'Record C', count: 8 }] });
+    }],
+    ['Chart', function () {   // bars, a line or a pie; hover for each value (Card Chart)
+      return UI.chart({ type: 'bar', labels: ['Jun', 'Jul', 'Aug', 'Sep'], values: [12, 28, 19, 24], notes: [null, 'The most', null, null] });
+    }],
+    ['Timeline', function () {   // what's happened, newest first (a Card's Stream tab adds to it live)
+      return UI.timeline([{ time: '09:12', text: 'Backup finished', kind: 'theme' }, { time: '09:05', text: 'Record added', detail: 'Record E', initials: 'AM', kind: 'success' }]);
+    }],
+    ['Usage', function () {   // an API's allowance: green, yellow from 75%, red from 90% (Card Footers › Usage)
+      return UI.usage({ api: 'Example API Usage', level: ['Low Usage', 'success', 'About 20 refreshes a day'], costs: [['2 calls per refresh']],
+        used: 40, limit: 100, text: '40 of 100 calls used · 60 left', right: ['12 more refreshes today', 'About 20 a day'] });
+    }]
+  ]);
   if (on('components')) rowsSection('Badges and Chips', [
     ['Badges', function () {
       return UI.inline([UI.badge('Theme', 'theme'), UI.badge('Done', 'success'), UI.badge('Due soon', 'warning'), UI.badge('Overdue', 'danger'),
@@ -277,13 +295,17 @@
       UI.modal({ title: 'Basic', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
         UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/ui/templates'))])] });
     }],
-    ['Detailed', function () {
-      UI.details({ title: 'Example Project', subtitle: 'Created March 2026', badges: [['On Track', 'success'], ['Due June', 'muted']],
+    ['Profile', function () {
+      UI.profile({ title: 'Example Project', subtitle: 'Created March 2026', badges: [['On Track', 'success'], ['Due June', 'muted']],
         facts: [['Owner', 'You'], ['Items', 50], ['Due', '30 Jun']],
         stats: [['Done', '60%', 'of items', 'success'], ['Open', 20, 'items'], ['Days Left', 42, 'until due']],
         tabs: [['This Month', [{ title: 'Tasks', rows: [['Done', 12], ['Open', 5, ['Due Soon', 'warning']], ['Overdue', 1, ['Late', 'danger']]] },
           { title: 'Time', rows: [['Hours', 36], ['Per Week', 9]] }]],
           ['Overall', [{ title: 'Tasks', rows: [['Done', 30], ['Open', 20, ['On Track', 'success']]] }]]] });
+    }],
+    ['Details', function () {
+      UI.details({ title: 'Order #1042', facts: [['Placed', '28 Nov 2026'], ['Customer', 'Alex Morgan'], ['Items', 3],
+        ['Total', '£84.50'], ['Status', UI.badge('Dispatched', 'success')]], note: 'Delivery expected on Wednesday.' });
     }],
     ['Form', function () {
       var m = UI.modal({ title: 'Add Record', buttons: [], body: UI.form({
@@ -293,6 +315,9 @@
         values: { date: new Date().toISOString().slice(0, 10) }, saveLabel: 'Add Record',
         onCancel: function () { m.close(); },
         onSave: function (v) { return work(600).then(function () { m.close(); notify('Added ' + v.name + '.', 'success'); }); } }) });
+    }],
+    ['Folder Picker', function () {   // this computer's folders: pick one, or a .db file (Settings › Storage › Browse…)
+      FolderPicker.pick('').then(function (path) { notify(path ? 'Picked ' + path : 'Cancelled.', path ? 'success' : 'info'); });
     }],
     ['Confirmation', function () {
       UI.confirm({ title: 'Archive Records', block: ['Archives last year\'s records', 'Keeps this year\'s'], ok: 'Archive Records',

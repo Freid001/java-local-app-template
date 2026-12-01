@@ -30,9 +30,10 @@
 //               bullets ([text, true]: bold; {text, points}: with bullets, or links, under it) or a sentence, a button inside
 //             notify(text, kind), progress(id, text)   pop-up messages, top right (app.js)
 // Pop-ups     UI.modal({title, body, buttons})   a pop-up made on the spot (a long body scrolls inside); the wide size is
-//               only for UI.details
+//               only for UI.profile
 //             UI.confirm({title, block, boxes, ok, danger, typeToConfirm})   asks first: resolves true (OK) or false
-//             UI.details({title, subtitle, initials, image, facts, badges, stats, sections, tabs})   a details pop-up:
+//             UI.details({title, facts: [[label, value]], note, body})   a details pop-up: one record's facts, as rows
+//             UI.profile({title, subtitle, initials, image, facts, badges, stats, sections, tabs})   a profile pop-up:
 //               a picture (or initials), name and a line under it, badges, stat tiles, then boxes of figures or tabs
 //               (a player, a team, an account, a workout...)
 //             UI.box(title, items, link)           a bordered box (pop-ups put them side by side): bold name, muted bullets
@@ -967,12 +968,12 @@ window.UI = (function () {
   }
 
   /**
-   * A details pop-up for one record (a project, a person, an account...): at the top a picture or initials, the name (the
+   * A profile pop-up for one person or thing (a player, a team, a project...): at the top a picture or initials, the name (the
    * title), a line under it, badges and facts ([[label, value]]: e.g. Owner You); then stat tiles ([[label, value, note, kind]]); then
    * boxes of figures ({title, rows}) packed in columns, or tabs of them ([[label, content]]); body: anything else, under
    * them. Returns the modal.
    */
-  function details(opts) {
+  function profile(opts) {
     var top = el('div', 'd-flex align-items-center gap-3 mb-3 ui-details-head');
     top.appendChild(avatar(opts.image, opts.initials || (opts.title || '').split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase()));
     var who = el('div');
@@ -1020,7 +1021,20 @@ window.UI = (function () {
       body.push(packed(opts.sections));
     }
     if (opts.body) body.push(opts.body);
-    return modal({ ui: 'Pop-up: Detailed', title: opts.title, size: 'lg', body: body, buttons: opts.buttons });
+    return modal({ ui: 'Pop-up: Profile', title: opts.title, size: 'lg', body: body, buttons: opts.buttons });
+  }
+
+  /**
+   * A details pop-up for one record of anything (an order, an entry, a file...): its title, its facts as rows ([[label,
+   * value]]: a bold label, its value), a note under them, and anything else (body) under that. Simpler than a Profile:
+   * no picture, badges or figures. Returns the modal.
+   */
+  function details(opts) {
+    var body = [];
+    if (opts.facts && opts.facts.length) body.push(rows(opts.facts.map(function (f) { return [f[0], f[1] == null ? '–' : (f[1].nodeType ? f[1] : String(f[1]))]; })));
+    if (opts.note) body.push(el('div', 'text-muted small mt-2', opts.note));
+    if (opts.body) body.push(opts.body);
+    return modal({ ui: 'Pop-up: Details', title: opts.title, body: body, buttons: opts.buttons });
   }
 
   /**
@@ -1686,7 +1700,7 @@ window.UI = (function () {
   var api = {
     el: el, plural: plural, icon: icon, page: page, card: card, button: button, iconButton: iconButton, link: link,
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
-    modal: modal, confirm: confirm, table: table, rows: rows, compare: compare,
+    modal: modal, profile: profile, confirm: confirm, table: table, rows: rows, compare: compare,
     toggle: toggle, multiToggle: multiToggle, pathPicker: pathPicker, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
     date: date, heading: heading, para: para, inline: inline, headButton: headButton, code: code, tile: tile, grid: grid, carousel: carousel, form: form, chart: chart, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip,
     mark: mark

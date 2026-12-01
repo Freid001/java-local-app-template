@@ -36,10 +36,10 @@ test('Components page: the small pieces, in order, each row with its short note 
   const root = w.document.getElementById('components');
   assert.strictEqual(root.querySelector('h1').textContent, 'Components');
   const sections = root.children.filter(c => /\bcard\b/.test(c.className)).map(c => c.querySelector('.card-header .ui-title').textContent);
-  assert.deepStrictEqual(sections, ['Toggles', 'Pickers', 'Inputs', 'Forms', 'Buttons', 'Text', 'Blocks', 'Tiles', 'Badges and Chips', 'Progress and Empty', 'Icons'], 'a section each kind');
+  assert.deepStrictEqual(sections, ['Toggles', 'Pickers', 'Inputs', 'Forms', 'Buttons', 'Text', 'Blocks', 'Tiles', 'Data', 'Badges and Chips', 'Progress and Empty', 'Icons'], 'a section each kind');
   assert.deepStrictEqual(w.document.querySelectorAll('#components input[name="galleryTheme"]').map(i => i.checked), [false, true], 'the theme picker');
   assert.deepStrictEqual(w.document.querySelectorAll('#components input[name="galleryMode"]').map(i => i.value || i.id), ['galleryMode-light', 'galleryMode-dark', 'galleryMode-auto'].map(x => x), 'Light, Dark and Auto beside the themes');
-  for (const name of ['Toggles', 'Pickers', 'Inputs', 'Forms', 'Buttons', 'Text', 'Blocks', 'Tiles', 'Badges and Chips', 'Progress and Empty', 'Icons']) {
+  for (const name of ['Toggles', 'Pickers', 'Inputs', 'Forms', 'Buttons', 'Text', 'Blocks', 'Tiles', 'Data', 'Badges and Chips', 'Progress and Empty', 'Icons']) {
     const sec = sectionOf(w, name);
     assert.deepStrictEqual(sec.children[0].querySelectorAll('.nav-link').map(b => b.textContent), ['Visual', 'Code'], name);
     const rows = sec.querySelector('table.ui-rows').children[0].children;
@@ -77,8 +77,8 @@ test('Templates page: the cards (titles without "A"), the theme picker and the p
   assert.strictEqual(loading.querySelector('.card-header .ui-head-btn').title, 'Play', 'Play / Pause next to the title, on every tab');
   const section = name => sectionOf(w, name);
   const popups = section('Pop-ups').querySelectorAll('.ui-tile-box .ui-title').map(d => d.textContent);
-  assert.deepStrictEqual(popups, ['Basic', 'Detailed', 'Form', 'Confirmation', 'Danger Confirmation'], 'no Small or Large any more');
-  assert.deepStrictEqual(section('Pop-ups').querySelector('.tab-pane').querySelectorAll('button').map(b => b.textContent.trim()), ['Try It', 'Try It', 'Try It', 'Try It', 'Try It']);
+  assert.deepStrictEqual(popups, ['Basic', 'Profile', 'Details', 'Form', 'Folder Picker', 'Confirmation', 'Danger Confirmation'], 'no Small or Large any more');
+  assert.deepStrictEqual(section('Pop-ups').querySelector('.tab-pane').querySelectorAll('button').map(b => b.textContent.trim()), ['Try It', 'Try It', 'Try It', 'Try It', 'Try It', 'Try It', 'Try It']);
   assert.ok(!titles(w, '#templates .ui-title').some(t => /^A /.test(t) || t === 'Tables'), 'no "A ..." titles, no Tables section');
   section('Pop-ups').querySelectorAll('.ui-tile-box').forEach(tile => assert.ok(tile.children[1].textContent, 'each pop-up tile has its note'));
 });
@@ -181,8 +181,8 @@ test('Templates page: Pop-up and Notification Templates have Visual and Code tab
   const pop = sectionOf(w, 'Pop-ups');
   assert.deepStrictEqual(pop.children[0].querySelectorAll('.nav-link').map(b => b.textContent), ['Visual', 'Code']);
   const popCode = pop.querySelectorAll('pre.ui-code').map(p => p.closest('.card').querySelector('.ui-title').textContent);
-  assert.deepStrictEqual(popCode, ['Basic', 'Detailed', 'Form', 'Confirmation', 'Danger Confirmation']);
-  assert.match(pop.querySelectorAll('pre.ui-code')[3].textContent, /^UI\.confirm\(\{\n  title: 'Archive Records',[^]*\}\)\.then\(function \(yes\)/);
+  assert.deepStrictEqual(popCode, ['Basic', 'Profile', 'Details', 'Form', 'Folder Picker', 'Confirmation', 'Danger Confirmation']);
+  assert.match(pop.querySelectorAll('pre.ui-code')[5].textContent, /^UI\.confirm\(\{\n  title: 'Archive Records',[^]*\}\)\.then\(function \(yes\)/);
   const note = sectionOf(w, 'Notifications');
   const noteCode = note.querySelectorAll('pre.ui-code');
   assert.strictEqual(noteCode.length, 6, 'Info\'s three ways, then Success, Warning, Danger');
@@ -204,9 +204,9 @@ test('every template and component the overlay names has its example on these pa
   };
   await check('templates', ['Card', 'Card Table', 'Card Chart', 'Card Inputs',
     'Card Grid', 'Footer: Updated & Source', 'Footer: Usage', 'Footer: Pagination', 'Footer: Zone', 'Footer: Side by Side',
-    'Footer: Steps', 'Pop-up', 'Pop-up: Basic', 'Pop-up: Detailed', 'Pop-up: Confirmation', 'Pop-up: Danger Confirmation', 'Pop-up: Folder Picker',
+    'Footer: Steps', 'Pop-up', 'Pop-up: Basic', 'Pop-up: Profile', 'Pop-up: Details', 'Pop-up: Confirmation', 'Pop-up: Danger Confirmation', 'Pop-up: Folder Picker',
     'Notification', 'Notification: Steps']);
   await check('components', ['Toggle', 'Sticky Toggle', 'On / Off', 'Text Input', 'Number Input', 'Select', 'Search', 'Date Input',
     'Path Picker', 'Choice', 'Tiles', 'Progress Bar', 'Stat', 'Figures', 'Empty', 'Loading', 'Heading', 'Text', 'Rows', 'Tile', 'Grid',
-    'Carousel', 'Form', 'Button', 'Icon Button', 'Link', 'Badge', 'Chip', 'Block', 'Box', 'Boxes'], true);
+    'Carousel', 'Form', 'Button', 'Icon Button', 'Link', 'Badge', 'Chip', 'Block', 'Box', 'Boxes', 'Table', 'Chart', 'Timeline', 'Usage'], true);
 });
