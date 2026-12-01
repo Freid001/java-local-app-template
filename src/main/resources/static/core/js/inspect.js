@@ -53,7 +53,7 @@ window.Inspect = (function () {
   var COMPONENTS = { 'Toggle': 'Toggle', 'Sticky Toggle': 'Sticky Toggle', 'On / Off': 'On | Off', 'Text Input': 'Text',
     'Number Input': 'Money', 'Select': 'Drop-down', 'Search': 'Search', 'Date Input': 'Date', 'Path Picker': 'Folder Picker',
     'Choice': 'Choices', 'Tiles': 'Tick tiles', 'Progress Bar': 'Progress Bars', 'Stat': 'Stat Tiles', 'Figures': 'Figures',
-    'Empty': 'Empty and Loading' };
+    'Empty': 'Empty and Loading', 'Heading': 'Sub-headings and Text', 'Text': 'Sub-headings and Text' };
   /** The page (and the example on it) that shows this template or component: e.g. /ui/templates#ex-card-table. */
   function linkOf(name, component) {
     if (component) return COMPONENTS_PAGE + (COMPONENTS[name] ? '#ex-' + slug(COMPONENTS[name]) : '');

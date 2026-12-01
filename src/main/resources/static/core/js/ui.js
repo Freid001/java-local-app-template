@@ -591,6 +591,8 @@ window.UI = (function () {
 
   /** A sub-heading inside a card (or pop-up), splitting it into parts. */
   function heading(text) { return el('div', 'fw-semibold mt-3 mb-1 ui-title ui-heading', text); }
+  /** Text: a part's content under its sub-heading (a Card's parts are Heading + Text), or any short passage. */
+  function para(content) { return fill(el('div', 'ui-text'), content); }
 
   /** The page's title, its buttons on the right. */
   function page(title, buttons) {
@@ -1636,14 +1638,14 @@ window.UI = (function () {
     pathPicker: 'Path Picker', toggle: 'Toggle', multiToggle: 'Sticky Toggle', onOff: 'On / Off', choice: 'Choice',
     select: 'Select', search: 'Search', text: 'Text Input', number: 'Number Input', date: 'Date Input', block: 'Block',
     box: 'Box', boxes: 'Boxes', figures: 'Figures', code: 'Code', progressBar: 'Progress Bar', stat: 'Stat', empty: 'Empty',
-    inline: 'Inline', heading: 'Heading', loading: 'Loading', button: 'Button', iconButton: 'Icon Button', link: 'Link',
+    inline: 'Inline', heading: 'Heading', para: 'Text', loading: 'Loading', button: 'Button', iconButton: 'Icon Button', link: 'Link',
     badge: 'Badge', chip: 'Chip', avatar: 'Avatar', columns: 'Columns', headButton: 'Head Button' };
   var api = {
     el: el, plural: plural, icon: icon, page: page, card: card, button: button, iconButton: iconButton, link: link,
     busy: busy, block: block, box: box, boxes: boxes, figures: figures, columns: columns, avatar: avatar, details: details,
     modal: modal, confirm: confirm, table: table, rows: rows, compare: compare,
     toggle: toggle, multiToggle: multiToggle, pathPicker: pathPicker, onOff: onOff, tiles: tiles, choice: choice, text: text, number: number, select: select, search: search,
-    date: date, heading: heading, inline: inline, headButton: headButton, code: code, tile: tile, grid: grid, carousel: carousel, form: form, chart: chart, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip,
+    date: date, heading: heading, para: para, inline: inline, headButton: headButton, code: code, tile: tile, grid: grid, carousel: carousel, form: form, chart: chart, timeline: timeline, ago: ago, badge: badge, chip: chip, progressBar: progressBar, usage: usage, usages: usages, stat: stat, empty: empty, loading: loading, tooltip: tooltip,
     mark: mark
   };
   Object.keys(NAMES).forEach(function (k) {

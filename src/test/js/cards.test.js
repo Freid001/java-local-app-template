@@ -164,3 +164,19 @@ test('Card Grid as a carousel: one tile at a time, ‹ › and "1 / 3", the next
   // the grid, as before, when it isn't one
   assert.ok(w.Cards.grid({ title: 'G', tiles: [{ title: 'A' }] }).querySelector('.ui-grid'));
 });
+
+test('a Card tab can refresh: fetched when opened, then again every few seconds, replacing its content (not added to); the bar counts down', async () => {
+  const w = load(['ui.js', 'cards.js']);
+  let n = 0;
+  const card = w.Cards.basic({ title: 'R', tabs: [{ label: 'Refresh', refresh: { every: 5000, load: () => Promise.resolve([['Count', 'Fetched ' + (++n)]]) } }] });
+  const pane = card.querySelector('.tab-pane');
+  assert.match(pane.textContent, /Refreshes while its tab is open/);
+  card.querySelector('.nav-link').click();
+  await new Promise(r => setTimeout(r, 0));
+  assert.match(pane.textContent, /Fetched 1/);
+  assert.ok(!card.querySelector('.ui-card-bar-next').classList.contains('d-none'), 'the countdown to the next');
+  w.tick();
+  await new Promise(r => setTimeout(r, 0));
+  assert.match(pane.textContent, /Fetched 2/);
+  assert.doesNotMatch(pane.textContent, /Fetched 1/, 'replaced, not added to');
+});

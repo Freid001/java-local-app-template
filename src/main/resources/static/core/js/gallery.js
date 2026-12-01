@@ -17,6 +17,7 @@
 
   /** What each row is for: a short line above it (as in Pop-ups). */
   var NOTES = {
+    'Sub-headings and Text': 'A Card\'s parts: a sub-heading (Heading) and its content (Text).',
     'Toggle': 'Pick one of a few, side by side.', 'Sticky Toggle': 'Pick several: remembered next time.', 'On | Off': 'Turn one thing on or off.',
     'Tick tiles': 'Pick any of them, each with a note.', 'Choices': 'Pick one, with more about each.',
     'Text': 'Type something, with a button for it.', 'Hidden': 'A secret, like an API key.',
@@ -134,6 +135,9 @@
 
   // ---------------------------------------------------------------- small templates (badges, chips, bars and more)
   if (on('components')) rowsSection('Badges, Chips, Bars and More', [
+    ['Sub-headings and Text', function () {   // a Card's parts: a Heading and its Text
+      return [UI.heading('Sub-heading'), UI.para('Its content.'), UI.heading('Another Part'), UI.para('More of its content.')];
+    }],
     ['Badges', function () {
       return UI.inline([UI.badge('Theme', 'theme'), UI.badge('Done', 'success'), UI.badge('Due soon', 'warning'), UI.badge('Overdue', 'danger'),
         UI.badge('New', 'info'), UI.badge('Draft', 'muted')]);
@@ -289,9 +293,13 @@
   var cardExamples = [
     function () { return Cards.basic({ title: 'Card', image: [picture, 'Hills and a sun'], tabs: [   // tabs, image: optional
       ['Content', [['Sub-heading', 'Its content, there to start with.'], ['Another Part', 'More of its content.']]],
-      // a tab can load when it's opened: once (load), or in steps with the bar filling (steps), or a stream (live)
+      // a tab can load when it's opened: once (load) or in steps (steps), refresh on a timer (refresh), or stream (live)
       { label: 'Loading', steps: 5, step: function () { return work(500); }, again: true,   // again: click it to load it again
         done: [['Sub-heading', 'Its content, loaded in 5 steps.'], ['Another Part', 'More of its content.']] },
+      { label: 'Refresh', refresh: { every: 10000, load: function () {   // fetched again every 10 seconds, replacing it
+        return work(600).then(function () {
+          return [['Sub-heading', 'Refreshed at ' + new Date().toTimeString().slice(0, 8) + '.'], ['Another Part', 'Fetched again every 10 seconds.']];
+        }); } } },
       { label: 'Stream', live: { every: 6000, max: 30, items: [{ time: '09:12', text: 'Backup finished', kind: 'theme' },
         { time: '09:05', text: 'Record added', detail: 'Record E', initials: 'AM', kind: 'success' }],
         next: function (n) {

@@ -17,6 +17,8 @@
 //   a tab: {label, content}  (as [label, content]: there to start with)
 //          {label, load: () => promise of its content}  (the bar slides until it's there; content as a Card's: parts)
 //          again: true: loads again each time its tab's clicked (else once)
+//          {label, refresh: {every, load: () => promise of its content}}  (fetched again every `every` ms, replacing it;
+//          the bar under the header counts down to the next)
 //          {label, steps: n, step: i => promise, done: content}  (the bar fills a step at a time)
 //          {label, live: {every, items, next: () => item, max}}  (a timeline: something new every `every` ms, Play /
 //          Pause next to the title, +N on the tab, the refresh bar; starts when the tab's first opened)
@@ -40,11 +42,7 @@ window.Cards = (function () {
 
   /** Card: a title, an optional picture (on the right), its content; parts: [[heading, content]] split it up. */
   /** Text a card's given as is (a part or a tab): the template's own (Template Overlay doesn't call it custom). */
-  function textPart(text) {
-    var d = el('div', null, text);
-    d.setAttribute('data-ui-part', 'text');
-    return d;
-  }
+  function textPart(text) { return UI.para(text); }   // the kit's Text (a part's content: Heading + Text)
 
   /** Card: its content (body, or parts: [[sub-heading, content]]), or tabs ([[label, content, onOpen]]: none, none shown). */
   /** A tab's content: text, nodes, or parts ([[sub-heading, content], ...]). */
@@ -162,6 +160,21 @@ window.Cards = (function () {
         live.id = id;
         live.feed = UI.timeline(live.items || [], { live: true });
         return [id, t.label, [live.feed], function () { if (!live.sent) play(); }, true];   // (the full width: no picture)
+      }
+      if (t.refresh) {   // its content fetched when it's opened, then again every few seconds (replaced, not added to)
+        var r = t.refresh, started = false, again = function (pane) {
+          card.loading();
+          Promise.resolve(r.load()).then(function (c) {
+            pane.replaceChildren.apply(pane, partsOf(c == null ? '' : c));
+          }, function () { pane.replaceChildren(UI.empty('Couldn\'t refresh it', 'It tries again in a moment.')); })
+            .then(function () { card.loading(false); card.updatedAt(); card.nextRefresh(r.every || 10000, id); });
+        };
+        return [id, t.label, partsOf(t.start || 'Refreshes while its tab is open.'), function (pane) {
+          if (started) return;
+          started = true;
+          again(pane);
+          card._refresh = setInterval(function () { again(pane); }, r.every || 10000);
+        }];
       }
       if (!t.load && !t.steps) return [id, t.label, partsOf(t.content == null ? '' : t.content), t.onOpen];
       var loaded = false;
