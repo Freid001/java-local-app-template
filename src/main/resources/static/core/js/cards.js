@@ -14,7 +14,7 @@
 // Cards.chart({title, views: [{label, type, labels, values, format, title}], updated, source})   Card Chart
 //   (one view: no tabs; several: a tab each)
 // Cards.inputs({title, rows: [[name, control, note]]})                                         Card Inputs
-// Cards.grid({title, tiles: [{title, note, kind, buttons}], minRem, view: 'grid' | 'carousel', every})                                     Card Grid
+// Cards.grid({title, tiles: [{title, note, kind, buttons} | {title, value, note, kind} | {title, figures}], minRem, view, every})                                     Card Grid
 // A Card's tabs can load (any of them; Cards.loading: the same):                                Card
 //   a tab: {label, content}  (as [label, content]: there to start with)
 //          {label, load: () => promise of its content}  (the bar slides until it's there; content as a Card's: parts,
@@ -158,7 +158,8 @@ window.Cards = (function () {
   }
 
   /**
-   * Card Grid: tiles ({title, note, kind, buttons}): a glance at how things stand. view: 'grid' (as many to a row as
+   * Card Grid: tiles, a glance at how things stand: each a Tile ({title, note, kind, buttons}), a Stat Tile ({title,
+   * value, note, kind}: one big number) or Figures ({title, figures: [[label, value, badge]]}: several numbers). view: 'grid' (as many to a row as
    * fit) or 'carousel' (one at a time, the next every few seconds: every, in ms). Tabs: tiles each.
    */
   function grid(o) {
@@ -169,7 +170,13 @@ window.Cards = (function () {
       if (card) card.countdown(fraction, pane ? pane.id : null, 'The next one in a moment');
     };
     card = variant(o, function (t) {
-      var tiles = (t.tiles || []).map(function (x) { return { title: x.title, note: x.note, kind: x.kind, buttons: x.buttons }; });
+      // each tile, whichever piece fits it: figures (several numbers: Figures), a value (one big number: a Stat Tile),
+      // or a Tile (a name, a note, buttons)
+      var tiles = (t.tiles || []).map(function (x) {
+        if (x.figures) { var f = UI.figures(x.title, x.figures); f.classList.add('h-100'); return f; }
+        if (x.value != null) return UI.stat(x.title, x.value, x.note, x.kind);
+        return UI.tile({ title: x.title, note: x.note, kind: x.kind, buttons: x.buttons });
+      });
       return { body: [(t.view || o.view) === 'carousel' ? UI.carousel(tiles, { every: t.every || o.every, onStep: onStep })
         : UI.grid(tiles, t.minRem || o.minRem || 9)] };
     });

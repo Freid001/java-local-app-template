@@ -61,7 +61,10 @@ test('Templates page: the cards (titles without "A"), the theme picker and the p
   assert.deepStrictEqual(cardOf(w, 'Card Grid').querySelectorAll('.nav-link').map(b => b.textContent), ['Grid', 'Carousel'], 'its two views, a tab each');
   assert.ok(cardOf(w, 'Card Grid').querySelectorAll('.tab-pane')[1].querySelector('.ui-carousel'), 'the carousel');
   assert.deepStrictEqual(cardOf(w, 'Card Grid').querySelector('.tab-pane').querySelectorAll('.ui-tile-box').map(b => (b.className.match(/alert-(\w+)/) || [0, 'clear'])[1]),
-    ['clear', 'info', 'success', 'warning', 'danger'], 'every kind of tile');
+    ['info', 'success', 'warning', 'danger'], 'every coloured tile');
+  const grid = cardOf(w, 'Card Grid').querySelector('.tab-pane');
+  assert.ok(grid.querySelector('.ui-stat'), 'a Stat Tile (one big number)');
+  assert.ok(grid.querySelector('.ui-figures'), 'Figures (several numbers)');
   assert.strictEqual(w.document.getElementById('ex-usage').querySelectorAll('.card-footer .ui-usage').length, 2, 'the APIs\' usage in a footer, as in the betting app');
   assert.deepStrictEqual(w.document.getElementById('ex-info-danger-zones').querySelectorAll('.card-footer .alert').map(a => a.className.match(/alert-(info|danger)/)[1]),
     ['info', 'danger'], 'side by side');

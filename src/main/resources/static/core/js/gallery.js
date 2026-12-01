@@ -369,10 +369,11 @@
         { key: 'type', label: 'Type', type: 'select', options: [['Draft', 'Draft'], ['Done', 'Done']] }],
         onSave: function (v) { return work(600).then(function () { notify('Added ' + v.name + '.', 'success'); }); } }) }]] }); },
     function () {
-      var card = { title: 'Card Grid' }, tiles = [   // each kind: clear, info, success, warning, danger
-        { title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' },
-        { title: 'Backups', note: 'Last one today', kind: 'success' }, { title: 'Reminders', note: '3 due today', kind: 'warning' },
-        { title: 'Uploads', note: '1 failed', kind: 'danger' }];
+      var card = { title: 'Card Grid' }, tiles = [   // any of: a Tile, a Stat Tile (value) or Figures (figures)
+        { title: 'Records', value: '128', note: 'saved this month' },
+        { title: 'Sync', note: 'Syncing now', kind: 'info' }, { title: 'Backups', note: 'Last one today', kind: 'success' },
+        { title: 'This Week', figures: [['Added', 12], ['Per day', '1.7', ['Good', 'success']], ['Missed', 1]] },
+        { title: 'Reminders', note: '3 due today', kind: 'warning' }, { title: 'Uploads', note: '1 failed', kind: 'danger' }];
       // two views, a tab each: as many to a row as fit, or one at a time, turning on its own
       card.tabs = [['Grid', { tiles: tiles }], ['Carousel', { tiles: tiles, view: 'carousel' }]];
       return Cards.grid(card);
