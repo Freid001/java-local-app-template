@@ -56,7 +56,7 @@ window.Inspect = (function () {
   var slug = function (name) { return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
   var FOOTERS = { 'Updated & Source': 'updated-source', 'Usage': 'usage', 'Pagination': 'pagination',
     'Zone': 'info-danger-zones', 'Side by Side': 'info-danger-zones' };
-  var POP_UPS = ['basic', 'profile', 'details', 'form', 'folder-picker', 'confirmation', 'danger-confirmation'];
+  var POP_UPS = ['basic', 'details', 'profile', 'form', 'folder-picker', 'confirmation', 'danger-confirmation'];
   // a component's name → its row on the Components page
   var COMPONENTS = { 'Toggle': 'Toggle', 'Sticky Toggle': 'Sticky Toggle', 'On / Off': 'On | Off', 'Text Input': 'Text',
     'Number Input': 'Money', 'Select': 'Drop-down', 'Search': 'Search', 'Date Input': 'Date', 'Path Picker': 'Folder Picker',

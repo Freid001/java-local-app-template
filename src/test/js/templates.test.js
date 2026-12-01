@@ -89,7 +89,7 @@ test('Templates page: the cards (titles without "A"), the theme picker and the p
   assert.strictEqual(loading.querySelector('.card-header .ui-head-btn').title, 'Play', 'Play / Pause next to the title, on every tab');
   const section = name => sectionOf(w, name);
   const popups = section('Pop-ups').querySelectorAll('.ui-tile-box .ui-title').map(d => d.textContent);
-  assert.deepStrictEqual(popups, ['Basic', 'Profile', 'Details', 'Form', 'Folder Picker', 'Confirmation', 'Danger Confirmation'], 'no Small or Large any more');
+  assert.deepStrictEqual(popups, ['Basic', 'Details', 'Profile', 'Form', 'Folder Picker', 'Confirmation', 'Danger Confirmation'], 'no Small or Large any more');
   assert.deepStrictEqual(section('Pop-ups').querySelector('.tab-pane').querySelectorAll('button').map(b => b.textContent.trim()), ['Try It', 'Try It', 'Try It', 'Try It', 'Try It', 'Try It', 'Try It']);
   assert.ok(!titles(w, '#templates .ui-title').some(t => /^A /.test(t) || t === 'Tables'), 'no "A ..." titles, no Tables section');
   section('Pop-ups').querySelectorAll('.ui-tile-box').forEach(tile => assert.ok(tile.children[1].textContent, 'each pop-up tile has its note'));
@@ -193,7 +193,7 @@ test('Templates page: Pop-up and Notification Templates have Visual and Code tab
   const pop = sectionOf(w, 'Pop-ups');
   assert.deepStrictEqual(pop.children[0].querySelectorAll('.nav-link').map(b => b.textContent), ['Visual', 'Code']);
   const popCode = pop.querySelectorAll('pre.ui-code').map(p => p.closest('.card').querySelector('.ui-title').textContent);
-  assert.deepStrictEqual(popCode, ['Basic', 'Profile', 'Details', 'Form', 'Folder Picker', 'Confirmation', 'Danger Confirmation']);
+  assert.deepStrictEqual(popCode, ['Basic', 'Details', 'Profile', 'Form', 'Folder Picker', 'Confirmation', 'Danger Confirmation']);
   assert.match(pop.querySelectorAll('pre.ui-code')[5].textContent, /^UI\.confirm\(\{\n  title: 'Title',[^]*\}\)\.then\(function \(yes\)/);
   const note = sectionOf(w, 'Notifications');
   const noteCode = note.querySelectorAll('pre.ui-code');

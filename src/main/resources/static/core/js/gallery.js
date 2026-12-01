@@ -333,15 +333,15 @@
     ['Basic', function () {
       UI.modal({ title: 'Title', body: UI.para('Text content.') });
     }],
+    ['Details', function () {
+      UI.details({ title: 'Title', facts: [['Label', 'Value'], ['Label', 'Value'], ['Label', UI.badge('Badge', 'success')]], note: 'Text content.' });
+    }],
     ['Profile', function () {
       UI.profile({ title: 'Title', subtitle: 'Subtitle', badges: [['Badge', 'success'], ['Badge', 'muted']],
         facts: [['Label', 'Value'], ['Label', 'Value']],
         stats: [['Title', '10', 'Subtitle', 'success'], ['Title', '20', 'Subtitle'], ['Title', '30', 'Subtitle']],
         tabs: [['Tab 1', [{ title: 'Title', rows: [['Label', 1], ['Label', 2, ['Badge', 'warning']]] }, { title: 'Title', rows: [['Label', 3]] }]],
           ['Tab 2', [{ title: 'Title', rows: [['Label', 4], ['Label', 5]] }]]] });
-    }],
-    ['Details', function () {
-      UI.details({ title: 'Title', facts: [['Label', 'Value'], ['Label', 'Value'], ['Label', UI.badge('Badge', 'success')]], note: 'Text content.' });
     }],
     ['Form', function () {
       var m = UI.modal({ title: 'Title', buttons: [], body: UI.form({
