@@ -145,6 +145,7 @@ class PagesTest {
                 // Template Overlay: the template's setting, in an app's Settings, its overlay on all of the app's pages
                 .contains("Template Overlay").contains("id=\"showTemplates\"")
                 // General's two tabs: General (the rows) and Debugging (Template Overlay)
+                .contains("General</span><span class=\"me-auto\"></span>")   // its tabs on the right, as every card's
                 .contains("data-bs-target=\"#generalTab\"").contains("data-bs-target=\"#debuggingTab\"")
                 // a declared setting: its General row, with its note
                 .contains("id=\"setting-autosave\"").contains(">Autosave<").contains("Saves notes as you type.");
