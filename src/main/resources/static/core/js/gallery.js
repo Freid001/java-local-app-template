@@ -58,8 +58,14 @@
   var themeBar = el('div', 'btn-group btn-group-sm flex-wrap');
   themeBar.setAttribute('role', 'group');
   themeBar.setAttribute('aria-label', 'Theme');
-  root.appendChild(UI.page(on('components') ? 'Components' : 'Templates', [themeBar]));
+  // and Light | Dark | Auto beside them: the same as Settings › Mode (saved), so every piece can be seen in both
+  var modeBar = el('div');
+  root.appendChild(UI.page(on('components') ? 'Components' : 'Templates', [modeBar, themeBar]));
   App.getJson('/api/settings').then(function (s) {
+    modeBar.appendChild(UI.toggle('galleryMode', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']], s.mode || 'auto', function (m) {
+      if (window.applyMode) window.applyMode(m);
+      App.sendJson('/api/settings/mode?key=' + encodeURIComponent(m)).catch(function (e) { notify(e.message, 'danger'); });
+    }));
     (s.themes || []).forEach(function (t) {
       var input = el('input', 'btn-check');
       input.type = 'radio'; input.name = 'galleryTheme'; input.id = 'galleryTheme-' + t.key; input.checked = t.key === s.theme;
@@ -80,11 +86,11 @@
       label.append(sw, document.createTextNode(t.name));
       themeBar.append(input, label);
     });
-  }).catch(function () { themeBar.remove(); });
+  }).catch(function () { themeBar.remove(); modeBar.remove(); });
 
-  // ---------------------------------------------------------------- input templates
   // each row: its name, and the call that makes it (the Visual tab draws it, the Code tab shows it)
-  if (on('components')) rowsSection('Inputs', [
+  // ---------------------------------------------------------------- components, a section each kind (as Card Inputs' tabs)
+  if (on('components')) rowsSection('Toggles', [
     ['Toggle', function () {
       return UI.toggle('galleryPeriod', [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']], 'week', function (v) {});
     }],
@@ -93,26 +99,37 @@
       return UI.inline([UI.multiToggle('galleryShow', [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live'],
         function (v) { shown.textContent = 'Showing: ' + (v.join(', ') || 'nothing'); }), shown]);
     }],
-    ['On | Off', function () { return UI.onOff('galleryOnOff', false, function (on) {}); }],
+    ['On | Off', function () { return UI.onOff('galleryOnOff', false, function (on) {}); }]
+  ]);
+  if (on('components')) rowsSection('Pickers', [
     ['Tick tiles', function () {
       var picked = UI.el('span', 'text-muted small');
       return UI.inline([UI.tiles('galleryExtras', [['a', 'Reminders', 'free'], ['b', 'Weekly summary', '1 call'], ['c', 'Backups']], ['a'],
         function (v) { picked.textContent = 'Picked: ' + (v.join(', ') || 'none'); }), picked]);
     }],
+    ['Drop-down', function () { return UI.select([['a', 'Option A'], ['b', 'Option B']], 'a'); }],
     ['Choices', function () {
       return [UI.choice('galleryPlace', 'a', 'Documents (recommended)', 'C:\\Users\\you\\Documents\\App\\app.db', true),
         UI.choice('galleryPlace', 'b', 'OneDrive (synced)', 'C:\\Users\\you\\OneDrive\\Documents\\App\\app.db', false, 'Existing data found: it will be used')];
-    }],
+    }]
+  ]);
+  if (on('components')) rowsSection('Inputs', [
     ['Text', function () { return UI.text({ placeholder: 'Type something', buttons: [UI.button('Save', { size: 'sm' })] }); }],
     ['Hidden', function () { return UI.text({ value: 'abcd1234secret', mask: true, buttons: [UI.button('Remove', { size: 'sm', kind: 'outline' })] }); }],
     ['Money', function () { return UI.number({ value: 10, prefix: '£', min: 0, step: 1 }); }],
-    ['Folder Picker', function () { return UI.pathPicker({ placeholder: 'Press Browse… to pick a folder' }); }],   // (as Settings › Storage)
-    ['Drop-down', function () { return UI.select([['a', 'Option A'], ['b', 'Option B']], 'a'); }],
+    ['Date', function () { return UI.date('2026-11-30'); }],
     ['Search', function () { return UI.search('Search records', function (text) {}); }],
-    ['Date', function () { return UI.date('2026-11-30'); }]
+    ['Folder Picker', function () { return UI.pathPicker({ placeholder: 'Press Browse… to pick a folder' }); }],   // (as Settings › Storage)
   ]);
-
-  // ---------------------------------------------------------------- button templates (and links)
+  if (on('components')) rowsSection('Forms', [
+    ['Rows', function () {   // Settings-style rows: a name, the control, a note (what Card Inputs and a Form are made of)
+      return UI.rows([['Sounds', UI.onOff('galleryRowsSounds', true, function () {}), 'Plays a sound.'], ['Name', UI.text({ placeholder: 'Its name' })]]);
+    }],
+    ['Form', function () {   // fields checked on Save, then saved (in a card, or a pop-up: Pop-ups › Form)
+      return UI.form({ saveLabel: 'Save', fields: [{ key: 'name', label: 'Name', required: true, placeholder: 'Its name' }],
+        onSave: function (v) { return work(400).then(function () { notify('Saved ' + v.name + '.', 'success'); }); } });
+    }]
+  ]);
   if (on('components')) rowsSection('Buttons', [
     ['Styles', function () {
       return UI.inline([UI.button('Save'), UI.button('Edit', { kind: 'outline' }), UI.button('Cancel', { kind: 'secondary' }),
@@ -135,9 +152,12 @@
         UI.link('Opens Widget', '#', { onClick: function () { UI.modal({ title: 'Pop-up', body: UI.block('info', null, 'Opened from a link.') }); } })]);
     }]
   ]);
-
-  // ---------------------------------------------------------------- small templates (badges, chips, bars and more)
-  if (on('components')) rowsSection('Badges, Chips, Bars and More', [
+  if (on('components')) rowsSection('Text', [
+    ['Sub-headings and Text', function () {   // a Card's parts: a Heading and its Text
+      return [UI.heading('Sub-heading'), UI.para('Its content.'), UI.heading('Another Part'), UI.para('More of its content.')];
+    }]
+  ]);
+  if (on('components')) rowsSection('Blocks', [
     ['Blocks', function () {   // coloured boxes with a title and points: what the Info and Danger Zones are made of
       return UI.columns([UI.block('info', 'Info', ['Good to know before changing the settings above.']),
         UI.block('success', 'Success', ['Saved, and backed up.']), UI.block('warning', 'Warning', ['3 records need a look.']),
@@ -145,32 +165,9 @@
     }],
     ['Boxes', function () {   // plain boxes side by side (a Confirmation pop-up's: what it does and what it keeps)
       return UI.boxes([UI.box('Archives', ['Records before 2026']), UI.box('Keeps', ['This year\'s records', 'Your settings'])]);
-    }],
-    ['Rows', function () {   // Settings-style rows: a name, the control, a note (what Card Inputs and a Form are made of)
-      return UI.rows([['Sounds', UI.onOff('galleryRowsSounds', true, function () {}), 'Plays a sound.'], ['Name', UI.text({ placeholder: 'Its name' })]]);
-    }],
-    ['Tiles in a Grid', function () {   // what Card Grid's made of
-      return UI.grid([UI.tile({ title: 'Records', note: '128 saved' }), UI.tile({ title: 'Sync', note: 'Syncing now', kind: 'info' })], 9);
-    }],
-    ['Carousel', function () {   // the same tiles, one at a time (Card Grid's other view)
-      return UI.carousel([{ title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' }]);
-    }],
-    ['Form', function () {   // fields checked on Save, then saved (in a card, or a pop-up: Pop-ups › Form)
-      return UI.form({ saveLabel: 'Save', fields: [{ key: 'name', label: 'Name', required: true, placeholder: 'Its name' }],
-        onSave: function (v) { return work(400).then(function () { notify('Saved ' + v.name + '.', 'success'); }); } });
-    }],
-    ['Sub-headings and Text', function () {   // a Card's parts: a Heading and its Text
-      return [UI.heading('Sub-heading'), UI.para('Its content.'), UI.heading('Another Part'), UI.para('More of its content.')];
-    }],
-    ['Badges', function () {
-      return UI.inline([UI.badge('Theme', 'theme'), UI.badge('Done', 'success'), UI.badge('Due soon', 'warning'), UI.badge('Overdue', 'danger'),
-        UI.badge('New', 'info'), UI.badge('Draft', 'muted')]);
-    }],
-    ['Chips', function () { return UI.inline([UI.chip('Work', function () {}), UI.chip('Home', function () {}), UI.chip('Can\'t remove')]); }],
-    ['Progress Bars', function () {
-      return [UI.progressBar(40, 100, '40 of 100 calls used · 60 left', ['About 3 a day', 'At this rate']),
-        UI.progressBar(80, 100, '80 of 100 used'), UI.progressBar(95, 100, '95 of 100 used')];
-    }],
+    }]
+  ]);
+  if (on('components')) rowsSection('Tiles', [
     ['Stat Tiles', function () {
       return UI.grid([UI.stat('Records', '128', 'this month'), UI.stat('Done', '96', 'of 128', 'success'), UI.stat('Overdue', '2', 'need a look', 'danger')], 9);
     }],
@@ -178,10 +175,31 @@
       return UI.columns([UI.figures('This Month', [['Entries', 12], ['Per week', '3.0', ['Good', 'success']], ['Missed', 1]]),
         UI.figures('This Year', [['Entries', 140], ['Per week', '2.9', ['Good', 'success']]])]);
     }],
+    ['Tiles in a Grid', function () {   // what Card Grid's made of
+      return UI.grid([UI.tile({ title: 'Records', note: '128 saved' }), UI.tile({ title: 'Sync', note: 'Syncing now', kind: 'info' })], 9);
+    }],
+    ['Carousel', function () {   // the same tiles, one at a time (Card Grid's other view)
+      return UI.carousel([{ title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' }]);
+    }]
+  ]);
+  if (on('components')) rowsSection('Badges and Chips', [
+    ['Badges', function () {
+      return UI.inline([UI.badge('Theme', 'theme'), UI.badge('Done', 'success'), UI.badge('Due soon', 'warning'), UI.badge('Overdue', 'danger'),
+        UI.badge('New', 'info'), UI.badge('Draft', 'muted')]);
+    }],
+    ['Chips', function () { return UI.inline([UI.chip('Work', function () {}), UI.chip('Home', function () {}), UI.chip('Can\'t remove')]); }],
+    ['Tooltip', function () { return UI.tooltip(UI.badge('Hover me', 'info'), 'A tooltip:\nsays a bit more on hover'); }]
+  ]);
+  if (on('components')) rowsSection('Progress and Empty', [
+    ['Progress Bars', function () {
+      return [UI.progressBar(40, 100, '40 of 100 calls used · 60 left', ['About 3 a day', 'At this rate']),
+        UI.progressBar(80, 100, '80 of 100 used'), UI.progressBar(95, 100, '95 of 100 used')];
+    }],
     ['Empty and Loading', function () {
       return UI.inline([UI.empty('No records yet', 'Add one to get started.', UI.button('Add Record', { size: 'sm', icon: 'plus' })), UI.loading()]);
-    }],
-    ['Tooltip', function () { return UI.tooltip(UI.badge('Hover me', 'info'), 'A tooltip:\nsays a bit more on hover'); }],
+    }]
+  ]);
+  if (on('components')) rowsSection('Icons', [
     ['Icons', function () {
       return UI.inline(['info', 'eye', 'eyeOff', 'x', 'plus', 'refresh', 'check', 'warning', 'search', 'copy', 'edit', 'trash', 'play', 'pause'].map(function (n) {
         var name = UI.el('span', 'd-inline-flex align-items-center gap-1 small text-muted');

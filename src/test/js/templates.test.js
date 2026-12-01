@@ -36,9 +36,10 @@ test('Components page: the small pieces, in order, each row with its short note 
   const root = w.document.getElementById('components');
   assert.strictEqual(root.querySelector('h1').textContent, 'Components');
   const sections = root.children.filter(c => /\bcard\b/.test(c.className)).map(c => c.querySelector('.card-header .ui-title').textContent);
-  assert.deepStrictEqual(sections, ['Inputs', 'Buttons', 'Badges, Chips, Bars and More']);
+  assert.deepStrictEqual(sections, ['Toggles', 'Pickers', 'Inputs', 'Forms', 'Buttons', 'Text', 'Blocks', 'Tiles', 'Badges and Chips', 'Progress and Empty', 'Icons'], 'a section each kind');
   assert.deepStrictEqual(w.document.querySelectorAll('#components input[name="galleryTheme"]').map(i => i.checked), [false, true], 'the theme picker');
-  for (const name of ['Inputs', 'Buttons', 'Badges, Chips, Bars and More']) {
+  assert.deepStrictEqual(w.document.querySelectorAll('#components input[name="galleryMode"]').map(i => i.value || i.id), ['galleryMode-light', 'galleryMode-dark', 'galleryMode-auto'].map(x => x), 'Light, Dark and Auto beside the themes');
+  for (const name of ['Toggles', 'Pickers', 'Inputs', 'Forms', 'Buttons', 'Text', 'Blocks', 'Tiles', 'Badges and Chips', 'Progress and Empty', 'Icons']) {
     const sec = sectionOf(w, name);
     assert.deepStrictEqual(sec.children[0].querySelectorAll('.nav-link').map(b => b.textContent), ['Visual', 'Code'], name);
     const rows = sec.querySelector('table.ui-rows').children[0].children;
@@ -47,7 +48,7 @@ test('Components page: the small pieces, in order, each row with its short note 
     });
     assert.strictEqual(sec.querySelectorAll('pre.ui-code').length, rows.length, name + ': a block of code for each row');
   }
-  assert.match(sectionOf(w, 'Inputs').querySelectorAll('pre.ui-code')[0].textContent, /^UI\.toggle\(\s*'galleryPeriod'/);
+  assert.match(sectionOf(w, 'Toggles').querySelectorAll('pre.ui-code')[0].textContent, /^UI\.toggle\(\s*'galleryPeriod'/);
 });
 
 test('Templates page: the cards (titles without "A"), the theme picker and the pop-up kinds', async () => {
