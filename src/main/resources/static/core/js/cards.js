@@ -39,7 +39,7 @@ window.Cards = (function () {
   var el = UI.el;
   var uid = function (p) { return p + Math.random().toString(36).slice(2, 8); };
   var common = function (o) {
-    return { title: o.title, actions: o.actions, updated: o.updated, source: o.source, note: o.note, image: o.image, footer: o.footer };
+    return { title: o.title, actions: o.actions, updated: o.updated, source: o.source, note: o.note, image: o.image, footer: o.footer, remember: o.remember };
   };
   var withOpts = function (o, extra) { var x = common(o); Object.keys(extra).forEach(function (k) { x[k] = extra[k]; }); return x; };
 

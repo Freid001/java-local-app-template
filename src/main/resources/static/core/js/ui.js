@@ -9,7 +9,8 @@
 //               footer: when it was updated on the left, where it's from on the right (source: [name, url]), muted;
 //               search: [placeholder, onInput] puts a search box in the header (card.search is its input);
 //               card.loading() shows a sliding bar under the header, card.loading(0.4 | [2, 5]) fills it, (false) hides it
-//               tabs: [[id, label, body, onOpen]]: onOpen(pane) runs each time a tab is clicked (e.g. to load it)
+//               tabs: [[id, label, body, onOpen]]: onOpen(pane) runs each time a tab is clicked (e.g. to load it);
+//               remember: a key: the tab picked last opens again next time
 //               image: url or [url, description] shows a square picture, in a border, on the right of the content
 //               actions: [UI.headButton(icon, title, onClick)] small icons next to the title (e.g. Pause / Play);
 //               live: card.bump(tabId) +N on a tab; card.updatedAt(date) "Updated 12 seconds ago", counting;
@@ -729,6 +730,19 @@ window.UI = (function () {
       });
       head.appendChild(pills);
       c.appendChild(panes);
+      // remember: a key: the tab picked last is opened again next time (this browser)
+      if (opts.remember) {
+        var opened = null;
+        try { opened = localStorage.getItem(opts.remember); } catch (e) { /* not remembered */ }
+        opts.tabs.forEach(function (t) {
+          var b = tabButtons[t[0]];
+          b.addEventListener('click', function () { try { localStorage.setItem(opts.remember, t[1]); } catch (e) { /* not remembered */ } });
+          if (opened !== null && t[1] === opened) {   // open it now (as a click would, without loading anything twice)
+            Array.prototype.forEach.call(pills.querySelectorAll('.nav-link'), function (x) { x.classList.toggle('active', x === b); });
+            Array.prototype.forEach.call(panes.children, function (p) { var on = p.id === t[0]; p.classList.toggle('show', on); p.classList.toggle('active', on); });
+          }
+        });
+      }
       /**
        * Something new in a tab (the betting app's +N): on the open tab it shows for 4 seconds; on one that isn't, it
        * adds up until the tab is opened, then goes 4 seconds later.

@@ -251,3 +251,14 @@ test('a first tab that loads loads straight away (it\'s the one shown), in any c
   assert.strictEqual(calls, 1, 'the first only; the second waits for its click');
   assert.ok(c.querySelector('.tab-pane table'), 'its table is in');
 });
+
+test('remember: a key: the tab picked last opens again next time (any card type)', () => {
+  const w = kit();
+  const make = () => w.Cards.table({ title: 'T', search: false, remember: 'tTab', tabs: [['One', { columns: [{ key: 'a', label: 'A' }], rows: [] }], ['Two', { columns: [{ key: 'a', label: 'A' }], rows: [] }]] });
+  const first = make();
+  first.querySelectorAll('.nav-link')[1].click();
+  assert.strictEqual(w.store.tTab, 'Two');
+  const again = make();
+  assert.deepStrictEqual(again.querySelectorAll('.nav-link').map(b => b.classList.contains('active')), [false, true]);
+  assert.deepStrictEqual(again.querySelectorAll('.tab-pane').map(p => p.classList.contains('active')), [false, true]);
+});
