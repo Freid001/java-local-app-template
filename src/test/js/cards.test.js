@@ -241,3 +241,13 @@ test('a loading tab keeps what\'s there while it loads (the bar shows it, no spi
   assert.match(pane.textContent, /Number 2/);
   assert.strictEqual(img(), 'day.png', 'and back');
 });
+
+test('a first tab that loads loads straight away (it\'s the one shown), in any card type', async () => {
+  const { Cards } = kit();
+  let calls = 0;
+  const c = Cards.table({ title: 'T', search: false, tabs: [{ label: 'One', load: () => { calls++; return Promise.resolve({ columns: [{ key: 'a', label: 'A' }], rows: [{ a: 1 }] }); } },
+    { label: 'Two', load: () => { calls += 10; return Promise.resolve({ rows: [] }); } }] });
+  await new Promise(r => setTimeout(r, 0));
+  assert.strictEqual(calls, 1, 'the first only; the second waits for its click');
+  assert.ok(c.querySelector('.tab-pane table'), 'its table is in');
+});

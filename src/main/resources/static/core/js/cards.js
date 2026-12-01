@@ -279,6 +279,9 @@ window.Cards = (function () {
     x.actions = button ? [button].concat(o.actions || []) : o.actions;
     x.tabs = tabsList;
     card = UI.card(withOpts(o, x));
+    // a first tab that loads: it's the one shown, so it loads now (not only once it's clicked)
+    var first = o.tabs[0];
+    if (first && !Array.isArray(first) && (first.load || first.steps || first.refresh)) tabsList[0][3](card.querySelector('.tab-pane'));
     card.play = play;
     card.pause = pause;
     if (live) card.timeline = live.feed;
