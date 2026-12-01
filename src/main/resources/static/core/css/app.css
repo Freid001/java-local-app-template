@@ -278,14 +278,6 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 .ui-compare tr > :nth-child(2) { width:40%; white-space:normal; }
 .ui-compare td, .ui-compare th { padding-top:.3rem; padding-bottom:.3rem; }
 
-/* A card body that's only tables (one at a time, or several, e.g. a group per tab): add ui-flush, and its tables go
-   edge to edge like Card Table's, the first and last columns lined up with the header's text */
-.card-body.ui-flush { padding:0; }
-.ui-flush :is(.ui-table, .ui-compare) :is(th, td):first-child { padding-left:1rem; }
-.ui-flush :is(.ui-table, .ui-compare) :is(th, td):last-child { padding-right:1rem; }
-.ui-flush :is(.ui-table, .ui-compare) tr:last-child td { border-bottom:0; }
-.ui-flush > :not(.ui-table):not(.ui-compare) { padding:.5rem 1rem; }   /* anything else in it (a note, Show all) keeps the card's spacing */
-.ui-flush > span { display:block; }
 
 /* Template Overlay (inspect.js): templates in bright green, components on their own in bright blue, the app's own
    (custom) in bright red and dashed (the same on every theme, so they stand out whatever the app's colours) */
