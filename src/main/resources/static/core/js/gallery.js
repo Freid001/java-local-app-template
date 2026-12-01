@@ -324,13 +324,13 @@
         ['Refresh', UI.toggle('cardRefresh', [[1, '1 min'], [5, '5 min'], [15, '15 min'], [0, 'Off']], 5, function () {}), 'Toggle: one of a few.'],
         ['Show', UI.multiToggle('cardShow', [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live']),
           'Sticky Toggle: several, remembered next time.']] }],
-      ['Picks', { rows: [
+      ['Pickers', { rows: [
         ['Extras', UI.tiles('cardExtras', [['a', 'Reminders', 'free'], ['b', 'Weekly summary', '1 call'], ['c', 'Backups']], ['a']),
           'Tick tiles: any of them, each with a note.'],
         ['Category', UI.select([['a', 'Work'], ['b', 'Home'], ['c', 'Other']], 'a'), 'Drop-down: one of a longer list.'],
         ['Saved in', [UI.choice('cardPlace', 'a', 'Documents (recommended)', 'C:\\Users\\you\\Documents\\App', true),
           UI.choice('cardPlace', 'b', 'OneDrive (synced)', 'C:\\Users\\you\\OneDrive\\App', false)], 'Choices: one, with more about each.']] }],
-      ['Fields', { rows: [
+      ['Inputs', { rows: [
         ['Name', UI.text({ placeholder: 'Type a name' }), 'Text.'],
         ['API Key', UI.text({ value: 'abcd1234secret', mask: true }), 'Hidden: shown with its eye button.'],
         ['Budget', UI.number({ value: 10, prefix: '£', min: 0, step: 1 }), 'Money.'],
