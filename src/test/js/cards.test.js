@@ -180,3 +180,17 @@ test('a Card tab can refresh: fetched when opened, then again every few seconds,
   assert.match(pane.textContent, /Fetched 2/);
   assert.doesNotMatch(pane.textContent, /Fetched 1/, 'replaced, not added to');
 });
+
+test('a loading or refreshing tab keeps the card\'s picture: only the content beside it is replaced', async () => {
+  const w = load(['ui.js', 'cards.js']);
+  const card = w.Cards.basic({ title: 'P', image: ['pic.png', 'A view'], tabs: [
+    { label: 'Loading', load: () => Promise.resolve([['Sub-heading', 'Loaded.']]) },
+    { label: 'Refresh', refresh: { every: 5000, load: () => Promise.resolve('Refreshed.') } }] });
+  const [load1, refresh] = card.querySelectorAll('.nav-link');
+  const panes = card.querySelectorAll('.tab-pane');
+  load1.click(); refresh.click();
+  await new Promise(r => setTimeout(r, 0));
+  assert.match(panes[0].textContent, /Loaded\./);
+  assert.match(panes[1].textContent, /Refreshed\./);
+  assert.deepStrictEqual(panes.map(p => !!p.querySelector('img.ui-card-img')), [true, true], 'the picture stays');
+});

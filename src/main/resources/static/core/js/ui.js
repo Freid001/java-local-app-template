@@ -630,6 +630,7 @@ window.UI = (function () {
       img.setAttribute('data-ui-part', 'text');
       row.append(holds, img);
       box.appendChild(row);
+      box.uiContent = holds;   // where its content goes (a tab that loads replaces just this: the picture stays)
       return box;
     }
     var c = el('div', 'card shadow-sm mb-3');

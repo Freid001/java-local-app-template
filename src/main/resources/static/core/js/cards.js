@@ -152,6 +152,7 @@ window.Cards = (function () {
    */
   function loading(o) {
     var card, busy = false, live = null;
+    var spot = function (pane) { return pane.uiContent || pane; };   // (beside the card's picture, if it has one)
     var tabsList = o.tabs.map(function (t) {
       if (Array.isArray(t)) t = { label: t[0], content: t[1], onOpen: t[2] };
       var id = uid('load');
@@ -165,13 +166,14 @@ window.Cards = (function () {
         var r = t.refresh, started = false, again = function (pane) {
           card.loading();
           Promise.resolve(r.load()).then(function (c) {
-            pane.replaceChildren.apply(pane, partsOf(c == null ? '' : c));
-          }, function () { pane.replaceChildren(UI.empty('Couldn\'t refresh it', 'It tries again in a moment.')); })
+            spot(pane).replaceChildren.apply(spot(pane), partsOf(c == null ? '' : c));
+          }, function () { spot(pane).replaceChildren(UI.empty('Couldn\'t refresh it', 'It tries again in a moment.')); })
             .then(function () { card.loading(false); card.updatedAt(); card.nextRefresh(r.every || 10000, id); });
         };
         return [id, t.label, partsOf(t.start || 'Refreshes while its tab is open.'), function (pane) {
           if (started) return;
           started = true;
+          spot(pane).replaceChildren(UI.loading());   // the first time: Loading… as a Loading tab (later ones keep what's there)
           again(pane);
           card._refresh = setInterval(function () { again(pane); }, r.every || 10000);
         }];
@@ -181,12 +183,12 @@ window.Cards = (function () {
       return [id, t.label, partsOf(t.start || 'Opens when its tab is clicked.'), function (pane) {
         if (busy || (loaded && !t.again)) return;   // (again: each time its tab's clicked, even when it's open)
         busy = true;
-        pane.replaceChildren(UI.loading());
+        spot(pane).replaceChildren(UI.loading());
         var finish = function (content, failed) {
           card.loading(false);
           busy = false;
           loaded = !failed;
-          pane.replaceChildren.apply(pane, failed ? [UI.empty('Couldn\'t load it', 'Click the tab to try again.')]
+          spot(pane).replaceChildren.apply(spot(pane), failed ? [UI.empty('Couldn\'t load it', 'Click the tab to try again.')]
             : partsOf(content == null ? 'Loaded.' : content));
           card.updatedAt();
         };
