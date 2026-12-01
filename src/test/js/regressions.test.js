@@ -178,3 +178,14 @@ test('the kit\'s scripts stay small enough to change safely: none over 600 lines
     .map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8').split('\n').length]).filter(x => x[1] > 600);
   assert.deepStrictEqual(big, []);
 });
+
+test('every part of the UI kit is loaded on the pages (core/fragments.html) and by the tests, core first', () => {
+  const dir = path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js');
+  const parts = fs.readdirSync(dir).filter(f => /^ui(-[\w-]+)?\.js$/.test(f)).sort();
+  const page = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'templates', 'core', 'fragments.html'), 'utf8');
+  const loaded = [...page.matchAll(/src="\/core\/js\/(ui(?:-[\w-]+)?\.js)"/g)].map(m => m[1]);
+  assert.deepStrictEqual([...loaded].sort(), parts, 'each ui*.js file, on every page');
+  assert.strictEqual(loaded[0], 'ui.js', 'the core first');
+  const w = load(['ui.js']);
+  ['card', 'table', 'modal', 'toggle', 'chart', 'badge', 'button', 'profile'].forEach(n => assert.strictEqual(typeof w.UI[n], 'function', 'UI.' + n));
+});
