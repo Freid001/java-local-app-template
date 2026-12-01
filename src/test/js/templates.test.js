@@ -204,7 +204,7 @@ test('every template and component the overlay names has its example on these pa
   };
   await check('templates', ['Card', 'Card Table', 'Card Chart', 'Card Inputs',
     'Card Grid', 'Footer: Updated & Source', 'Footer: Usage', 'Footer: Pagination', 'Footer: Zone', 'Footer: Side by Side',
-    'Footer: Steps', 'Pop-up', 'Pop-up: Detailed', 'Pop-up: Confirmation', 'Pop-up: Danger Confirmation', 'Pop-up: Folder Picker',
+    'Footer: Steps', 'Pop-up', 'Pop-up: Basic', 'Pop-up: Detailed', 'Pop-up: Confirmation', 'Pop-up: Danger Confirmation', 'Pop-up: Folder Picker',
     'Notification', 'Notification: Steps']);
   await check('components', ['Toggle', 'Sticky Toggle', 'On / Off', 'Text Input', 'Number Input', 'Select', 'Search', 'Date Input',
     'Path Picker', 'Choice', 'Tiles', 'Progress Bar', 'Stat', 'Figures', 'Empty', 'Loading', 'Heading', 'Text', 'Rows', 'Tile', 'Grid',

@@ -19,7 +19,7 @@ test('every piece of the kit names its template, with the options it was made wi
   assert.strictEqual(Footers.usage([{ api: 'Example API', used: 1, limit: 10 }]).getAttribute('data-ui'), 'Footer: Usage');
   assert.strictEqual(UI.compare({ left: 'A', right: 'B', rows: [] }).getAttribute('data-ui'), 'Compare');
   assert.strictEqual(UI.multiToggle('x', [['a', 'A']], [], () => {}).getAttribute('data-ui'), 'Sticky Toggle');
-  assert.strictEqual(UI.modal({ title: 'Hi', body: 'x' }).el.getAttribute('data-ui'), 'Pop-up');
+  assert.strictEqual(UI.modal({ title: 'Hi', body: 'x' }).el.getAttribute('data-ui'), 'Pop-up: Basic');
   UI.confirm({ title: 'Delete', danger: true, ok: 'Delete' });
   assert.strictEqual(document.querySelectorAll('.modal').pop().getAttribute('data-ui'), 'Pop-up: Danger Confirmation');
   assert.strictEqual(UI.details({ title: 'A Record' }).el.getAttribute('data-ui'), 'Pop-up: Detailed');
@@ -96,7 +96,7 @@ test('the page\'s outlines sit under the top bar and pop-ups; a pop-up\'s own go
   const [page, top] = document.querySelectorAll('.ui-inspect');
   assert.ok(top.classList.contains('ui-inspect-top'));
   assert.deepStrictEqual(page.querySelectorAll('.ui-inspect-label').map(l => l.textContent), ['Card'], 'under the pop-up');
-  assert.deepStrictEqual(top.querySelectorAll('.ui-inspect-label').map(l => l.textContent), ['Pop-up'], 'over everything');
+  assert.deepStrictEqual(top.querySelectorAll('.ui-inspect-label').map(l => l.textContent), ['Pop-up: Basic'], 'over everything');
   Inspect.set(false);
 });
 

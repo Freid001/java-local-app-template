@@ -1031,7 +1031,7 @@ window.UI = (function () {
   var shownModals = [];   // the kit's pop-ups showing (or stepped aside for one opened from them), newest last
   function modal(opts) {
     var m = el('div', 'modal fade');
-    m.setAttribute('data-ui', opts.ui || 'Pop-up');   // which template it is (Template Overlay)
+    m.setAttribute('data-ui', opts.ui || 'Pop-up: Basic');   // which template it is (Template Overlay)
     m.tabIndex = -1;
     m.setAttribute('aria-hidden', 'true');
     var dialog = el('div', 'modal-dialog modal-dialog-centered modal-dialog-scrollable' + (opts.size === 'lg' ? ' modal-lg' : ''));

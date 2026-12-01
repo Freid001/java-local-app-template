@@ -158,7 +158,9 @@ window.Inspect = (function () {
 
   /** An outline round n, its name in a tab on its top-left corner (href: click it to see that one, in a new tab). */
   function outline(n, name, cls, tip, href) {
-    var r = n.getBoundingClientRect ? n.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
+    // (a pop-up: round its box, not the whole screen it covers)
+    var shape = n.classList && n.classList.contains('modal') && n.querySelector('.modal-content') || n;
+    var r = shape.getBoundingClientRect ? shape.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
     // (in a pop-up, the top bar or a notification: it stays put as the page scrolls, so its outline does too, on top)
     var fixed = n.closest(ABOVE);
     var box = document.createElement('div');
@@ -264,6 +266,9 @@ window.Inspect = (function () {
     }
     window.addEventListener('resize', later);
     window.addEventListener('scroll', later, true);
+    // a pop-up slides in (or out): drawn again once it's where it stays
+    document.addEventListener('shown.bs.modal', later);
+    document.addEventListener('hidden.bs.modal', later);
     draw();
   }
 
@@ -272,6 +277,8 @@ window.Inspect = (function () {
     if (observer) observer.disconnect();
     window.removeEventListener('resize', later);
     window.removeEventListener('scroll', later, true);
+    document.removeEventListener('shown.bs.modal', later);
+    document.removeEventListener('hidden.bs.modal', later);
     layer.remove(); top.remove(); pill.remove(); menu.remove();
     layer = top = pill = menu = observer = null;
   }

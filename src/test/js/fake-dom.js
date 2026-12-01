@@ -180,6 +180,7 @@ function createDocument() {
   doc.querySelector = s => doc.documentElement.querySelector(s);
   doc.querySelectorAll = s => doc.documentElement.querySelectorAll(s);
   doc.addEventListener = (t, f) => { (doc.listeners[t] = doc.listeners[t] || []).push(f); };
+  doc.removeEventListener = (t, f) => { doc.listeners[t] = (doc.listeners[t] || []).filter(x => x !== f); };
   doc.dispatchEvent = e => { (doc.listeners[e.type] || []).forEach(f => f(e)); return true; };
   return doc;
 }
