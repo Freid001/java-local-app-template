@@ -171,3 +171,10 @@ test('dark mode: a notification\'s × stays dark (it keeps light mode\'s colours
   const ui = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'ui-popups.js'), 'utf8');
   assert.match(ui, /ui: 'Pop-up: Profile', title: opts.title, size: 'xl'/);
 });
+
+test('the kit\'s scripts stay small enough to change safely: none over 600 lines (split a part that grows past it)', () => {
+  const dir = path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js');
+  const big = fs.readdirSync(dir).filter(f => f.endsWith('.js'))
+    .map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8').split('\n').length]).filter(x => x[1] > 600);
+  assert.deepStrictEqual(big, []);
+});
