@@ -54,7 +54,7 @@ test('Templates page: the cards (titles without "A"), the theme picker and the p
   const w = page();
   await settle();
   const cards = cardsIn(w, 'Cards').map(c => c.querySelector('.card-header .ui-title').textContent);
-  assert.deepStrictEqual(cards, ['Card', 'Card Table', 'Card Chart', 'Card Inputs', 'Card Loading', 'Card Grid']);
+  assert.deepStrictEqual(cards, ['Card', 'Card Table', 'Card Chart', 'Card Inputs', 'Card: Loading', 'Card Grid']);
   const footers = sectionOf(w, 'Card Footers').querySelectorAll('pre.ui-code').map(p => p.closest('.card').querySelector('.ui-title').textContent);
   assert.deepStrictEqual(footers, ['Updated & Source', 'Usage', 'Pagination', 'Info & Danger Zones']);
   assert.ok(!cardOf(w, 'Card Grid').querySelector('button'), 'the grid\'s tiles have no buttons');
@@ -66,7 +66,7 @@ test('Templates page: the cards (titles without "A"), the theme picker and the p
   assert.deepStrictEqual(w.document.getElementById('ex-info-danger-zones').querySelectorAll('.card-footer .alert button').map(b => b.textContent), ['Learn More', 'Delete All Records'],
     'each zone has its button');
   assert.match(w.document.getElementById('ex-updated-source').querySelector('.card-footer').textContent, /Updated 2 minutes agoSource: Example API/);
-  const loading = cardOf(w, 'Card Loading');
+  const loading = cardOf(w, 'Card: Loading');
   assert.deepStrictEqual(loading.querySelectorAll('.nav-link').map(b => b.textContent), ['Once', 'Steps', 'Stream']);
   assert.strictEqual(loading.querySelector('.card-header .ui-head-btn').title, 'Play', 'Play / Pause next to the title, on every tab');
   const section = name => sectionOf(w, name);
@@ -92,7 +92,7 @@ test('Templates page: Card Table: search narrows it, totals add up', async () =>
 test('Templates page: Live: Play adds a line on top (NEW, +1), Pause stops the refresh', async () => {
   const w = page();
   await settle();
-  const card = cardOf(w, 'Card Loading');
+  const card = cardOf(w, 'Card: Loading');
   const play = card.querySelector('.ui-head-btn');
   const lines = () => card.querySelectorAll('.ui-feed-line').length;
   const before = lines();
@@ -196,7 +196,7 @@ test('every template and component the overlay names has its example on these pa
       assert.ok(w.document.getElementById(link.split('#')[1]), name + ' → #' + link.split('#')[1] + ' is on the ' + which + ' page');
     });
   };
-  await check('templates', ['Card', 'Card Table', 'Card Chart', 'Card Inputs', 'Card Loading',
+  await check('templates', ['Card', 'Card Table', 'Card Chart', 'Card Inputs', 'Card: Loading',
     'Card Grid', 'Footer: Updated & Source', 'Footer: Usage', 'Footer: Pagination', 'Footer: Zone', 'Footer: Side by Side',
     'Footer: Steps', 'Pop-up', 'Pop-up: Detailed', 'Pop-up: Confirmation', 'Pop-up: Danger Confirmation', 'Pop-up: Folder Picker',
     'Notification', 'Notification: Steps']);

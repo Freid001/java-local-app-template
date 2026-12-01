@@ -103,3 +103,25 @@ test('every card type is a Card and takes tabs: a table, rows, tiles or a chart 
   assert.match(plain.querySelector('.card-footer').textContent, /Updated now/);
   assert.match(plain.querySelector('.card-header').textContent, /today/);
 });
+
+test('a Card\'s tabs can load: once loaded, a tab looks as any Card tab does (sub-headings and parts); it\'s a Card; nothing of the app\'s own', async () => {
+  const w = load(['ui.js', 'cards.js', 'inspect.js']);
+  const { Cards, Inspect, document } = w;
+  const card = Cards.basic({ title: 'Records', tabs: [
+    ['Plain', [['Sub-heading', 'There to start with.']]],
+    { label: 'Once', load: () => Promise.resolve([['Sub-heading', 'Loaded once.'], ['Another Part', 'More.']]) },
+    { label: 'Broken', load: () => Promise.reject(new Error('x')) }] });
+  document.body.append(card);
+  assert.strictEqual(card.getAttribute('data-ui'), 'Card');
+  const panes = card.querySelectorAll('.tab-pane');
+  assert.match(panes[1].textContent, /Opens when its tab is clicked/);
+  card.querySelectorAll('.nav-link')[1].click();
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepStrictEqual(panes[1].querySelectorAll('.ui-heading, h6, .fw-semibold').map(h => h.textContent).filter(t => /Sub-heading|Another Part/.test(t)),
+    ['Sub-heading', 'Another Part'], 'its parts, as a Card\'s');
+  card.querySelectorAll('.nav-link')[2].click();
+  await new Promise(r => setTimeout(r, 0));
+  assert.ok(panes[2].querySelector('.ui-empty'), 'couldn\'t load: the template\'s Empty');
+  panes.forEach(p => p.classList.add('show', 'active'));
+  assert.strictEqual(Inspect.scan().own.length, 0, 'nothing of the app\'s own in it');
+});

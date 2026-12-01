@@ -13,8 +13,9 @@
 //   (one view: no tabs; several: a tab each)
 // Cards.inputs({title, rows: [[name, control, note]]})                                         Card Inputs
 // Cards.grid({title, tiles: [{title, note, kind, buttons}], minRem})                                     Card Grid
-// Cards.loading({title, updated, tabs: [...]})                                                  Card Loading
-//   a tab: {label, load: () => promise of its content}  (the bar slides until it's there)
+// A Card's tabs can load (any of them; Cards.loading: the same):                                Card
+//   a tab: {label, content}  (as [label, content]: there to start with)
+//          {label, load: () => promise of its content}  (the bar slides until it's there; content as a Card's: parts)
 //          {label, steps: n, step: i => promise, done: content}  (the bar fills a step at a time)
 //          {label, live: {every, items, next: () => item, max}}  (a timeline: something new every `every` ms, Play /
 //          Pause next to the title, +N on the tab, the refresh bar; starts when the tab's first opened)
@@ -56,6 +57,7 @@ window.Cards = (function () {
     return [].concat(c);
   }
   function basic(o) {
+    if (o.tabs && o.tabs.some(function (t) { return !Array.isArray(t); })) return loading(o);   // a tab that loads
     if (o.tabs) return tabs(o);
     var body = o.body;
     if (o.parts) {
@@ -132,40 +134,46 @@ window.Cards = (function () {
   }
 
   /**
-   * Card Loading: a tab for each way of loading (see the top of this file). Once and Steps load when their tab's
-   * clicked; Live adds something new every few seconds, with Play / Pause next to the title (on every tab).
+   * A Card whose tabs load (Cards.basic with a tab {label, load | steps | live}; Cards.loading: the same): each loads
+   * when it's first opened, then looks as any Card tab does (its content: text, or parts [[sub-heading, content]]).
+   * Once and Steps show the card's bar while they load; Live (a stream) adds something new every few seconds, with
+   * Play / Pause next to the title (on every tab). A plain tab ([label, content]) is there to start with.
    */
   function loading(o) {
     var card, busy = false, live = null;
     var tabsList = o.tabs.map(function (t) {
-      var id = uid('load'), start = t.start || 'Click the tab to load it.';
+      if (Array.isArray(t)) t = { label: t[0], content: t[1], onOpen: t[2] };
+      var id = uid('load');
       if (t.live) {
         live = t.live;
         live.id = id;
         live.feed = UI.timeline(live.items || [], { live: true });
         return [id, t.label, [live.feed], function () { if (!live.sent) play(); }];
       }
-      return [id, t.label, [el('div', null, start)], function (pane) {
-        if (busy) return;
+      if (!t.load && !t.steps) return [id, t.label, partsOf(t.content == null ? '' : t.content), t.onOpen];
+      var loaded = false;
+      return [id, t.label, partsOf(t.start || 'Opens when its tab is clicked.'), function (pane) {
+        if (busy || loaded) return;
         busy = true;
-        pane.textContent = 'Loading…';
-        var finish = function (content) {
+        pane.replaceChildren(UI.loading());
+        var finish = function (content, failed) {
           card.loading(false);
           busy = false;
-          pane.replaceChildren();
-          if (content != null) pane.appendChild(typeof content === 'string' ? el('div', null, content) : content);
+          loaded = !failed;
+          pane.replaceChildren.apply(pane, failed ? [UI.empty('Couldn\'t load it', 'Click the tab to try again.')]
+            : partsOf(content == null ? 'Loaded.' : content));
           card.updatedAt();
         };
         if (t.steps) {
           card.loading([0, t.steps]);
           var i = 0, next = function () {
-            if (i >= t.steps) { finish(t.done || 'Loaded.'); return; }
+            if (i >= t.steps) { finish(t.done); return; }
             Promise.resolve(t.step ? t.step(i) : null).then(function () { i++; card.loading([i, t.steps]); next(); });
           };
           next();
         } else {
           card.loading();
-          Promise.resolve(t.load ? t.load() : 'Loaded.').then(finish, function () { finish('Couldn\'t load it.'); });
+          Promise.resolve(t.load()).then(function (c) { finish(c); }, function () { finish(null, true); });
         }
       }];
     });
@@ -200,7 +208,7 @@ window.Cards = (function () {
   // each card says which template it is (Template Overlay), and the options it was made with
   var api = { basic: basic, tabs: tabs, table: table, chart: chart, inputs: inputs, grid: grid, loading: loading };
   var NAMES = { basic: 'Card', tabs: 'Card', table: 'Card Table', chart: 'Card Chart',
-    inputs: 'Card Inputs', grid: 'Card Grid', loading: 'Card Loading' };
+    inputs: 'Card Inputs', grid: 'Card Grid', loading: 'Card' };   // (loading: a Card whose tabs load)
   Object.keys(NAMES).forEach(function (k) {
     var make = api[k];
     api[k] = function (o) { return UI.mark(make.apply(this, arguments), NAMES[k], o); };

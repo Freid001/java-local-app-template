@@ -301,9 +301,11 @@
     function () { return Cards.inputs({ title: 'Card Inputs', tabs: [   // tabs: optional, as on every card (rows: one set)
       ['General', { rows: settingRows(1) }],
       ['Alerts', { rows: [['Email', UI.onOff('galleryEmail', false, function () {}), 'Sends a summary each morning.']] }]] }); },
-    function () { return Cards.loading({ title: 'Card Loading', tabs: [
-      { label: 'Once', load: function () { return work(2000).then(function () { return 'Loaded.'; }); } },
-      { label: 'Steps', steps: 5, step: function () { return work(500); }, done: 'Loaded in 5 steps.' },
+    function () { return Cards.basic({ title: 'Card: Loading', tabs: [   // a Card's tabs can load: once, in steps, or a stream
+      { label: 'Once', load: function () { return work(2000).then(function () {
+        return [['Sub-heading', 'Its content, loaded once.'], ['Another Part', 'More of its content.']]; }); } },
+      { label: 'Steps', steps: 5, step: function () { return work(500); },
+        done: [['Sub-heading', 'Its content, loaded in 5 steps.'], ['Another Part', 'More of its content.']] },
       { label: 'Stream', live: { every: 6000, max: 30, items: [{ time: '09:12', text: 'Backup finished', kind: 'theme' },
         { time: '09:05', text: 'Record added', detail: 'Record E', initials: 'AM', kind: 'success' }],
         next: function (n) {
