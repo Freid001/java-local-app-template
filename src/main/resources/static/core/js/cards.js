@@ -8,7 +8,7 @@
 // own options (as the card's: columns and rows, rows, tiles, a chart), onOpen]] (no tabs: the card's options make it).
 // Its tabs can load or refresh as a Card's: {label, load: () => promise of that tab's options (e.g. {rows})}, or
 // {label, refresh: {every, load}}. A stream (live) is a Card's only.
-// Cards.table({title, columns, rows, sort, totals, search, empty, onRow, actions, pageSize, source, updated})
+// Cards.table({title, columns, rows, sort, totals, search, empty, onRow, actions, pageSize, className, source, updated})
 //   Card Table (search: a placeholder, or false for none; headers: false for no heading row; pageSize: pages, with Footers.pagination as its footer;
 //   card.table is the table: .add, .remove, .redraw, .refresh; with tabs, card.tables: one each, the search box finds in all)
 // Cards.chart({title, views: [{label, type, labels, values, format, title}], updated, source})   Card Chart
@@ -133,7 +133,7 @@ window.Cards = (function () {
   function table(o) {
     return variant(o, function (t) {
       var made = UI.table({ columns: t.columns, rows: t.rows, sort: t.sort, totals: t.totals, empty: t.empty, onRow: t.onRow,
-        actions: t.actions, pageSize: t.pageSize, headers: t.headers, limit: t.limit });
+        actions: t.actions, pageSize: t.pageSize, headers: t.headers, limit: t.limit, className: t.className });
       // pages: under the table (the card's footer; with tabs, in its tab)
       var body = [made];
       if (o.tabs && t.pageSize) { var pages = Footers.pagination(made); pages.classList.add('ui-tab-pages'); body.push(pages); }
