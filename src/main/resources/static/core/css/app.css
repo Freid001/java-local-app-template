@@ -74,6 +74,14 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 .site-nav .nav-link:hover { color:var(--theme-text); background:rgba(var(--theme-text-rgb),.1); }
 .site-nav .nav-link.active { color:var(--theme-text); background:rgba(var(--theme-text-rgb),.12); }
 .site-bar .navbar-brand, .site-bar .navbar-brand:hover { color:var(--theme-text); }
+/* an app's controls on the top bar (e.g. a stake box and amounts): the same in light and dark mode. Buttons in the
+   bar's text colour, a soft tint on hover, filled when picked; boxes white */
+.site-bar .btn-outline-light { --bs-btn-color:var(--theme-text); --bs-btn-border-color:rgba(var(--theme-text-rgb),.55);
+  --bs-btn-hover-color:var(--theme-text); --bs-btn-hover-bg:rgba(var(--theme-text-rgb),.15); --bs-btn-hover-border-color:var(--theme-text);
+  --bs-btn-active-color:var(--theme); --bs-btn-active-bg:var(--theme-text); --bs-btn-active-border-color:var(--theme-text); }
+.site-bar .form-control { background-color:#fff; color:#212529; border-color:#dee2e6; }
+.site-bar .form-control::placeholder { color:#6c757d; }
+.site-bar .input-group-text { background-color:#e9ecef; color:#212529; border-color:#dee2e6; }
 .tooltip-inner { white-space:pre-line; }
 
 /* the template's Home page: a short welcome in the middle */
