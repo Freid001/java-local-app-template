@@ -159,3 +159,17 @@ test('app components inside a template: a hand-made table or plain note in a car
   document.body.append(card, basic);
   assert.deepStrictEqual([...Inspect.scan().own], [handTable, note]);
 });
+
+test('a Card Table can have a tab with nothing yet (Empty) and a button under its tables; a card with no table isn\'t one', () => {
+  const { UI, Inspect, document } = kit();
+  const t = () => UI.table({ columns: [{ key: 'a', label: 'A' }], rows: [{ a: 1 }] });
+  const bets = UI.card({ title: 'Bets', tabs: [['p1', 'Recommended', UI.empty('No Bet')], ['p2', 'Markets', [t(), UI.button('Show all')]]] });
+  const words = UI.card({ title: 'Notes', tabs: [['p3', 'One', UI.empty('Nothing yet')]] });
+  document.body.append(bets, words);
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('show', 'active'));
+  Inspect.set(true);
+  const labels = document.querySelectorAll('.ui-inspect-label').map(l => l.textContent);
+  assert.ok(labels.includes('Card Table'), 'Bets: ' + labels.join(', '));
+  assert.ok(labels.includes('Card'), 'Notes: a Card');
+  Inspect.set(false);
+});

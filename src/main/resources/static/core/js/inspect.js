@@ -87,12 +87,15 @@ window.Inspect = (function () {
   function nameOf(n) {
     var name = n.getAttribute('data-ui');
     if (name !== 'Card') return name;
+    // tables in it (in a tab or more), and nothing else but what goes with tables: an Empty or Loading in their place
+    // (a tab with none yet), a button or link under them (Show all)
     var bodies = list(n, '.card-body');
+    var WITH = /^(Table|Compare|Empty|Loading|Button|Link|Icon Button)$/;
     var tables = bodies.length && bodies.every(function (b) {
       return b.children.length && Array.prototype.every.call(b.children, function (c) {
-        return /^(Table|Compare)$/.test(c.getAttribute('data-ui') || '') || c.classList.contains('d-none') || !c.matches('div, table');
-      }) && list(b, '[data-ui]').some(function (t) { return /^(Table|Compare)$/.test(t.getAttribute('data-ui')); });
-    });
+        return WITH.test(c.getAttribute('data-ui') || '') || c.classList.contains('d-none') || !c.matches('div, table');
+      });
+    }) && list(n, '[data-ui]').some(function (t) { return /^(Table|Compare)$/.test(t.getAttribute('data-ui')); });
     return tables ? 'Card Table' : name;
   }
 
