@@ -879,7 +879,7 @@ window.UI = (function () {
 
   /** A coloured block (info, success, warning or danger): its bold title, its points (or a sentence), a button inside. */
   function block(kind, title, points, button) {
-    var box = el('div', 'alert alert-' + kind + ' px-3 py-2 mb-2');
+    var box = el('div', 'alert alert-' + kind + ' px-3 py-2 mb-2 ui-block');   // (small text, wherever it is)
     box.setAttribute('data-bs-theme', 'light');   // the same colours in dark mode (Info Zone, Danger Zone...): clearer
     if (title) box.appendChild(el('div', 'fw-semibold mb-1 ui-title', title));
     if (Array.isArray(points)) {

@@ -353,3 +353,6 @@ html[data-bs-theme=dark][data-theme=black] { --theme:#e9ecef !important; --theme
 .ui-chart-bar.ui-chart-on { filter:brightness(1.15); }
 .ui-pie-part.ui-chart-on { filter:brightness(1.12); }
 .ui-pie-legend .ui-pie-on { font-weight:600; }
+
+/* blocks (Info, Danger...): small text wherever they sit, on a page or in a card */
+.ui-block { font-size:.875rem; }

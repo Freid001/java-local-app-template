@@ -49,6 +49,7 @@ test('Components page: the small pieces, in order, each row with its short note 
   assert.deepStrictEqual(pop.querySelectorAll('input[name="galleryMode"]').map(i => i.id), ['galleryMode-light', 'galleryMode-dark', 'galleryMode-auto']);
   // what the page is, at the top: Bootstrap, and a link to it
   assert.match(root.querySelector('.alert-info').textContent, /About Components[^]*Bootstrap 5/);
+  assert.ok(root.querySelector('.alert-info').classList.contains('ui-block'), 'small text, as every block');
   assert.ok(root.querySelector('.alert-info').querySelectorAll('a').some(a => /getbootstrap\.com/.test(a.href)), 'a link to Bootstrap\'s own pages');
   for (const name of ['Toggles', 'Pickers', 'Inputs', 'Forms', 'Buttons', 'Text', 'Blocks', 'Tiles', 'Data', 'Badges and Chips', 'Progress and Empty', 'Icons']) {
     const sec = sectionOf(w, name);
