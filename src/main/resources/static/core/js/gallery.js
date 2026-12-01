@@ -17,6 +17,9 @@
 
   /** What each row is for: a short line above it (as in Pop-ups). */
   var NOTES = {
+    'Blocks': 'Info, success, warning or danger: a title and its points.', 'Boxes': 'Plain boxes side by side, a title and points.',
+    'Rows': 'A name, its control and a note under it (as in Settings).', 'Tiles in a Grid': 'Boxes side by side, as many to a row as fit.',
+    'Carousel': 'One at a time, the next every few seconds.', 'Form': 'Its fields checked on Save, then saved.',
     'Sub-headings and Text': 'A Card\'s parts: a sub-heading (Heading) and its content (Text).',
     'Toggle': 'Pick one of a few, side by side.', 'Sticky Toggle': 'Pick several: remembered next time.', 'On | Off': 'Turn one thing on or off.',
     'Tick tiles': 'Pick any of them, each with a note.', 'Choices': 'Pick one, with more about each.',
@@ -135,6 +138,27 @@
 
   // ---------------------------------------------------------------- small templates (badges, chips, bars and more)
   if (on('components')) rowsSection('Badges, Chips, Bars and More', [
+    ['Blocks', function () {   // coloured boxes with a title and points: what the Info and Danger Zones are made of
+      return UI.columns([UI.block('info', 'Info', ['Good to know before changing the settings above.']),
+        UI.block('success', 'Success', ['Saved, and backed up.']), UI.block('warning', 'Warning', ['3 records need a look.']),
+        UI.block('danger', 'Danger', ['Deletes every record', ['This can\'t be undone!', true]])]);
+    }],
+    ['Boxes', function () {   // plain boxes side by side (a Confirmation pop-up's: what it does and what it keeps)
+      return UI.boxes([UI.box('Archives', ['Records before 2026']), UI.box('Keeps', ['This year\'s records', 'Your settings'])]);
+    }],
+    ['Rows', function () {   // Settings-style rows: a name, the control, a note (what Card Inputs and a Form are made of)
+      return UI.rows([['Sounds', UI.onOff('galleryRowsSounds', true, function () {}), 'Plays a sound.'], ['Name', UI.text({ placeholder: 'Its name' })]]);
+    }],
+    ['Tiles in a Grid', function () {   // what Card Grid's made of
+      return UI.grid([UI.tile({ title: 'Records', note: '128 saved' }), UI.tile({ title: 'Sync', note: 'Syncing now', kind: 'info' })], 9);
+    }],
+    ['Carousel', function () {   // the same tiles, one at a time (Card Grid's other view)
+      return UI.carousel([{ title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' }]);
+    }],
+    ['Form', function () {   // fields checked on Save, then saved (in a card, or a pop-up: Pop-ups › Form)
+      return UI.form({ saveLabel: 'Save', fields: [{ key: 'name', label: 'Name', required: true, placeholder: 'Its name' }],
+        onSave: function (v) { return work(400).then(function () { notify('Saved ' + v.name + '.', 'success'); }); } });
+    }],
     ['Sub-headings and Text', function () {   // a Card's parts: a Heading and its Text
       return [UI.heading('Sub-heading'), UI.para('Its content.'), UI.heading('Another Part'), UI.para('More of its content.')];
     }],

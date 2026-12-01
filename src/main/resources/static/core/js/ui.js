@@ -214,6 +214,8 @@ window.UI = (function () {
       }
       var err = el('div', 'small text-danger mt-1 d-none');
       errors[fd.key] = err;
+      // each field says which input it is (Template Overlay), as the kit's own inputs do
+      mark(control, fd.type === 'select' ? 'Select' : fd.type === 'date' ? 'Date Input' : fd.type === 'money' || fd.type === 'number' ? 'Number Input' : 'Text Input');
       var cell = [control, err];
       if (fd.note) cell.push(el('div', 'text-muted small mt-1', fd.note));
       var label = el('label', null, fd.label + (fd.required ? '' : ' (optional)'));
@@ -1693,5 +1695,12 @@ window.UI = (function () {
     var make = api[k];
     api[k] = function (first) { return mark(make.apply(this, arguments), NAMES[k], first); };
   });
+  // the kit's own pieces, as it uses them inside each other (a Grid's Tiles, a Form's Rows, a pop-up's Buttons), name
+  // themselves too: so the Templates page's overlay shows everything a template's built from
+  tile = api.tile; grid = api.grid; rows = api.rows; button = api.button; iconButton = api.iconButton; link = api.link;
+  heading = api.heading; para = api.para; badge = api.badge; chip = api.chip; empty = api.empty; loading = api.loading;
+  toggle = api.toggle; onOff = api.onOff; multiToggle = api.multiToggle; progressBar = api.progressBar; stat = api.stat;
+  table = api.table; inline = api.inline; figures = api.figures; box = api.box; block = api.block; carousel = api.carousel;
+  text = api.text; number = api.number; select = api.select; search = api.search; date = api.date; tiles = api.tiles;
   return api;
 })();

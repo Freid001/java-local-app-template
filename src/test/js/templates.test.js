@@ -203,5 +203,6 @@ test('every template and component the overlay names has its example on these pa
     'Footer: Steps', 'Pop-up', 'Pop-up: Detailed', 'Pop-up: Confirmation', 'Pop-up: Danger Confirmation', 'Pop-up: Folder Picker',
     'Notification', 'Notification: Steps']);
   await check('components', ['Toggle', 'Sticky Toggle', 'On / Off', 'Text Input', 'Number Input', 'Select', 'Search', 'Date Input',
-    'Path Picker', 'Choice', 'Tiles', 'Progress Bar', 'Stat', 'Figures', 'Empty'], true);
+    'Path Picker', 'Choice', 'Tiles', 'Progress Bar', 'Stat', 'Figures', 'Empty', 'Loading', 'Heading', 'Text', 'Rows', 'Tile', 'Grid',
+    'Carousel', 'Form', 'Button', 'Icon Button', 'Link', 'Badge', 'Chip', 'Block', 'Box', 'Boxes'], true);
 });
