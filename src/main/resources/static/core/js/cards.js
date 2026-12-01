@@ -131,11 +131,18 @@ window.Cards = (function () {
    * fit) or 'carousel' (one at a time, the next every few seconds: every, in ms). Tabs: tiles each.
    */
   function grid(o) {
-    return variant(o, function (t) {
+    var card = null;
+    // a carousel shows how long until its next tile in the card's bar under the header (as a stream's next refresh)
+    var onStep = function (fraction, carousel) {
+      var pane = carousel.closest('.tab-pane');
+      if (card) card.countdown(fraction, pane ? pane.id : null, 'The next one in a moment');
+    };
+    card = variant(o, function (t) {
       var tiles = (t.tiles || []).map(function (x) { return { title: x.title, note: x.note, kind: x.kind, buttons: x.buttons }; });
-      return { body: [(t.view || o.view) === 'carousel' ? UI.carousel(tiles, { every: t.every || o.every })
+      return { body: [(t.view || o.view) === 'carousel' ? UI.carousel(tiles, { every: t.every || o.every, onStep: onStep })
         : UI.grid(tiles, t.minRem || o.minRem || 9)] };
     });
+    return card;
   }
 
   /**

@@ -398,11 +398,13 @@ window.UI = (function () {
   /**
    * Tiles as a carousel: one at a time, the next every few seconds (every: ms, 5000 by default), a thin bar filling
    * until then, ‹ › and "2 / 5" under it, held while the mouse is over it. .go(i) shows one; .stop() stops it turning.
+   * opts.onStep(fraction, carousel): something else shows how long until the next (a card's bar under its header:
+   * Card Grid does that), so it has no bar of its own.
    */
   function carousel(tiles, opts) {
     opts = opts || {};
     var box = el('div', 'ui-carousel'), slides = el('div', 'ui-carousel-slides'), at = 0, timer = null, held = false;
-    var every = opts.every || 5000, STEPS = 50, gone = 0;
+    var every = opts.every || 5000, STEPS = 50, gone = 0, turns = tiles.length > 1 && opts.every !== 0;
     var items = tiles.map(function (t) {
       var s = el('div', 'ui-carousel-slide');
       s.appendChild(t && t.nodeType ? t : tile(t));
@@ -417,25 +419,28 @@ window.UI = (function () {
     var next = iconButton('chevron-right', 'Next', function () { go(at + 1); });
     bar.append(prev, count, next);
     box.append(slides, track, bar);
+    function step(fraction) {
+      fill.style.width = Math.min(100, fraction * 100) + '%';
+      if (opts.onStep) opts.onStep(Math.min(1, fraction), box);
+    }
     function go(i) {
       if (!items.length) return;
       at = (i + items.length) % items.length;
       items.forEach(function (s, k) { s.classList.toggle('d-none', k !== at); });
       count.textContent = (at + 1) + ' / ' + items.length;
       gone = 0;
-      fill.style.width = '0%';
+      if (turns) step(0);
     }
     box.addEventListener('mouseenter', function () { held = true; });
     box.addEventListener('mouseleave', function () { held = false; });
-    var turns = items.length > 1 && opts.every !== 0;
     if (turns) timer = setInterval(function () {   // a step at a time, so the bar holds where it is while held
       if (held) return;
       gone++;
-      fill.style.width = Math.min(100, gone / STEPS * 100) + '%';
+      step(gone / STEPS);
       if (gone >= STEPS) go(at + 1);
     }, every / STEPS);
     if (items.length < 2) bar.classList.add('d-none');
-    if (!turns) track.classList.add('d-none');
+    if (!turns || opts.onStep) track.classList.add('d-none');
     go(0);
     box.go = go;
     box.stop = function () { clearInterval(timer); track.classList.add('d-none'); };
@@ -732,6 +737,17 @@ window.UI = (function () {
      * The refresh bar (the betting app's): its own bar under the header, filling up until the next refresh, everyMs
      * from now; with tabId, only while that tab is open. nextRefresh(false) stops it and hides it.
      */
+    /**
+     * The same bar, filled to a fraction (0 to 1) by something with its own clock (e.g. a carousel's next tile); with
+     * tabId, only while that tab is open. title: what it's counting down to.
+     */
+    c.countdown = function (fraction, tabId, title) {
+      var shown = !tabId || !tabButtons || !tabButtons[tabId] || tabButtons[tabId].classList.contains('active');
+      nextBar.classList.toggle('d-none', !shown);
+      nextFill.style.width = Math.round(100 * Math.max(0, Math.min(1, fraction))) + '%';
+      if (title) nextBar.title = title;
+      return c;
+    };
     c.nextRefresh = function (everyMs, tabId) {
       clearInterval(c._next);
       if (!everyMs) { nextBar.classList.add('d-none'); return c; }

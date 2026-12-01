@@ -140,7 +140,9 @@ test('Card Grid as a carousel: one tile at a time, ‹ › and "1 / 3", the next
   btn('Previous').click();
   btn('Previous').click();
   assert.deepStrictEqual(shown(), ['C'], 'round from the first to the last');
-  const fill = () => card.querySelector('.ui-carousel-fill').style.width;
+  // how long until the next: the card's bar under its header (as a stream's next refresh), not one of its own
+  const fill = () => card.querySelector('.ui-card-bar-next .ui-card-bar-fill').style.width;
+  assert.ok(card.querySelector('.ui-carousel-timer').classList.contains('d-none'), 'no bar of its own');
   for (let i = 0; i < 25; i++) w.tick();
   assert.strictEqual(fill(), '50%', 'the bar: half way to the next');
   for (let i = 0; i < 25; i++) w.tick();
