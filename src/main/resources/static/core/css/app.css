@@ -294,6 +294,17 @@ a.ui-inspect-label:hover { opacity:1; text-decoration:underline; }
 /* Dark mode (Settings → General → Mode): Bootstrap's dark colours (data-bs-theme), and the kit's own whites follow.
    The theme's colour as text (links, outline buttons) is lightened, so a dark theme (Black) still reads on dark. */
 html[data-bs-theme=dark] { --theme-ink:color-mix(in srgb, var(--theme) 35%, #fff); }
+/* buttons: a dark theme (Black) would vanish on dark, so fills and borders are the theme lightened (a light theme
+   barely changes): the main button, and an outline button's border and its picked / hovered fill */
+html[data-bs-theme=dark] { --theme-fill:color-mix(in srgb, var(--theme) 70%, #fff); --theme-fill-hover:color-mix(in srgb, var(--theme) 58%, #fff);
+  --theme-line:color-mix(in srgb, var(--theme) 50%, #fff); }
+[data-bs-theme=dark] .btn-theme { --bs-btn-bg:var(--theme-fill); --bs-btn-border-color:var(--theme-fill);
+  --bs-btn-hover-bg:var(--theme-fill-hover); --bs-btn-hover-border-color:var(--theme-fill-hover);
+  --bs-btn-active-bg:var(--theme-fill-hover); --bs-btn-active-border-color:var(--theme-fill-hover);
+  --bs-btn-disabled-bg:var(--theme-fill); --bs-btn-disabled-border-color:var(--theme-fill); }
+[data-bs-theme=dark] .btn-outline-theme { --bs-btn-border-color:var(--theme-line);
+  --bs-btn-hover-bg:var(--theme-fill-hover); --bs-btn-hover-border-color:var(--theme-fill-hover);
+  --bs-btn-active-bg:var(--theme-fill); --bs-btn-active-border-color:var(--theme-fill); }
 [data-bs-theme=dark] body { color:var(--bs-body-color); background:#15171a; }
 [data-bs-theme=dark] .card { background:var(--bs-body-bg); border-color:var(--bs-border-color); }
 [data-bs-theme=dark] :is(.ui-tile, .ui-chip, .ui-stat, .ui-avatar) { background:var(--bs-body-bg); }
