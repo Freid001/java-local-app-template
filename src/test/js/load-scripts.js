@@ -37,6 +37,10 @@ function fakeFetch(routes, calls) {
  * where files are (default: the template's core/js). kit: the template's scripts to load first (their notify and
  * progress are then stood in for again, so a test sees what was shown). before: run after the kit, before files.
  */
+/** The UI kit's files, in the order the pages load them (core/fragments.html): 'ui.js' in a list stands for them all. */
+const UI_PARTS = ['ui.js', 'ui-buttons.js', 'ui-bits.js', 'ui-inputs.js', 'ui-tables.js', 'ui-charts.js', 'ui-popups.js', 'ui-layout.js'];
+const withParts = list => [].concat(list).flatMap(f => f === 'ui.js' ? UI_PARTS : [f]);
+
 function load(files, options) {
   options = options || {};
   const store = Object.assign({}, options.storage || {});
@@ -78,11 +82,11 @@ function load(files, options) {
   const run = (dir, f) => vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), sandbox, { filename: path.join(dir, f) });
   if (options.kit) {
     const stand = { notify: sandbox.notify, progress: sandbox.progress, showError: sandbox.showError };
-    options.kit.forEach(f => run(JS, f));
+    withParts(options.kit).forEach(f => run(JS, f));
     Object.assign(sandbox, stand);   // (app.js's own would draw them)
   }
   if (options.before) options.before(sandbox);   // e.g. a stand-in for a page script (window.Settings)
-  for (const f of [].concat(files)) run(options.dir || JS, f);
+  for (const f of (options.dir ? [].concat(files) : withParts(files))) run(options.dir || JS, f);
   /** The pop-up showing now (the kit's, made on the spot), or null. */
   sandbox.popUp = () => { const open = modals.filter(m => m.shown); return open.length ? open[open.length - 1].el : null; };
   sandbox.notes = notes;

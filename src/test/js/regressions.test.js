@@ -168,6 +168,6 @@ test('dark mode: a notification\'s × stays dark (it keeps light mode\'s colours
   const css = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'css', 'app.css'), 'utf8');
   assert.match(css, /\[data-bs-theme=light\] \.btn-close:not\(\.btn-close-white\) \{ filter:none; \}/);
   assert.match(css, /\.ui-columns \{ display:grid; grid-template-columns:repeat\(auto-fill, minmax\(min\(100%, 17rem\), 1fr\)\)/);
-  const ui = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'ui.js'), 'utf8');
+  const ui = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'ui-popups.js'), 'utf8');
   assert.match(ui, /ui: 'Pop-up: Profile', title: opts.title, size: 'xl'/);
 });
