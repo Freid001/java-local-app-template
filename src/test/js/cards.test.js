@@ -194,3 +194,32 @@ test('a loading or refreshing tab keeps the card\'s picture: only the content be
   assert.match(panes[1].textContent, /Refreshed\./);
   assert.deepStrictEqual(panes.map(p => !!p.querySelector('img.ui-card-img')), [true, true], 'the picture stays');
 });
+
+test('every card type\'s tabs can load and refresh, as Card\'s: what they load is that card\'s own content (a Card Table: rows); a stream is Card\'s only', async () => {
+  const w = load(['ui.js', 'cards.js']);
+  const { Cards } = w;
+  let n = 0;
+  const t = Cards.table({ title: 'Records', columns: [{ key: 'name', label: 'Name' }], tabs: [
+    ['Saved', { rows: [{ name: 'Ann' }] }],
+    { label: 'Today', load: () => Promise.resolve({ rows: [{ name: 'Bob' }, { name: 'Cy' }] }) },
+    { label: 'Live', refresh: { every: 5000, load: () => Promise.resolve({ rows: [{ name: 'Call ' + (++n) }] }) } }] });
+  assert.strictEqual(t.getAttribute('data-ui'), 'Card Table');
+  const panes = t.querySelectorAll('.tab-pane'), tabs = t.querySelectorAll('.nav-link');
+  assert.strictEqual(panes[0].querySelectorAll('tbody tr').length, 1, 'a plain tab: there to start with');
+  tabs[1].click(); tabs[2].click();
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepStrictEqual(panes[1].querySelectorAll('tbody tr').map(r => r.textContent), ['Bob', 'Cy'], 'loaded: a table, as the card\'s');
+  assert.match(panes[2].textContent, /Call 1/);
+  w.tick();
+  await new Promise(r => setTimeout(r, 0));
+  assert.match(panes[2].textContent, /Call 2/, 'refreshed');
+  assert.ok(t.querySelector('.card-header input'), 'its search box');
+  assert.ok(t.tables.length >= 3 && t.table === t.tables[0], 'its tables, as they\'re made');
+
+  const g = Cards.grid({ title: 'G', tabs: [{ label: 'Today', load: () => Promise.resolve({ tiles: [{ title: 'A' }, { title: 'B' }] }) }] });
+  g.querySelector('.nav-link').click();
+  await new Promise(r => setTimeout(r, 0));
+  assert.strictEqual(g.querySelectorAll('.ui-tile-box').length, 2, 'a Card Grid loads tiles');
+
+  assert.throws(() => Cards.table({ title: 'S', columns: [], tabs: [{ label: 'Stream', live: { every: 1000, next: () => ({}) } }] }), /stream tab is a Card's/);
+});

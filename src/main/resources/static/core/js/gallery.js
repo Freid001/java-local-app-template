@@ -278,13 +278,6 @@
     return function () { UI.modal({ title: name, body: UI.block('info', null, ['What it\'s for, its plans, and getting a key.']) }); };
   };
   /** The same settings rows for the three Card Inputs templates (names kept apart, so each is its own). */
-  function settingRows(n) {
-    return [
-      ['Sounds', UI.onOff('gallerySounds' + n, true, function () {}), 'Plays a sound when something happens.'],
-      ['Refresh', UI.toggle('galleryRefresh' + n, [[1, '1 min'], [5, '5 min'], [15, '15 min'], [0, 'Off']], 5, function () {}), 'How often it updates.'],
-      ['Show', UI.multiToggle('galleryShow' + n, [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live']),
-        'What the list shows: remembered next time.']];
-  }
   var EVENTS = [
     { text: 'Record added', detail: 'Record F', initials: 'JS', kind: 'success', flash: true },
     { text: 'Reminder sent', detail: 'Weekly summary', kind: 'info' },
@@ -315,9 +308,25 @@
       { label: 'Bars', type: 'bar', title: 'Records per month', labels: months, values: added, format: count },
       { label: 'Trend', type: 'line', title: 'Records per month', labels: months, values: added, format: count },
       { label: 'Pie', type: 'pie', title: 'November by type', labels: ['Done', 'Draft', 'New', 'Other'], values: [120, 65, 30, 15], format: count }] }); },
-    function () { return Cards.inputs({ title: 'Card Inputs', tabs: [   // tabs: optional, as on every card (rows: one set)
-      ['General', { rows: settingRows(1) }],
-      ['Alerts', { rows: [['Email', UI.onOff('galleryEmail', false, function () {}), 'Sends a summary each morning.']] }]] }); },
+    function () { return Cards.inputs({ title: 'Card Inputs', tabs: [   // a row each: its name, the input, a note under it
+      ['Toggles', { rows: [
+        ['Sounds', UI.onOff('cardSounds', true, function () {}), 'On | Off: turn one thing on or off.'],
+        ['Refresh', UI.toggle('cardRefresh', [[1, '1 min'], [5, '5 min'], [15, '15 min'], [0, 'Off']], 5, function () {}), 'Toggle: one of a few.'],
+        ['Show', UI.multiToggle('cardShow', [['pre', 'Upcoming'], ['live', 'Live'], ['done', 'Finished']], ['pre', 'live']),
+          'Sticky Toggle: several, remembered next time.']] }],
+      ['Picks', { rows: [
+        ['Extras', UI.tiles('cardExtras', [['a', 'Reminders', 'free'], ['b', 'Weekly summary', '1 call'], ['c', 'Backups']], ['a']),
+          'Tick tiles: any of them, each with a note.'],
+        ['Category', UI.select([['a', 'Work'], ['b', 'Home'], ['c', 'Other']], 'a'), 'Drop-down: one of a longer list.'],
+        ['Saved in', [UI.choice('cardPlace', 'a', 'Documents (recommended)', 'C:\\Users\\you\\Documents\\App', true),
+          UI.choice('cardPlace', 'b', 'OneDrive (synced)', 'C:\\Users\\you\\OneDrive\\App', false)], 'Choices: one, with more about each.']] }],
+      ['Form', { rows: [
+        ['Name', UI.text({ placeholder: 'Type a name' }), 'Text.'],
+        ['API Key', UI.text({ value: 'abcd1234secret', mask: true }), 'Hidden: shown with its eye button.'],
+        ['Budget', UI.number({ value: 10, prefix: '£', min: 0, step: 1 }), 'Money.'],
+        ['Starts', UI.date('2026-11-30'), 'Date.'],
+        ['Find', UI.search('Search records', function () {}), 'Search.'],
+        ['Folder', UI.pathPicker({ placeholder: 'Press Browse… to pick a folder' }), 'Folder Picker.']] }]] }); },
     function () {
       var card = { title: 'Card Grid' }, tiles = [   // each kind: clear, info, success, warning, danger
         { title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' },

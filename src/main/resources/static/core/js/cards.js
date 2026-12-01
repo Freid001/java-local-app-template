@@ -6,6 +6,8 @@
 // Cards.basic({title, tabs: [[label, content, onOpen]], ...}) a Card with tabs (Cards.tabs: the same)  Card
 // Every card type is a Card (title, actions, note, updated, source, footer, image) and takes tabs: [[label, that tab's
 // own options (as the card's: columns and rows, rows, tiles, a chart), onOpen]] (no tabs: the card's options make it).
+// Its tabs can load or refresh as a Card's: {label, load: () => promise of that tab's options (e.g. {rows})}, or
+// {label, refresh: {every, load}}. A stream (live) is a Card's only.
 // Cards.table({title, columns, rows, sort, totals, search, empty, onRow, actions, pageSize, source, updated})
 //   Card Table (search: a placeholder, or false for none; headers: false for no heading row; pageSize: pages, with Footers.pagination as its footer;
 //   card.table is the table: .add, .remove, .redraw, .refresh; with tabs, card.tables: one each, the search box finds in all)
@@ -80,6 +82,7 @@ window.Cards = (function () {
    * first); a search box in the header searches all of them.
    */
   function variant(o, make, extra) {
+    if (o.tabs && o.tabs.some(function (t) { return !Array.isArray(t); })) return variantLoading(o, make, extra);
     var made = o.tabs ? o.tabs.map(function (t) {
       if (t[1] && t[1].body) return { body: [].concat(t[1].body) };   // a tab with its own content (as Card's)
       return make(Object.assign({}, o, { tabs: null }, t[1] || {}), t[1] || {});
@@ -97,6 +100,34 @@ window.Cards = (function () {
     return c;
   }
 
+  /**
+   * Any card type's tabs that load or refresh, as Card's: {label, load | steps | refresh} (a stream, live, is Card's
+   * only: its content is a timeline). What a tab
+   * loads is that card type's own content: its options (e.g. {rows} for a Card Table, {tiles} for a Card Grid), made as
+   * its tabs are; or {body}, or text or parts, as a Card's. A plain tab ([label, options]) is there to start with.
+   */
+  function variantLoading(o, make, extra) {
+    var tables = [];   // (the card's tables, as they're made: the search box finds in all of them)
+    var build = function (spec) {
+      var m = make(Object.assign({}, o, { tabs: null }, spec || {}), spec || {});
+      if (m.table) tables.push(m.table);
+      return m.body;
+    };
+    var toContent = function (v) {
+      if (v && typeof v === 'object' && !v.nodeType && !Array.isArray(v)) return v.body ? [].concat(v.body) : build(v);
+      return partsOf(v == null ? '' : v);
+    };
+    var tabs = o.tabs.map(function (t) {
+      if (t.live) throw new Error('A stream tab is a Card\'s (Cards.basic): its content is a timeline, not this card\'s');
+      if (!Array.isArray(t)) return t;
+      return { label: t[0], id: t[1] && t[1].id, content: t[1] && t[1].body ? [].concat(t[1].body) : build(t[1]), onOpen: t[2] };
+    });
+    var c = loading(Object.assign({}, o, { tabs: tabs }), toContent, extra ? extra(tables) : {});
+    c.tables = tables;
+    Object.defineProperty(c, 'table', { get: function () { return tables[0]; }, configurable: true });
+    return c;
+  }
+
   /** Card Table: the table edge to edge, a search box in the header (unless search: false), its source below. Tabs: a table each. */
   function table(o) {
     return variant(o, function (t) {
@@ -107,7 +138,7 @@ window.Cards = (function () {
       if (o.tabs && t.pageSize) { var pages = Footers.pagination(made); pages.classList.add('ui-tab-pages'); body.push(pages); }
       return { body: body, table: made };
     }, function (tables) {
-      return { search: o.search === false || !tables.length ? null
+      return { search: o.search === false || (!tables.length && !o.tabs) ? null   // (tabs that load: their tables come later)
         : [o.search || 'Search', function (q) { tables.forEach(function (t) { t.find(q); }); }],
         footer: o.footer || (!o.tabs && o.pageSize ? Footers.pagination(tables[0]) : null) };
     });
@@ -150,12 +181,13 @@ window.Cards = (function () {
    * Once and Steps show the card's bar while they load; Live (a stream) adds something new every few seconds, with
    * Play / Pause next to the title (on every tab). A plain tab ([label, content]) is there to start with.
    */
-  function loading(o) {
+  function loading(o, toContent, extra) {
+    toContent = toContent || function (c) { return partsOf(c == null ? '' : c); };   // (a card type: its own content)
     var card, busy = false, live = null;
     var spot = function (pane) { return pane.uiContent || pane; };   // (beside the card's picture, if it has one)
     var tabsList = o.tabs.map(function (t) {
       if (Array.isArray(t)) t = { label: t[0], content: t[1], onOpen: t[2] };
-      var id = uid('load');
+      var id = t.id || uid('load');
       if (t.live) {
         live = t.live;
         live.id = id;
@@ -166,7 +198,7 @@ window.Cards = (function () {
         var r = t.refresh, started = false, again = function (pane) {
           card.loading();
           Promise.resolve(r.load()).then(function (c) {
-            spot(pane).replaceChildren.apply(spot(pane), partsOf(c == null ? '' : c));
+            spot(pane).replaceChildren.apply(spot(pane), toContent(c));
           }, function () { spot(pane).replaceChildren(UI.empty('Couldn\'t refresh it', 'It tries again in a moment.')); })
             .then(function () { card.loading(false); card.updatedAt(); card.nextRefresh(r.every || 10000, id); });
         };
@@ -189,7 +221,7 @@ window.Cards = (function () {
           busy = false;
           loaded = !failed;
           spot(pane).replaceChildren.apply(spot(pane), failed ? [UI.empty('Couldn\'t load it', 'Click the tab to try again.')]
-            : partsOf(content == null ? 'Loaded.' : content));
+            : toContent(content == null ? 'Loaded.' : content));
           card.updatedAt();
         };
         if (t.steps) {
@@ -226,7 +258,10 @@ window.Cards = (function () {
       card.nextRefresh(false);
     }
     if (live) button = UI.headButton('play', 'Play', function () { timer ? pause() : play(); });
-    card = UI.card(withOpts(o, { actions: button ? [button].concat(o.actions || []) : o.actions, tabs: tabsList }));
+    var x = extra || {};
+    x.actions = button ? [button].concat(o.actions || []) : o.actions;
+    x.tabs = tabsList;
+    card = UI.card(withOpts(o, x));
     card.play = play;
     card.pause = pause;
     if (live) card.timeline = live.feed;
