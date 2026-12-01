@@ -43,6 +43,7 @@ test('Components page: the small pieces, in order, each row with its short note 
   themeBtn.click();
   const pop = w.popUp();
   assert.strictEqual(pop.querySelector('.modal-title').textContent, 'Theme');
+  assert.strictEqual(pop.querySelector('.ui-modal-note'), null, 'no message by the buttons');
   assert.deepStrictEqual(pop.querySelectorAll('.ui-rows tr').map(tr => tr.children[0].textContent), ['Theme', 'Mode']);
   assert.deepStrictEqual(pop.querySelectorAll('input[name="galleryTheme"]').map(i => i.checked), [false, true], 'the theme picked');
   assert.deepStrictEqual(pop.querySelectorAll('input[name="galleryMode"]').map(i => i.id), ['galleryMode-light', 'galleryMode-dark', 'galleryMode-auto']);

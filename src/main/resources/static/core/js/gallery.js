@@ -93,8 +93,7 @@
       App.sendJson('/api/settings/mode?key=' + encodeURIComponent(m)).catch(function (e) { notify(e.message, 'danger'); });
     });
     UI.modal({ title: 'Theme', size: 'lg', body: UI.rows([['Theme', themes, 'The colours of the top bar, headers and buttons.'],
-      ['Mode', mode, 'Light or dark pages. Auto follows your computer\'s setting.']]),
-      note: 'Saved, as in Settings: every page uses it.' });
+      ['Mode', mode, 'Light or dark pages. Auto follows your computer\'s setting.']]) });
   }
 
   // ---------------------------------------------------------------- what this page is
