@@ -144,6 +144,8 @@ class PagesTest {
                 .contains("Reset Default Settings").contains("Delete Local Storage")
                 // Template Overlay: the template's setting, in an app's Settings, its overlay on all of the app's pages
                 .contains("Template Overlay").contains("id=\"showTemplates\"")
+                // General's two tabs: General (the rows) and Debugging (Template Overlay)
+                .contains("data-bs-target=\"#generalTab\"").contains("data-bs-target=\"#debuggingTab\"")
                 // a declared setting: its General row, with its note
                 .contains("id=\"setting-autosave\"").contains(">Autosave<").contains("Saves notes as you type.");
         assertThat(get("/api/settings").body()).contains("\"appSettings\"").contains("\"key\":\"autosave\"");

@@ -10,14 +10,24 @@
 -->
 <div class="container pb-5">
     <h1 class="h3 mb-3" data-ui="Page Title">Settings</h1>
-    <!-- General: the card template's shape (its rows: the template's and the app's, from the server); its footer, an
-         Info Zone with Reset Default Settings (settings.js) -->
-    <div class="card shadow-sm mb-3" data-ui="Card Inputs">
-        <div class="card-header py-2 d-flex align-items-center flex-wrap gap-2"><span class="fw-semibold ui-title">General</span></div>
-        <div class="card-body small">
+    <!-- General: the card template's shape (Card Inputs, a tab each: General, its rows: the template's and the app's,
+         from the server; Debugging: for building an app, e.g. Template Overlay); its footer, an Info Zone with Reset
+         Default Settings (settings.js) -->
+    <div class="card shadow-sm mb-3" data-ui="Card Inputs" id="generalCard">
+        <div class="card-header py-2 d-flex align-items-center flex-wrap gap-2"><span class="fw-semibold ui-title">General</span>
+            <ul class="nav nav-pills small" role="tablist">
+                <li class="nav-item"><button class="nav-link py-0 px-2 active" type="button" data-bs-toggle="tab" data-bs-target="#generalTab">General</button></li>
+                <li class="nav-item"><button class="nav-link py-0 px-2" type="button" data-bs-toggle="tab" data-bs-target="#debuggingTab">Debugging</button></li>
+            </ul></div>
+        <div class="tab-content">
+        <div class="card-body small tab-pane fade show active" id="generalTab">
             <table class="table table-sm align-top mb-0 ui-rows" data-ui="Rows"><tbody>
                 <th:block th:replace="~{core/parts :: generalRows}"></th:block>
-                <!-- last, Settings only: for building an app (inspect.js), on every page of it -->
+            </tbody></table>
+        </div>
+        <!-- Debugging: for building an app (Settings only; each works on every page of it) -->
+        <div class="card-body small tab-pane fade" id="debuggingTab">
+            <table class="table table-sm align-top mb-0 ui-rows" data-ui="Rows"><tbody>
                 <tr>
                     <td class="text-nowrap fw-semibold">Template Overlay</td>
                     <td><div id="showTemplates"></div>
@@ -26,6 +36,7 @@
                             See them all: <a class="link-secondary" href="/ui/templates" target="_blank" rel="noopener">Templates</a> · <a class="link-secondary" href="/ui/components" target="_blank" rel="noopener">Components</a></div></td>
                 </tr>
             </tbody></table>
+        </div>
         </div>
         <div class="card-footer bg-transparent small" id="generalFooter"></div>
     </div>
