@@ -3,7 +3,7 @@
 // e.g. "Card With Table" (green); a component (the Components page's: an input, a table, a toggle) the app put on the
 // page itself, outside any template, in blue (inside a template it's the template's, so only the template is named);
 // a card, pop-up or notification the app made itself (no template behind it), or any part of the page's main column with
-// no template or component in it (e.g. a match's header), in red, "Custom". Plain Bootstrap inside a template isn't
+// no template or component in it (e.g. a match's header), in red, "Inline" (written in the app's own page). Plain Bootstrap inside a template isn't
 // labelled.
 // A count sits in the bottom-left corner; click it for the list (with each one's options). Remembered in this browser.
 //   Inspect.isOn()        is it on?
@@ -106,7 +106,7 @@ window.Inspect = (function () {
     var body = (root || document).body || root;
     Array.prototype.forEach.call(body.children, function (c) { if (c.classList.contains('container')) walk(c); });
     // and inside each template: what an app put in a card's body (or tab) or a pop-up's that isn't a template or a
-    // component (a hand-made table, a note in plain text) is custom too
+    // component (a hand-made table, a note in plain text) is inline too
     list(root, '[data-ui]').filter(isTemplate).forEach(function (t) {
       list(t, '.card-body, .tab-pane, .modal-body').forEach(function (b) {
         if (b.closest('[data-ui]') === t && visible(b)) walk(b);
@@ -176,23 +176,23 @@ window.Inspect = (function () {
     s.template.forEach(function (n) {
       var opts = n.getAttribute('data-ui-opts');
       var name = nameOf(n);
-      outline(n, name, 'ui-inspect-tpl', name + (opts ? ' · options: ' + opts : ''), linkOf(name));
+      outline(n, name, 'ui-inspect-tpl', name + ' (a parent template)' + (opts ? ' · options: ' + opts : ''), linkOf(name));
     });
     s.component.forEach(function (n) {
       var opts = n.getAttribute('data-ui-opts');
       var name = n.getAttribute('data-ui');
-      outline(n, name, 'ui-inspect-cmp', name + ' (a component)' + (opts ? ' · options: ' + opts : ''), linkOf(name, true));
+      outline(n, name, 'ui-inspect-cmp', name + ' (a parent component)' + (opts ? ' · options: ' + opts : ''), linkOf(name, true));
     });
-    s.own.forEach(function (n) { outline(n, 'Custom', 'ui-inspect-own', 'Made by the app itself, not from a template'); });
-    pill.textContent = UI.plural(s.template.length, 'template') + ' · ' + UI.plural(s.component.length, 'component') +
-      ' · ' + s.own.length + ' custom';
+    s.own.forEach(function (n) { outline(n, 'Inline', 'ui-inspect-own', 'Written in the app\'s own page, not from the parent'); });
+    pill.textContent = UI.plural(s.template.length, 'parent template') + ' · ' + UI.plural(s.component.length, 'parent component') +
+      ' · ' + s.own.length + ' inline';
   }
   /** Draws it again soon (once, however many changes come in a row). */
   function later() {
     if (!timer) timer = setTimeout(draw, 150);
   }
 
-  /** The list behind the count: each template on the page (how many, and the options used), the components, the custom. */
+  /** The list behind the count: each parent template on the page (how many, and the options used), the parent components, the inline parts. */
   function details() {
     var s = scan();
     function tally(nodes, named) {
@@ -219,18 +219,19 @@ window.Inspect = (function () {
       own[what] = (own[what] || 0) + 1;
     });
     UI.modal({ ui: 'Pop-up: Templates on This Page', title: 'Templates on This Page', size: 'lg', body: [
+      UI.heading('Parent Templates'),
       UI.table({ columns: [{ key: 'name', label: 'Template' }, { key: 'count', label: 'On this page', align: 'end' },
         { key: 'opts', label: 'Options used', sort: false }], rows: rows }),
-      UI.heading('Components'),
+      UI.heading('Parent Components'),
       parts.length
         ? UI.table({ columns: [{ key: 'name', label: 'Component' }, { key: 'count', label: 'On this page', align: 'end' },
             { key: 'opts', label: 'Options used', sort: false }], rows: parts })
-        : UI.empty('None', 'No components outside a template on this page.'),
-      UI.heading('Custom'),
+        : UI.empty('None', 'No parent components outside a template on this page.'),
+      UI.heading('Inline'),
       Object.keys(own).length
-        ? UI.table({ columns: [{ key: 'what', label: 'Made by the app' }, { key: 'count', label: 'On this page', align: 'end' }],
+        ? UI.table({ columns: [{ key: 'what', label: 'Written in the app\'s page' }, { key: 'count', label: 'On this page', align: 'end' }],
             rows: Object.keys(own).sort().map(function (w) { return { what: w, count: own[w] }; }) })
-        : UI.empty('None', 'Everything on this page is made from the template.')] });
+        : UI.empty('None', 'Everything on this page is made from the parent.')] });
   }
 
   function start() {

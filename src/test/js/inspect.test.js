@@ -58,15 +58,15 @@ test('On: the overlay outlines and names each part, counts them, and lists them;
   Inspect.set(true);
   assert.strictEqual(w.store['ui.inspect'], 'on');
   const labels = document.querySelectorAll('.ui-inspect-label').map(l => l.textContent);
-  assert.deepStrictEqual(labels, ['Card With Table', 'Custom'], 'a card of a table: named as the Templates page has it');
+  assert.deepStrictEqual(labels, ['Card With Table', 'Inline'], 'a card of a table: named as the Templates page has it');
   assert.ok(document.querySelector('.ui-inspect-own'), 'the app\'s own in red');
   const pill = document.querySelector('.ui-inspect-pill');
-  assert.strictEqual(pill.textContent, '1 template · 0 components · 1 custom', '(the table: in the card, so the card\'s)');
+  assert.strictEqual(pill.textContent, '1 parent template · 0 parent components · 1 inline', '(the table: in the card, so the card\'s)');
   pill.click();
   const list = document.querySelectorAll('.modal').pop();
   assert.strictEqual(list.querySelector('.modal-title').textContent, 'Templates on This Page');
   assert.match(list.textContent, /Card With Table1title, body/);
-  assert.match(list.textContent, /Made by the app.*Card1/);
+  assert.match(list.textContent, /Parent Templates.*Parent Components.*Inline.*Card1/);
   Inspect.set(false);
   assert.strictEqual(w.store['ui.inspect'], 'off');
   assert.ok(!document.querySelector('.ui-inspect') && !document.querySelector('.ui-inspect-pill'));
@@ -88,7 +88,7 @@ test('the page\'s outlines sit under the top bar and pop-ups; a pop-up\'s own go
   Inspect.set(false);
 });
 
-test('custom parts of the page: anything in its main column with no template or component in it (e.g. a match header)', () => {
+test('inline parts of the page: anything in its main column with no template or component in it (e.g. a match header)', () => {
   const { UI, Inspect, document } = kit();
   const main = document.createElement('div');
   main.className = 'container';
@@ -108,7 +108,7 @@ test('custom parts of the page: anything in its main column with no template or 
   assert.deepStrictEqual(Inspect.scan().component.map(n => n.getAttribute('data-ui')), ['Page Title']);
 });
 
-test('a template\'s or component\'s label is a link to its example (a new tab); a custom one isn\'t', () => {
+test('a template\'s or component\'s label is a link to its example (a new tab); an inline one isn\'t', () => {
   const { UI, Inspect, document } = kit();
   const main = document.createElement('div');
   main.className = 'container';
@@ -122,7 +122,7 @@ test('a template\'s or component\'s label is a link to its example (a new tab); 
   assert.strictEqual(by('Card').href, '/ui/templates#ex-card', 'with tabs: a Card');
   assert.strictEqual(by('Card').target, '_blank');
   assert.strictEqual(by('Page Title').tagName, 'A');
-  assert.strictEqual(by('Custom').tagName, 'SPAN', 'nothing to open');
+  assert.strictEqual(by('Inline').tagName, 'SPAN', 'nothing to open');
   Inspect.set(false);
 });
 
@@ -143,7 +143,7 @@ test('already on the Templates page: a label goes to its example on this page (n
   Inspect.set(false);
 });
 
-test('custom inside a template: a hand-made table or plain note in a card\'s body or tab is caught; the template\'s own text isn\'t', () => {
+test('inline inside a template: a hand-made table or plain note in a card\'s body or tab is caught; the template\'s own text isn\'t', () => {
   const { UI, Cards, Inspect, document } = kit();
   const handTable = document.createElement('table');   // e.g. a hand-made H2H list, in a template's tab
   handTable.textContent = 'past meetings';
