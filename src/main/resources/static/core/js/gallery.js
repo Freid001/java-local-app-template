@@ -61,7 +61,9 @@
   var settings = null;
   App.getJson('/api/settings').then(function (x) { settings = x; }).catch(function () { themeButton.classList.add('d-none'); });
   var themeButton = UI.button('Theme', { kind: 'outline', size: 'sm', onClick: function () { if (settings) themePopUp(settings); } });
-  root.appendChild(UI.page(on('components') ? 'Components' : 'Templates', [themeButton]));
+  // (and on Templates, Usage: a pop-up with the templates each of the app's pages uses)
+  var usageButton = on('templates') ? UI.button('Usage', { kind: 'outline', size: 'sm', onClick: function () { usagePopUp(); } }) : null;
+  root.appendChild(UI.page(on('components') ? 'Components' : 'Templates', usageButton ? [usageButton, themeButton] : [themeButton]));
   function themePopUp(s) {
     var themes = el('div', 'btn-group btn-group-sm flex-wrap');
     themes.setAttribute('role', 'group');
@@ -117,65 +119,59 @@
       'Each looks and behaves the same in every app built on this one. Template Overlay (Settings) shows which is used where.']));
   }
 
-  // ---------------------------------------------------------------- the templates this app uses
-  // Count: each of the app's pages (the top bar's links) opened out of sight, and the templates on it counted
-  if (on('templates')) (function () {
+  // ---------------------------------------------------------------- Usage: the templates this app uses
+  // each of the app's pages (the top bar's links) opened out of sight, and the templates on it counted
+  function usagePopUp() {
     var out = el('div');
-    out.appendChild(UI.empty('Not counted yet', 'Count opens each of the app\'s pages out of sight and counts the templates on them.'));
-    var card = Cards.basic({ title: 'Used in This App', body: out,
-      actions: [UI.button('Count', { size: 'sm', onClick: function () { count(); } })] });
-    root.appendChild(card);
-    function pages() {
-      return Array.prototype.slice.call(document.querySelectorAll('.site-nav a.nav-link[href]'))
-        .map(function (a) { return [a.textContent.trim(), a.getAttribute('href')]; })
-        .filter(function (p) { return p[1] && p[1].charAt(0) === '/' && !/^\/ui\//.test(p[1]); });
-    }
-    function look(page) {   // one page, opened out of sight: its templates, once it's built
-      return new Promise(function (resolve) {
-        var f = el('iframe');
-        f.style.cssText = 'position:absolute;left:-10000px;top:0;width:1200px;height:900px;visibility:hidden';
-        f.src = page[1];
-        var done = function (names) { f.remove(); resolve({ page: page[0], names: names }); };
-        f.onload = function () {
-          setTimeout(function () {   // (its scripts fill it in)
-            try {
-              var w = f.contentWindow, I = w.Inspect;
-              done(Array.prototype.slice.call(w.document.querySelectorAll('[data-ui]'))
-                .filter(function (n) { return I && I.isTemplate(n); }).map(function (n) { return I.nameOf(n); }));
-            } catch (e) { done([]); }
-          }, 2500);
-        };
-        document.body.appendChild(f);
+    UI.modal({ ui: 'Pop-up: Basic', title: 'Usage', size: 'lg', body: out });
+    var list = usagePages(), found = [], i = 0;
+    if (!list.length) return out.replaceChildren(UI.empty('No pages', 'This app has no pages of its own in the top bar yet.'));
+    (function next() {
+      out.replaceChildren(UI.loading('Looking at ' + list[Math.min(i, list.length - 1)][0] + '… (' + (i + 1) + ' of ' + list.length + ')'));
+      if (i >= list.length) return usageShow(out, found, list.length);
+      usageLook(list[i]).then(function (r) { found.push(r); i++; next(); });
+    })();
+  }
+  function usagePages() {
+    return Array.prototype.slice.call(document.querySelectorAll('.site-nav a.nav-link[href]'))
+      .map(function (a) { return [a.textContent.trim(), a.getAttribute('href')]; })
+      .filter(function (p) { return p[1] && p[1].charAt(0) === '/' && !/^\/ui\//.test(p[1]); });
+  }
+  function usageLook(page) {   // one page, opened out of sight: its templates, once it's built
+    return new Promise(function (resolve) {
+      var f = el('iframe');
+      f.style.cssText = 'position:absolute;left:-10000px;top:0;width:1200px;height:900px;visibility:hidden';
+      f.src = page[1];
+      var done = function (names) { f.remove(); resolve({ page: page[0], names: names }); };
+      f.onload = function () {
+        setTimeout(function () {   // (its scripts fill it in)
+          try {
+            var w = f.contentWindow, I = w.Inspect;
+            done(Array.prototype.slice.call(w.document.querySelectorAll('[data-ui]'))
+              .filter(function (n) { return I && I.isTemplate(n); }).map(function (n) { return I.nameOf(n); }));
+          } catch (e) { done([]); }
+        }, 2500);
+      };
+      document.body.appendChild(f);
+    });
+  }
+  function usageShow(out, found, pageCount) {
+    var by = {};
+    found.forEach(function (r) {
+      r.names.forEach(function (n) {
+        var x = by[n] || (by[n] = { name: n, times: 0, pages: [] });
+        x.times++;
+        if (x.pages.indexOf(r.page) < 0) x.pages.push(r.page);
       });
-    }
-    function count() {
-      var list = pages();
-      card.loading([0, list.length]);
-      var found = [], i = 0;
-      (function next() {
-        if (i >= list.length) return show(found, list.length);
-        look(list[i]).then(function (r) { found.push(r); i++; card.loading([i, list.length]); next(); });
-      })();
-    }
-    function show(found, pageCount) {
-      card.loading(false);
-      var by = {};
-      found.forEach(function (r) {
-        r.names.forEach(function (n) {
-          var x = by[n] || (by[n] = { name: n, times: 0, pages: [] });
-          x.times++;
-          if (x.pages.indexOf(r.page) < 0) x.pages.push(r.page);
-        });
-      });
-      var rows = Object.keys(by).map(function (k) { by[k].where = by[k].pages.join(', '); return by[k]; });
-      out.replaceChildren(rows.length ? UI.table({ sort: ['times', 'desc'], rows: rows, columns: [
-          { key: 'name', label: 'Template', render: function (v) { return UI.link(v, Inspect.linkOf(v)); } },
-          { key: 'times', label: 'Used', align: 'end' }, { key: 'where', label: 'Pages' }] })
-        : UI.empty('None found', 'The pages didn\'t load, or use no templates yet.'));
-      card.updatedAt();
-      card.querySelector('.ui-title').textContent = 'Used in This App · ' + rows.length + ' templates on ' + pageCount + ' pages';
-    }
-  })();
+    });
+    var rows = Object.keys(by).map(function (k) { by[k].where = by[k].pages.join(', '); return by[k]; });
+    out.replaceChildren.apply(out, rows.length ? [
+      UI.para(rows.length + ' templates on ' + pageCount + ' pages.'),
+      UI.table({ sort: ['times', 'desc'], rows: rows, columns: [
+        { key: 'name', label: 'Template', render: function (v) { return UI.link(v, Inspect.linkOf(v)); } },
+        { key: 'times', label: 'Used', align: 'end' }, { key: 'where', label: 'Pages' }] })]
+      : [UI.empty('None found', 'The pages didn\'t load, or use no templates yet.')]);
+  }
 
   // each row: its name, and the call that makes it (the Visual tab draws it, the Code tab shows it)
   // ---------------------------------------------------------------- components, a section each kind (as Card Inputs' tabs)

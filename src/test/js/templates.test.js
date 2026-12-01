@@ -26,7 +26,7 @@ test('Templates page: every section, in order, with no error', async () => {
   const root = w.document.getElementById('templates');
   assert.strictEqual(root.querySelector('h1').textContent, 'Templates');
   const sections = root.children.filter(c => /\bcard\b/.test(c.className)).map(c => c.querySelector('.card-header .ui-title').textContent);
-  assert.deepStrictEqual(sections, ['Used in This App', 'Notifications', 'Pop-ups', 'Cards', 'Card Footers'], 'what\'s built from the components');
+  assert.deepStrictEqual(sections, ['Notifications', 'Pop-ups', 'Cards', 'Card Footers'], 'what\'s built from the components');
   assert.deepStrictEqual(w.notes.filter(n => n.type === 'danger'), [], 'no errors shown');
 });
 
@@ -223,13 +223,15 @@ test('every template and component the overlay names has its example on these pa
     'Carousel', 'Form', 'Button', 'Icon Button', 'Link', 'Badge', 'Chip', 'Block', 'Box', 'Boxes', 'Table', 'Chart', 'Timeline', 'Usage'], true);
 });
 
-test('Templates page: what templates are, and Used in This App (Count looks at each of the app\'s pages)', async () => {
+test('Templates page: what templates are, and Usage (a pop-up: it looks at each of the app\'s pages)', async () => {
   const w = page();
   await settle();
   const root = w.document.getElementById('templates');
   assert.match(root.querySelector('.alert-info').textContent, /About Templates/);
-  const used = root.children.find(c => /\bcard\b/.test(c.className) && c.querySelector('.ui-title').textContent === 'Used in This App');
-  assert.ok(used, 'its card');
-  assert.match(used.textContent, /Not counted yet/);
-  assert.ok(used.querySelectorAll('button').find(b => b.textContent === 'Count'), 'its Count button');
+  const buttons = root.querySelector('.page-head').querySelectorAll('button').map(b => b.textContent);
+  assert.deepStrictEqual(buttons, ['Usage', 'Theme'], 'Usage beside Theme');
+  root.querySelector('.page-head').querySelectorAll('button')[0].click();
+  const pop = w.popUp();
+  assert.strictEqual(pop.querySelector('.modal-title').textContent, 'Usage');
+  assert.ok(pop.querySelector('.ui-empty, .ui-loading, table, [data-ui]'), 'something in it at once (no pages here: says so)');
 });
