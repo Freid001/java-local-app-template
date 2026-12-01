@@ -24,10 +24,12 @@ test('notify: a pop-up in #toasts with its colour and a ×; progress: one per id
   const toasts = w.document.getElementById('toasts');
   assert.strictEqual(toasts.children.length, 1);
   assert.match(toasts.children[0].className, /bg-success-subtle/);
+  assert.strictEqual(toasts.children[0].getAttribute('data-bs-theme'), 'light', 'the same colours in dark mode');
   assert.match(toasts.textContent, /Saved\./);
   w.progress('job', 'Working…');
   w.progress('job', 'Still working…');
   assert.strictEqual(toasts.children.length, 2);
+  assert.strictEqual(toasts.children[1].getAttribute('data-bs-theme'), 'light', 'progress too');
   assert.match(toasts.textContent, /Still working…/);
   w.progress('job', null);
   assert.strictEqual(toasts.children.length, 1);

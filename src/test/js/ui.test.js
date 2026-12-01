@@ -846,3 +846,10 @@ test('UI.code copy: one click copies the code (as laid out), and says so', async
   assert.strictEqual(button.title, 'Copied');
   assert.ok(w.notes.some(n => n.message === 'Copied.'));
 });
+
+test('dark mode: the coloured boxes (UI.block: Info Zone, Danger Zone...; coloured tiles) keep their light-mode colours', () => {
+  const UI = load(['ui.js']).UI;
+  assert.strictEqual(UI.block('danger', 'Danger Zone', ['Deletes everything']).getAttribute('data-bs-theme'), 'light');
+  assert.strictEqual(UI.grid([{ title: 'Sync', kind: 'info' }]).children[0].getAttribute('data-bs-theme'), 'light');
+  assert.strictEqual(UI.grid([{ title: 'Plain' }]).children[0].getAttribute('data-bs-theme'), null, 'a plain tile follows the page');
+});

@@ -95,6 +95,7 @@ document.addEventListener('submit', function (event) {
     var st = styles[type] || styles.info;
     var t = document.createElement('div');
     t.className = 'toast align-items-center shadow-sm ' + st.cls;
+    t.setAttribute('data-bs-theme', 'light');   // the same colours in dark mode: clearer
     t.setAttribute('data-ui', 'Notification');   // (Template Overlay)
     t.setAttribute('role', type === 'danger' ? 'alert' : 'status');
     t.setAttribute('aria-live', type === 'danger' ? 'assertive' : 'polite');
@@ -169,6 +170,7 @@ document.addEventListener('submit', function (event) {
       if (!t) {
         t = document.createElement('div');
         t.className = 'toast show shadow-sm bg-info-subtle text-info-emphasis border border-info-subtle';
+        t.setAttribute('data-bs-theme', 'light');   // (as notify's)
         t.setAttribute('data-ui', done === undefined || done === null ? 'Notification: Progress' : 'Notification: Steps');   // (Template Overlay)
         t.setAttribute('role', 'status');
         t.setAttribute('aria-live', 'polite');

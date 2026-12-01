@@ -375,6 +375,7 @@ window.UI = (function () {
    */
   function tile(opts) {
     var d = el('div', (opts.kind ? 'alert alert-' + opts.kind + ' mb-0' : 'border rounded') + ' px-3 py-2 h-100 d-flex flex-column ui-tile-box');
+    if (opts.kind) d.setAttribute('data-bs-theme', 'light');   // a coloured tile: as in light mode (as UI.block)
     d.appendChild(el('div', 'fw-semibold ui-title mb-1', opts.title));
     if (opts.note) d.appendChild(fill(el('div', opts.kind ? null : 'text-muted'), opts.note));
     if (opts.buttons) {
@@ -768,6 +769,7 @@ window.UI = (function () {
   /** A coloured block (info, success, warning or danger): its bold title, its points (or a sentence), a button inside. */
   function block(kind, title, points, button) {
     var box = el('div', 'alert alert-' + kind + ' px-3 py-2 mb-2');
+    box.setAttribute('data-bs-theme', 'light');   // the same colours in dark mode (Info Zone, Danger Zone...): clearer
     if (title) box.appendChild(el('div', 'fw-semibold mb-1 ui-title', title));
     if (Array.isArray(points)) {
       var ul = el('ul', 'mb-0 ps-3');
