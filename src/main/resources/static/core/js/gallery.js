@@ -316,7 +316,7 @@
         { title: 'Backups', note: 'Last one today', kind: 'success' }, { title: 'Reminders', note: '3 due today', kind: 'warning' },
         { title: 'Uploads', note: '1 failed', kind: 'danger' }];
       // two views, a tab each: as many to a row as fit, or one at a time, turning on its own
-      card.tabs = [['Grid', { tiles: tiles }], ['Carousel', { tiles: tiles, view: 'carousel', every: 4000 }]];
+      card.tabs = [['Grid', { tiles: tiles }], ['Carousel', { tiles: tiles, view: 'carousel' }]];
       return Cards.grid(card);
     }
   ];

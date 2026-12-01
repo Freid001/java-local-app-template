@@ -335,7 +335,7 @@ html[data-bs-theme=dark][data-theme=black] { --theme:#e9ecef !important; --theme
 .ui-tab-pages { border-top: 1px solid var(--bs-border-color); padding-top: .35rem; margin-top: .35rem; }
 
 /* a carousel (Card Grid's view: 'carousel'): one tile at a time, sliding in */
-.ui-carousel-slide { animation:uiSlideIn .35s ease-out; }
+.ui-carousel-slide { animation:uiSlideIn .6s ease-out; }
 @keyframes uiSlideIn { from { opacity:0; transform:translateX(1.5rem); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion: reduce) { .ui-carousel-slide { animation:none; } }
 .ui-carousel-count { min-width:3rem; text-align:center; font-variant-numeric:tabular-nums; }

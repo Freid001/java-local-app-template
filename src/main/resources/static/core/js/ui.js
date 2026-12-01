@@ -396,7 +396,7 @@ window.UI = (function () {
   }
 
   /**
-   * Tiles as a carousel: one at a time, the next every few seconds (every: ms, 5000 by default), a thin bar filling
+   * Tiles as a carousel: one at a time, the next every few seconds (every: ms, 8000 by default), a thin bar filling
    * until then, ‹ › and "2 / 5" under it, held while the mouse is over it. .go(i) shows one; .stop() stops it turning.
    * opts.onStep(fraction, carousel): something else shows how long until the next (a card's bar under its header:
    * Card Grid does that), so it has no bar of its own.
@@ -404,7 +404,7 @@ window.UI = (function () {
   function carousel(tiles, opts) {
     opts = opts || {};
     var box = el('div', 'ui-carousel'), slides = el('div', 'ui-carousel-slides'), at = 0, timer = null, held = false;
-    var every = opts.every || 5000, STEPS = 50, gone = 0, turns = tiles.length > 1 && opts.every !== 0;
+    var every = opts.every || 8000, STEPS = 50, gone = 0, turns = tiles.length > 1 && opts.every !== 0;
     var items = tiles.map(function (t) {
       var s = el('div', 'ui-carousel-slide');
       s.appendChild(t && t.nodeType ? t : tile(t));
