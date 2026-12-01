@@ -231,6 +231,14 @@
       UI.modal({ title: 'Basic', body: [UI.block('info', null, ['A block on top, then boxes side by side']),
         UI.boxes([UI.box('Included', ['First thing', 'Second thing']), UI.box('More', ['Another thing'], UI.link('Opens Page', '/ui/templates'))])] });
     }],
+    ['Detailed', function () {
+      UI.details({ title: 'Example Project', subtitle: 'Created March 2026', badges: [['On Track', 'success'], ['Due June', 'muted']],
+        facts: [['Owner', 'You'], ['Items', 50], ['Due', '30 Jun']],
+        stats: [['Done', '60%', 'of items', 'success'], ['Open', 20, 'items'], ['Days Left', 42, 'until due']],
+        tabs: [['This Month', [{ title: 'Tasks', rows: [['Done', 12], ['Open', 5, ['Due Soon', 'warning']], ['Overdue', 1, ['Late', 'danger']]] },
+          { title: 'Time', rows: [['Hours', 36], ['Per Week', 9]] }]],
+          ['Overall', [{ title: 'Tasks', rows: [['Done', 30], ['Open', 20, ['On Track', 'success']]] }]]] });
+    }],
     ['Form', function () {
       var m = UI.modal({ title: 'Add Record', buttons: [], body: UI.form({
         fields: [{ key: 'name', label: 'Name', required: true, placeholder: 'Its name' },
@@ -239,14 +247,6 @@
         values: { date: new Date().toISOString().slice(0, 10) }, saveLabel: 'Add Record',
         onCancel: function () { m.close(); },
         onSave: function (v) { return work(600).then(function () { m.close(); notify('Added ' + v.name + '.', 'success'); }); } }) });
-    }],
-    ['Detailed', function () {
-      UI.details({ title: 'Example Project', subtitle: 'Created March 2026', badges: [['On Track', 'success'], ['Due June', 'muted']],
-        facts: [['Owner', 'You'], ['Items', 50], ['Due', '30 Jun']],
-        stats: [['Done', '60%', 'of items', 'success'], ['Open', 20, 'items'], ['Days Left', 42, 'until due']],
-        tabs: [['This Month', [{ title: 'Tasks', rows: [['Done', 12], ['Open', 5, ['Due Soon', 'warning']], ['Overdue', 1, ['Late', 'danger']]] },
-          { title: 'Time', rows: [['Hours', 36], ['Per Week', 9]] }]],
-          ['Overall', [{ title: 'Tasks', rows: [['Done', 30], ['Open', 20, ['On Track', 'success']]] }]]] });
     }],
     ['Confirmation', function () {
       UI.confirm({ title: 'Archive Records', block: ['Archives last year\'s records', 'Keeps this year\'s'], ok: 'Archive Records',
