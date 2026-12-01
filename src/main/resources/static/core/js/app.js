@@ -1,6 +1,7 @@
 // The template's page-wide helpers, on every page (core/fragments.html loads it in the page head):
 //   App.el(tag, cls, text)        a new element
-//   App.getJson(url) / App.sendJson(url, body, method)   our own server's JSON (rejects with its message)
+//   App.getJson(url) / App.sendJson(url, body, method)   our own server's JSON (rejects with its message); the same GET
+//   asked for while it's on its way shares it. App.getOnce(url): a GET kept for the page's life
 //   notify(text, type)            a pop-up message, top right: 'success' | 'warning' | 'danger' | 'info'
 //   progress(id, text, done)      a blue pop-up while work runs, a bar along its bottom: filling up if done (0-1, or
 //                                 [n, of]) is known, else sliding; progress(id, null) when it's finished
@@ -18,8 +19,11 @@ window.App = (function () {
    * gave one, "the app needs a restart…" for a route the running app doesn't have yet (new code not loaded), else
    * "HTTP <status>". The status is on error.status.
    */
+  var pending = {};   // GETs on their way, by URL: the same one asked for again meanwhile shares it (one request)
   function getJson(url, opts) {
-    return fetch(url, opts).then(function (r) {
+    var get = !opts || !opts.method || opts.method === 'GET';
+    if (get && pending[url]) return pending[url];
+    var p = fetch(url, opts).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) {
         if (!r.ok) {
           var e = new Error(body.message || (r.status === 404 ? 'the app needs a restart to load this' : 'HTTP ' + r.status));
@@ -29,6 +33,20 @@ window.App = (function () {
         return body;
       });
     });
+    if (!get) return p;
+    pending[url] = p;
+    var done = function () { delete pending[url]; };
+    p.then(done, done);
+    return p;
+  }
+  /**
+   * The same GET once for the page's life (e.g. a competition's table, asked for by several cards): the answer is kept
+   * and shared; a failed one is asked again next time.
+   */
+  var kept = {};
+  function getOnce(url) {
+    if (!kept[url]) kept[url] = getJson(url).catch(function (e) { delete kept[url]; throw e; });
+    return kept[url];
   }
   /** POST (or method) a JSON body, or nothing, and read the JSON answer. */
   function sendJson(url, body, method) {
@@ -39,7 +57,7 @@ window.App = (function () {
     }
     return getJson(url, opts);
   }
-  return { el: el, getJson: getJson, sendJson: sendJson };
+  return { el: el, getJson: getJson, getOnce: getOnce, sendJson: sendJson };
 })();
 
 // Show a spinner and disable the submit button while a form is posting.

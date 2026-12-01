@@ -54,3 +54,16 @@ test('progress: a bar along its bottom, filling up once it is known how far the 
   w.progress('job', null);
   assert.strictEqual(w.document.getElementById('toasts').children.length, 0);
 });
+
+test('App.getJson: the same GET asked for while it\'s on its way is one request; App.getOnce keeps it for the page', async () => {
+  const w = load(['app.js'], { routes: { '/api/a': { a: 1 }, '/api/b': { b: 2 } } });
+  const [x, y] = await Promise.all([w.App.getJson('/api/a'), w.App.getJson('/api/a')]);
+  assert.deepStrictEqual([x.a, y.a], [1, 1]);
+  assert.strictEqual(w.calls.filter(c => c.url === '/api/a').length, 1, 'one request for both');
+  await w.App.getJson('/api/a');
+  assert.strictEqual(w.calls.filter(c => c.url === '/api/a').length, 2, 'asked again once the first is back: a new request');
+  await w.App.getOnce('/api/b'); await w.App.getOnce('/api/b');
+  assert.strictEqual(w.calls.filter(c => c.url === '/api/b').length, 1, 'getOnce: kept');
+  await w.App.sendJson('/api/a', {}); await w.App.sendJson('/api/a', {});
+  assert.strictEqual(w.calls.filter(c => c.url === '/api/a').length, 4, 'a POST is never shared');
+});
