@@ -118,7 +118,7 @@ body > .container, nav .container { width:min(1320px, calc(100% - 2rem)); margin
 /* details pop-ups: the picture, and boxes of figures packed in columns */
 .ui-avatar { width:4.5rem; height:4.5rem; overflow:hidden; background:#fff; color:var(--theme-ink, var(--theme)); }
 .ui-avatar img { width:100%; height:100%; object-fit:cover; }
-.ui-columns { column-width:15rem; column-gap:.75rem; }
+.ui-columns { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); column-gap:.75rem; align-items:start; }   /* (as many to a row as fit: one wider than its share goes under, never past the edge) */
 .ui-column { break-inside:avoid; }
 .ui-figures td { padding-top:.2rem; padding-bottom:.2rem; }
 /* a work-in-progress pop-up's bar: along the bottom like the time-left bar above, but filling up as the work goes */
@@ -354,3 +354,5 @@ html[data-bs-theme=dark][data-theme=black] { --theme:#e9ecef !important; --theme
 
 /* a pop-up's loading bar lies over its header's bottom edge, as a card's */
 .modal-header { position:relative; }
+/* light in dark mode (notifications, blocks): their × dark too, as in light mode (Bootstrap's dark one goes white) */
+[data-bs-theme=light] .btn-close:not(.btn-close-white) { filter:none; }

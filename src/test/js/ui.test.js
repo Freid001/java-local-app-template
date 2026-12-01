@@ -454,7 +454,7 @@ test('UI.figures and UI.profile: boxes of figures with badges; a profile pop-up 
     stats: [['Done', '60%']], tabs: [['This Month', [{ title: 'Tasks', rows: [['Done', 12]] }]], ['Notes', 'Some notes']] });
   const body = m.el.querySelector('.modal-body');
   assert.strictEqual(m.el.querySelector('.modal-title').textContent, 'Kitchen Renovation');
-  assert.match(m.el.querySelector('.modal-dialog').className, /modal-lg/);
+  assert.match(m.el.querySelector('.modal-dialog').className, /modal-xl/);
   assert.strictEqual(body.querySelector('.ui-avatar').textContent, 'KR', 'initials from the name');
   assert.match(body.textContent, /Home.*On Track.*Owner You.*Done60%/);
   assert.deepStrictEqual(body.querySelectorAll('.nav-link').map(b => b.textContent), ['This Month', 'Notes']);

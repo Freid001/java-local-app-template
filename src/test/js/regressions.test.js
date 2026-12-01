@@ -163,3 +163,11 @@ test('Card Table: its table sits in the card\'s body, as any card\'s content (no
   const css = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'css', 'app.css'), 'utf8');
   assert.doesNotMatch(css, /\.ui-table:only-child|ui-flush/);
 });
+
+test('dark mode: a notification\'s × stays dark (it keeps light mode\'s colours); columns never spill past their box; Profile pop-ups are wide', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'css', 'app.css'), 'utf8');
+  assert.match(css, /\[data-bs-theme=light\] \.btn-close:not\(\.btn-close-white\) \{ filter:none; \}/);
+  assert.match(css, /\.ui-columns \{ display:grid; grid-template-columns:repeat\(auto-fill, minmax\(min\(100%, 17rem\), 1fr\)\)/);
+  const ui = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js', 'ui.js'), 'utf8');
+  assert.match(ui, /ui: 'Pop-up: Profile', title: opts.title, size: 'xl'/);
+});

@@ -1037,7 +1037,7 @@ window.UI = (function () {
       body.push(packed(opts.sections));
     }
     if (opts.body) body.push(opts.body);
-    return modal({ ui: 'Pop-up: Profile', title: opts.title, size: 'lg', body: body, buttons: opts.buttons });
+    return modal({ ui: 'Pop-up: Profile', title: opts.title, size: 'xl', body: body, buttons: opts.buttons });   // (wide: its figures side by side)
   }
 
   /**
@@ -1061,7 +1061,7 @@ window.UI = (function () {
   /**
    * A pop-up made on the spot (and removed once closed): title, body (an element, text or a list; a long one scrolls
    * inside; opened from another pop-up, that one steps aside and comes back when this one closes) and buttons ([{label, kind, onClick (return false to keep it open)}]; Close if
-   * none). note: muted text (or a link) on the footer's left. size: 'lg' for a wide one. load: () => promise of its body (the
+   * none). note: muted text (or a link) on the footer's left. size: 'lg' for a wide one, 'xl' wider. load: () => promise of its body (the
    * loading bar under the title until it's there, as a card's). Returns {el, body, close, buttons, loading(done)}.
    */
   var shownModals = [];   // the kit's pop-ups showing (or stepped aside for one opened from them), newest last
@@ -1070,7 +1070,7 @@ window.UI = (function () {
     m.setAttribute('data-ui', opts.ui || 'Pop-up: Basic');   // which template it is (Template Overlay)
     m.tabIndex = -1;
     m.setAttribute('aria-hidden', 'true');
-    var dialog = el('div', 'modal-dialog modal-dialog-centered modal-dialog-scrollable' + (opts.size === 'lg' ? ' modal-lg' : ''));
+    var dialog = el('div', 'modal-dialog modal-dialog-centered modal-dialog-scrollable' + (opts.size === 'lg' ? ' modal-lg' : opts.size === 'xl' ? ' modal-xl' : ''));
     var content = el('div', 'modal-content');
     var head = el('div', 'modal-header');
     head.appendChild(el('h2', 'modal-title h5 ui-title', opts.title));
