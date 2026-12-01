@@ -56,23 +56,22 @@
   /** Something that takes a while (a refresh, a save...): done after ms. */
   function work(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms || 1500); }); }
 
-  // the title, and on its right the themes: pick one to see every piece in it (saved, as in Settings)
-  var themeBar = el('div', 'btn-group btn-group-sm flex-wrap');
-  themeBar.setAttribute('role', 'group');
-  themeBar.setAttribute('aria-label', 'Theme');
-  // and Light | Dark | Auto beside them: the same as Settings › Mode (saved), so every piece can be seen in both
-  var modeBar = el('div');
-  root.appendChild(UI.page(on('components') ? 'Components' : 'Templates', [modeBar, themeBar]));
-  App.getJson('/api/settings').then(function (s) {
-    modeBar.appendChild(UI.toggle('galleryMode', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']], s.mode || 'auto', function (m) {
-      if (window.applyMode) window.applyMode(m);
-      App.sendJson('/api/settings/mode?key=' + encodeURIComponent(m)).catch(function (e) { notify(e.message, 'danger'); });
-    }));
+  // the title, and on its right Theme: a pop-up with the theme and the mode, as in Settings (saved), to see every piece
+  // in each
+  var settings = null;
+  App.getJson('/api/settings').then(function (x) { settings = x; }).catch(function () { themeButton.classList.add('d-none'); });
+  var themeButton = UI.button('Theme', { kind: 'outline', size: 'sm', onClick: function () { if (settings) themePopUp(settings); } });
+  root.appendChild(UI.page(on('components') ? 'Components' : 'Templates', [themeButton]));
+  function themePopUp(s) {
+    var themes = el('div', 'btn-group btn-group-sm flex-wrap');
+    themes.setAttribute('role', 'group');
+    themes.setAttribute('aria-label', 'Theme');
     (s.themes || []).forEach(function (t) {
       var input = el('input', 'btn-check');
       input.type = 'radio'; input.name = 'galleryTheme'; input.id = 'galleryTheme-' + t.key; input.checked = t.key === s.theme;
       input.addEventListener('change', function () {
         App.sendJson('/api/settings/theme?key=' + encodeURIComponent(t.key)).then(function () {
+          s.theme = t.key;
           var root = document.documentElement.style;   // the new colours straight away
           root.setProperty('--theme', t.color); root.setProperty('--theme-hover', t.hover); root.setProperty('--theme-rgb', t.rgb);
           root.setProperty('--theme-text', t.text); root.setProperty('--theme-text-rgb', t.textRgb); root.setProperty('--theme-ink', t.ink); document.documentElement.setAttribute('data-theme', t.key);
@@ -86,9 +85,98 @@
       sw.style.cssText = 'display:inline-block;width:.75rem;height:.75rem;border-radius:.2rem;border:1px solid rgba(255,255,255,.6);' +
         'box-shadow:0 0 0 1px rgba(0,0,0,.2);background:' + t.color;
       label.append(sw, document.createTextNode(t.name));
-      themeBar.append(input, label);
+      themes.append(input, label);
     });
-  }).catch(function () { themeBar.remove(); modeBar.remove(); });
+    var mode = UI.toggle('galleryMode', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']], s.mode || 'auto', function (m) {
+      s.mode = m;
+      if (window.applyMode) window.applyMode(m);
+      App.sendJson('/api/settings/mode?key=' + encodeURIComponent(m)).catch(function (e) { notify(e.message, 'danger'); });
+    });
+    UI.modal({ title: 'Theme', size: 'lg', body: UI.rows([['Theme', themes, 'The colours of the top bar, headers and buttons.'],
+      ['Mode', mode, 'Light or dark pages. Auto follows your computer\'s setting.']]),
+      note: 'Saved, as in Settings: every page uses it.' });
+  }
+
+  // ---------------------------------------------------------------- what this page is
+  if (on('components')) {
+    // Bootstrap's version, as the page has it (its script is loaded deferred: read once the page is ready)
+    var about = UI.block('info', 'About Components', [
+      'The small pieces every page is built from, on Bootstrap 5 (included with the app: it works without the internet).',
+      'Most are a Bootstrap piece made one way: in the theme\'s colours, a set size, one call to make it (UI.toggle, UI.table…).',
+      'Some add their own behaviour: tables (sort, search, pages), charts, the carousel, the timeline, the folder picker, forms, usage bars.',
+      'Templates (the Templates page) put them together: cards, pop-ups, footers and notifications.'],
+      UI.link('Bootstrap\'s own pages', 'https://getbootstrap.com/docs/5.3/getting-started/introduction/', { external: true, inBlock: true }));
+    root.appendChild(about);
+    document.addEventListener('DOMContentLoaded', function () {
+      var bs = window.bootstrap && (bootstrap.Modal || bootstrap.Tooltip), first = about.querySelector('li');
+      if (bs && bs.VERSION && first) first.textContent = first.textContent.replace('Bootstrap 5', 'Bootstrap ' + bs.VERSION);
+    });
+  } else {
+    root.appendChild(UI.block('info', 'About Templates', [
+      'A template is a frame with its layout decided: a card\'s title, tabs, body and footer; a pop-up\'s buttons in its footer; a notification\'s steps.',
+      'Each is made of components (the Components page), and an app gives it only its own content: a few lines for a whole card.',
+      'Each looks and behaves the same in every app built on this one. Template Overlay (Settings) shows which is used where.']));
+  }
+
+  // ---------------------------------------------------------------- the templates this app uses
+  // Count: each of the app's pages (the top bar's links) opened out of sight, and the templates on it counted
+  if (on('templates')) (function () {
+    var out = el('div');
+    out.appendChild(UI.empty('Not counted yet', 'Count opens each of the app\'s pages out of sight and counts the templates on them.'));
+    var card = Cards.basic({ title: 'Used in This App', body: out,
+      actions: [UI.button('Count', { size: 'sm', onClick: function () { count(); } })] });
+    root.appendChild(card);
+    function pages() {
+      return Array.prototype.slice.call(document.querySelectorAll('.site-nav a.nav-link[href]'))
+        .map(function (a) { return [a.textContent.trim(), a.getAttribute('href')]; })
+        .filter(function (p) { return p[1] && p[1].charAt(0) === '/' && !/^\/ui\//.test(p[1]); });
+    }
+    function look(page) {   // one page, opened out of sight: its templates, once it's built
+      return new Promise(function (resolve) {
+        var f = el('iframe');
+        f.style.cssText = 'position:absolute;left:-10000px;top:0;width:1200px;height:900px;visibility:hidden';
+        f.src = page[1];
+        var done = function (names) { f.remove(); resolve({ page: page[0], names: names }); };
+        f.onload = function () {
+          setTimeout(function () {   // (its scripts fill it in)
+            try {
+              var w = f.contentWindow, I = w.Inspect;
+              done(Array.prototype.slice.call(w.document.querySelectorAll('[data-ui]'))
+                .filter(function (n) { return I && I.isTemplate(n); }).map(function (n) { return I.nameOf(n); }));
+            } catch (e) { done([]); }
+          }, 2500);
+        };
+        document.body.appendChild(f);
+      });
+    }
+    function count() {
+      var list = pages();
+      card.loading([0, list.length]);
+      var found = [], i = 0;
+      (function next() {
+        if (i >= list.length) return show(found, list.length);
+        look(list[i]).then(function (r) { found.push(r); i++; card.loading([i, list.length]); next(); });
+      })();
+    }
+    function show(found, pageCount) {
+      card.loading(false);
+      var by = {};
+      found.forEach(function (r) {
+        r.names.forEach(function (n) {
+          var x = by[n] || (by[n] = { name: n, times: 0, pages: [] });
+          x.times++;
+          if (x.pages.indexOf(r.page) < 0) x.pages.push(r.page);
+        });
+      });
+      var rows = Object.keys(by).map(function (k) { by[k].where = by[k].pages.join(', '); return by[k]; });
+      out.replaceChildren(rows.length ? UI.table({ sort: ['times', 'desc'], rows: rows, columns: [
+          { key: 'name', label: 'Template', render: function (v) { return UI.link(v, Inspect.linkOf(v)); } },
+          { key: 'times', label: 'Used', align: 'end' }, { key: 'where', label: 'Pages' }] })
+        : UI.empty('None found', 'The pages didn\'t load, or use no templates yet.'));
+      card.updatedAt();
+      card.querySelector('.ui-title').textContent = 'Used in This App · ' + rows.length + ' templates on ' + pageCount + ' pages';
+    }
+  })();
 
   // each row: its name, and the call that makes it (the Visual tab draws it, the Code tab shows it)
   // ---------------------------------------------------------------- components, a section each kind (as Card Inputs' tabs)

@@ -26,7 +26,7 @@ test('Templates page: every section, in order, with no error', async () => {
   const root = w.document.getElementById('templates');
   assert.strictEqual(root.querySelector('h1').textContent, 'Templates');
   const sections = root.children.filter(c => /\bcard\b/.test(c.className)).map(c => c.querySelector('.card-header .ui-title').textContent);
-  assert.deepStrictEqual(sections, ['Notifications', 'Pop-ups', 'Cards', 'Card Footers'], 'what\'s built from the components');
+  assert.deepStrictEqual(sections, ['Used in This App', 'Notifications', 'Pop-ups', 'Cards', 'Card Footers'], 'what\'s built from the components');
   assert.deepStrictEqual(w.notes.filter(n => n.type === 'danger'), [], 'no errors shown');
 });
 
@@ -37,8 +37,18 @@ test('Components page: the small pieces, in order, each row with its short note 
   assert.strictEqual(root.querySelector('h1').textContent, 'Components');
   const sections = root.children.filter(c => /\bcard\b/.test(c.className)).map(c => c.querySelector('.card-header .ui-title').textContent);
   assert.deepStrictEqual(sections, ['Toggles', 'Pickers', 'Inputs', 'Forms', 'Buttons', 'Text', 'Blocks', 'Tiles', 'Data', 'Badges and Chips', 'Progress and Empty', 'Icons'], 'a section each kind');
-  assert.deepStrictEqual(w.document.querySelectorAll('#components input[name="galleryTheme"]').map(i => i.checked), [false, true], 'the theme picker');
-  assert.deepStrictEqual(w.document.querySelectorAll('#components input[name="galleryMode"]').map(i => i.value || i.id), ['galleryMode-light', 'galleryMode-dark', 'galleryMode-auto'].map(x => x), 'Light, Dark and Auto beside the themes');
+  // Theme, on the title's right: a pop-up with the theme and the mode (as Settings' rows)
+  const themeBtn = root.querySelector('.page-head').querySelectorAll('button').find(b => b.textContent === 'Theme');
+  assert.ok(themeBtn, 'the Theme button');
+  themeBtn.click();
+  const pop = w.popUp();
+  assert.strictEqual(pop.querySelector('.modal-title').textContent, 'Theme');
+  assert.deepStrictEqual(pop.querySelectorAll('.ui-rows tr').map(tr => tr.children[0].textContent), ['Theme', 'Mode']);
+  assert.deepStrictEqual(pop.querySelectorAll('input[name="galleryTheme"]').map(i => i.checked), [false, true], 'the theme picked');
+  assert.deepStrictEqual(pop.querySelectorAll('input[name="galleryMode"]').map(i => i.id), ['galleryMode-light', 'galleryMode-dark', 'galleryMode-auto']);
+  // what the page is, at the top: Bootstrap, and a link to it
+  assert.match(root.querySelector('.alert-info').textContent, /About Components[^]*Bootstrap 5/);
+  assert.ok(root.querySelector('.alert-info').querySelectorAll('a').some(a => /getbootstrap\.com/.test(a.href)), 'a link to Bootstrap\'s own pages');
   for (const name of ['Toggles', 'Pickers', 'Inputs', 'Forms', 'Buttons', 'Text', 'Blocks', 'Tiles', 'Data', 'Badges and Chips', 'Progress and Empty', 'Icons']) {
     const sec = sectionOf(w, name);
     assert.deepStrictEqual(sec.children[0].querySelectorAll('.nav-link').map(b => b.textContent), ['Visual', 'Code'], name);
@@ -209,4 +219,15 @@ test('every template and component the overlay names has its example on these pa
   await check('components', ['Toggle', 'Sticky Toggle', 'On / Off', 'Text Input', 'Number Input', 'Select', 'Search', 'Date Input',
     'Path Picker', 'Choice', 'Tiles', 'Progress Bar', 'Stat', 'Figures', 'Empty', 'Loading', 'Heading', 'Text', 'Rows', 'Tile', 'Grid',
     'Carousel', 'Form', 'Button', 'Icon Button', 'Link', 'Badge', 'Chip', 'Block', 'Box', 'Boxes', 'Table', 'Chart', 'Timeline', 'Usage'], true);
+});
+
+test('Templates page: what templates are, and Used in This App (Count looks at each of the app\'s pages)', async () => {
+  const w = page();
+  await settle();
+  const root = w.document.getElementById('templates');
+  assert.match(root.querySelector('.alert-info').textContent, /About Templates/);
+  const used = root.children.find(c => /\bcard\b/.test(c.className) && c.querySelector('.ui-title').textContent === 'Used in This App');
+  assert.ok(used, 'its card');
+  assert.match(used.textContent, /Not counted yet/);
+  assert.ok(used.querySelectorAll('button').find(b => b.textContent === 'Count'), 'its Count button');
 });

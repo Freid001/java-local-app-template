@@ -295,5 +295,5 @@ window.Inspect = (function () {
     else setTimeout(start, 0);
   }
 
-  return { isOn: isOn, isShown: isShown, toggle: toggle, set: set, scan: scan, linkOf: linkOf, refresh: function () { if (layer) draw(); } };
+  return { isOn: isOn, isShown: isShown, toggle: toggle, set: set, scan: scan, linkOf: linkOf, nameOf: nameOf, isTemplate: isTemplate, refresh: function () { if (layer) draw(); } };
 })();
