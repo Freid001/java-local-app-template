@@ -17,7 +17,8 @@
 // Cards.grid({title, tiles: [{title, note, kind, buttons}], minRem, view: 'grid' | 'carousel', every})                                     Card Grid
 // A Card's tabs can load (any of them; Cards.loading: the same):                                Card
 //   a tab: {label, content}  (as [label, content]: there to start with)
-//          {label, load: () => promise of its content}  (the bar slides until it's there; content as a Card's: parts)
+//          {label, load: () => promise of its content}  (the bar slides until it's there; content as a Card's: parts,
+//          or {parts, image}: a new picture too; what was there stays while it loads)
 //          again: true: loads again each time its tab's clicked (else once)
 //          {label, refresh: {every, load: () => promise of its content}}  (fetched again every `every` ms, replacing it;
 //          the bar under the header counts down to the next)
@@ -113,7 +114,7 @@ window.Cards = (function () {
       if (m.table) tables.push(m.table);
       return m.body;
     };
-    var toContent = function (v) {
+    var toContent = function (v) {   // (a card type's: its own options, e.g. {rows})
       if (v && typeof v === 'object' && !v.nodeType && !Array.isArray(v)) return v.body ? [].concat(v.body) : build(v);
       return partsOf(v == null ? '' : v);
     };
@@ -182,7 +183,15 @@ window.Cards = (function () {
    * Play / Pause next to the title (on every tab). A plain tab ([label, content]) is there to start with.
    */
   function loading(o, toContent, extra) {
-    toContent = toContent || function (c) { return partsOf(c == null ? '' : c); };   // (a card type: its own content)
+    // what a tab's given or loads, as its content: text or parts; or {parts, image} (a new picture too)
+    toContent = toContent || function (c, pane) {
+      if (c && typeof c === 'object' && !Array.isArray(c) && !c.nodeType) {
+        var img = c.image && pane && pane.querySelector('img.ui-card-img');
+        if (img) { img.src = Array.isArray(c.image) ? c.image[0] : c.image; img.alt = Array.isArray(c.image) ? c.image[1] : ''; }
+        return partsOf(c.parts == null ? '' : c.parts);
+      }
+      return partsOf(c == null ? '' : c);
+    };
     var card, busy = false, live = null;
     var spot = function (pane) { return pane.uiContent || pane; };   // (beside the card's picture, if it has one)
     var tabsList = o.tabs.map(function (t) {
@@ -198,14 +207,13 @@ window.Cards = (function () {
         var r = t.refresh, started = false, again = function (pane) {
           card.loading();
           Promise.resolve(r.load()).then(function (c) {
-            spot(pane).replaceChildren.apply(spot(pane), toContent(c));
+            spot(pane).replaceChildren.apply(spot(pane), toContent(c, pane));
           }, function () { spot(pane).replaceChildren(UI.empty('Couldn\'t refresh it', 'It tries again in a moment.')); })
             .then(function () { card.loading(false); card.updatedAt(); card.nextRefresh(r.every || 10000, id); });
         };
         return [id, t.label, partsOf(t.start || 'Refreshes while its tab is open.'), function (pane) {
           if (started) return;
           started = true;
-          spot(pane).replaceChildren(UI.loading());   // the first time: Loading… as a Loading tab (later ones keep what's there)
           again(pane);
           card._refresh = setInterval(function () { again(pane); }, r.every || 10000);
         }];
@@ -215,19 +223,19 @@ window.Cards = (function () {
       return [id, t.label, partsOf(t.start || 'Opens when its tab is clicked.'), function (pane) {
         if (busy || (loaded && !t.again)) return;   // (again: each time its tab's clicked, even when it's open)
         busy = true;
-        spot(pane).replaceChildren(UI.loading());
+        // (what's there stays while it loads: the bar under the header shows it's loading)
         var finish = function (content, failed) {
           card.loading(false);
           busy = false;
           loaded = !failed;
           spot(pane).replaceChildren.apply(spot(pane), failed ? [UI.empty('Couldn\'t load it', 'Click the tab to try again.')]
-            : toContent(content == null ? 'Loaded.' : content));
+            : toContent(content == null ? 'Loaded.' : content, pane));
           card.updatedAt();
         };
         if (t.steps) {
           card.loading([0, t.steps]);
           var i = 0, next = function () {
-            if (i >= t.steps) { finish(t.done); return; }
+            if (i >= t.steps) { finish(typeof t.done === 'function' ? t.done() : t.done); return; }
             Promise.resolve(t.step ? t.step(i) : null).then(function () { i++; card.loading([i, t.steps]); next(); });
           };
           next();

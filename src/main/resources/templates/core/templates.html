@@ -10,6 +10,8 @@
   Settings → General → Template Overlay. Drawn by /core/js/gallery.js.
 -->
 <div class="container pb-5" id="templates"></div>
+<div th:replace="~{core/parts :: folderPickerModal}"></div>   <!-- the folder picker (Card Inputs › Form) -->
+<script src="/core/js/folder-picker.js"></script>
 <script src="/core/js/gallery.js"></script>
 </body>
 </html>

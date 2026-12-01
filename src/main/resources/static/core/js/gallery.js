@@ -272,6 +272,18 @@
   var picture = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">' +
     '<rect width="150" height="150" fill="#dfe7ee"/><circle cx="110" cy="40" r="16" fill="#f2c14e"/>' +
     '<path d="M0 150 L50 70 L90 125 L120 90 L150 150 Z" fill="#7a9e7e"/></svg>');   // (a drawing: shows without the internet)
+  var night = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">' +
+    '<rect width="150" height="150" fill="#1f2a44"/><circle cx="108" cy="38" r="14" fill="#f4f1de"/><circle cx="114" cy="34" r="12" fill="#1f2a44"/>' +
+    '<circle cx="30" cy="30" r="1.5" fill="#fff"/><circle cx="60" cy="18" r="1.2" fill="#fff"/><circle cx="80" cy="45" r="1" fill="#fff"/>' +
+    '<path d="M0 150 L50 70 L90 125 L120 90 L150 150 Z" fill="#3c5a48"/></svg>');   // (the same hills at night)
+  /** The example's data, as it changes: day, then night, then day... (each load or refresh gets the other one). */
+  var turn = 0;
+  function nextView(how) {
+    var day = turn++ % 2 === 0;
+    return { image: [day ? night : picture, day ? 'Hills at night' : 'Hills and a sun'],
+      parts: [[day ? 'Night' : 'Day', (day ? 'The moon is up' : 'The sun is up') + ': ' + how + ' at ' + new Date().toTimeString().slice(0, 8) + '.'],
+        ['Another Part', day ? 'Each time, it gets the other one.' : 'More of its content.']] };
+  }
   var count = function (v) { return String(Math.round(v)); };
   var months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], added = [31, 28, 36, 24, 29, 23];
   var about = function (name) {
@@ -288,11 +300,9 @@
       ['Content', [['Sub-heading', 'Its content, there to start with.'], ['Another Part', 'More of its content.']]],
       // a tab can load when it's opened: once (load) or in steps (steps), refresh on a timer (refresh), or stream (live)
       { label: 'Loading', steps: 5, step: function () { return work(500); }, again: true,   // again: click it to load it again
-        done: [['Sub-heading', 'Its content, loaded in 5 steps.'], ['Another Part', 'More of its content.']] },
+        done: function () { return nextView('loaded in 5 steps'); } },   // its parts and a new picture
       { label: 'Refresh', refresh: { every: 10000, load: function () {   // fetched again every 10 seconds, replacing it
-        return work(600).then(function () {
-          return [['Sub-heading', 'Refreshed at ' + new Date().toTimeString().slice(0, 8) + '.'], ['Another Part', 'Fetched again every 10 seconds.']];
-        }); } } },
+        return work(600).then(function () { return nextView('refreshed'); }); } } },
       { label: 'Stream', live: { every: 6000, max: 30, items: [{ time: '09:12', text: 'Backup finished', kind: 'theme' },
         { time: '09:05', text: 'Record added', detail: 'Record E', initials: 'AM', kind: 'success' }],
         next: function (n) {
@@ -320,13 +330,20 @@
         ['Category', UI.select([['a', 'Work'], ['b', 'Home'], ['c', 'Other']], 'a'), 'Drop-down: one of a longer list.'],
         ['Saved in', [UI.choice('cardPlace', 'a', 'Documents (recommended)', 'C:\\Users\\you\\Documents\\App', true),
           UI.choice('cardPlace', 'b', 'OneDrive (synced)', 'C:\\Users\\you\\OneDrive\\App', false)], 'Choices: one, with more about each.']] }],
-      ['Form', { rows: [
+      ['Fields', { rows: [
         ['Name', UI.text({ placeholder: 'Type a name' }), 'Text.'],
         ['API Key', UI.text({ value: 'abcd1234secret', mask: true }), 'Hidden: shown with its eye button.'],
         ['Budget', UI.number({ value: 10, prefix: '£', min: 0, step: 1 }), 'Money.'],
         ['Starts', UI.date('2026-11-30'), 'Date.'],
         ['Find', UI.search('Search records', function () {}), 'Search.'],
-        ['Folder', UI.pathPicker({ placeholder: 'Press Browse… to pick a folder' }), 'Folder Picker.']] }]] }); },
+        ['Folder', UI.pathPicker({ placeholder: 'Press Browse… to pick a folder' }), 'Folder Picker.']] }],
+      // a Form: its fields checked on Save (a missing one says "Needed."), then saved; Cancel puts it back
+      ['Form', { body: UI.form({ saveLabel: 'Add Record', fields: [
+        { key: 'name', label: 'Name', required: true, placeholder: 'Its name' },
+        { key: 'budget', label: 'Budget', type: 'money', placeholder: '0' },
+        { key: 'date', label: 'Date', type: 'date' },
+        { key: 'type', label: 'Type', type: 'select', options: [['Draft', 'Draft'], ['Done', 'Done']] }],
+        onSave: function (v) { return work(600).then(function () { notify('Added ' + v.name + '.', 'success'); }); } }) }]] }); },
     function () {
       var card = { title: 'Card Grid' }, tiles = [   // each kind: clear, info, success, warning, danger
         { title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' },

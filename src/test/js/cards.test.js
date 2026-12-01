@@ -223,3 +223,21 @@ test('every card type\'s tabs can load and refresh, as Card\'s: what they load i
 
   assert.throws(() => Cards.table({ title: 'S', columns: [], tabs: [{ label: 'Stream', live: { every: 1000, next: () => ({}) } }] }), /stream tab is a Card's/);
 });
+
+test('a loading tab keeps what\'s there while it loads (the bar shows it, no spinner); it can bring a new picture too ({parts, image})', async () => {
+  const w = load(['ui.js', 'cards.js']);
+  let n = 0;
+  const card = w.Cards.basic({ title: 'P', image: ['day.png', 'Day'], tabs: [
+    { label: 'Loading', again: true, load: () => Promise.resolve({ image: [++n % 2 ? 'night.png' : 'day.png', 'x'], parts: [['Load', 'Number ' + n]] }) }] });
+  const tab = card.querySelector('.nav-link'), pane = card.querySelector('.tab-pane'), img = () => pane.querySelector('img.ui-card-img').src;
+  tab.click();
+  assert.ok(!pane.querySelector('.ui-loading, .spinner-border'), 'no spinner: what was there stays');
+  assert.ok(!card.querySelector('.ui-card-bar').classList.contains('d-none'), 'the bar shows it\'s loading');
+  await new Promise(r => setTimeout(r, 0));
+  assert.match(pane.textContent, /Number 1/);
+  assert.strictEqual(img(), 'night.png', 'a new picture');
+  tab.click();
+  await new Promise(r => setTimeout(r, 0));
+  assert.match(pane.textContent, /Number 2/);
+  assert.strictEqual(img(), 'day.png', 'and back');
+});
