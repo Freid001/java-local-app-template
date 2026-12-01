@@ -162,9 +162,9 @@ The app's script on Setup and Settings (in `pageEnd`) uses `window.Settings`. Fo
   `loading`, `grid`, and `Footers.updated`, `usage`, `zone` (Danger / Info Zone), `pagination`. Use one with your own
   data (and any card takes a footer); they're on every page, and the Templates page shows each with its code.
 - **Template Overlay:** Settings → General (in any app built on this): an overlay on every page that outlines each part
-  made from the parent and names it: parent templates in green (e.g. Card Table), parent components on their own
-  in blue, and app components (made by the app itself) in red; the button in the corner counts them, and hides or
-  shows the outlines. Click a name to open its example on the Templates or Components page (a new tab,
+  made from the parent and names it: templates in green (e.g. Card Table), components on their own in blue, and
+  what's made in the app itself in red ("In App"); the button in the corner counts them, and shows or hides each kind.
+  Click a name to open its example on the Templates or Components page (a new tab,
   unless you're on it), outlined. Every kit piece names itself (`data-ui`);
   `UI.mark(node, name)` names an app's own piece. `static/core/js/inspect.js`.
 - **UI kit:** `static/core/js/ui.js` (every piece listed at the top of the file). Run the template and open

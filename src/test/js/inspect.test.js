@@ -48,7 +48,7 @@ test('the scan: only the templates (cards, footers, pop-ups, notifications), nam
     'a card with tabs is a Card too; no Table, Select...: those are Components');
 });
 
-test('On: the overlay outlines and names each part and counts them; its button hides and shows the outlines; Off: it\'s gone; remembered', async () => {
+test('On: the overlay outlines and names each part and counts them; its button\'s menu shows or hides each kind; Off: it\'s gone; remembered', async () => {
   const w = kit();
   const { UI, Inspect, document } = w;
   const hand = document.createElement('div');
@@ -58,20 +58,27 @@ test('On: the overlay outlines and names each part and counts them; its button h
   Inspect.set(true);
   assert.strictEqual(w.store['ui.inspect'], 'on');
   const labels = () => document.querySelectorAll('.ui-inspect-label').map(l => l.textContent);
-  assert.deepStrictEqual(labels(), ['Card Table', 'App Component'], 'a card of a table: named as the Templates page has it');
+  assert.deepStrictEqual(labels(), ['Card Table', 'In App'], 'a card of a table: named as the Templates page has it');
   assert.ok(document.querySelector('.ui-inspect-own'), 'the app\'s own in red');
   const pill = document.querySelector('.ui-inspect-pill');
-  assert.strictEqual(pill.textContent, '1 parent template · 0 parent components · 1 app component', '(the table: in the card, so the card\'s)');
-  // the button: no list pop-up; it hides the outlines (the button stays), and shows them again
+  assert.strictEqual(pill.textContent, '1 template · 0 components · 1 in app', '(the table: in the card, so the card\'s)');
+  // the button opens a menu: show or hide each kind (Template, Component, In App), remembered
+  const menu = document.querySelector('.ui-inspect-menu');
+  assert.ok(menu.classList.contains('d-none'), 'closed to start with');
   pill.click();
-  assert.ok(!document.querySelector('.modal'), 'no pop-up');
-  assert.deepStrictEqual(labels(), [], 'hidden');
-  assert.strictEqual(w.store['ui.inspect.shown'], 'off');
-  assert.match(pill.textContent, /click to show/);
+  assert.ok(!menu.classList.contains('d-none'), 'opened');
+  assert.ok(!document.querySelector('.modal'), 'not a pop-up');
+  const layer = name => menu.querySelectorAll('button').find(b => b.getAttribute('data-layer') === name);
+  assert.deepStrictEqual(menu.querySelectorAll('button').map(b => b.textContent), ['Hide Template (1)', 'Hide Component (0)', 'Hide In App (1)']);
+  layer('own').click();
+  assert.deepStrictEqual(labels(), ['Card Table'], 'In App hidden');
+  assert.deepStrictEqual(JSON.parse(w.store['ui.inspect.hidden']), ['own']);
+  assert.strictEqual(layer('own').textContent, 'Show In App (1)');
+  layer('template').click();
+  assert.deepStrictEqual(labels(), [], 'both hidden');
   assert.ok(pill.isConnected, 'the button stays');
-  pill.click();
-  assert.deepStrictEqual(labels(), ['Card Table', 'App Component'], 'shown again');
-  assert.strictEqual(w.store['ui.inspect.shown'], 'on');
+  layer('own').click(); layer('template').click();
+  assert.deepStrictEqual(labels(), ['Card Table', 'In App'], 'shown again');
   Inspect.set(false);
   assert.strictEqual(w.store['ui.inspect'], 'off');
   assert.ok(!document.querySelector('.ui-inspect') && !document.querySelector('.ui-inspect-pill'));
@@ -93,7 +100,7 @@ test('the page\'s outlines sit under the top bar and pop-ups; a pop-up\'s own go
   Inspect.set(false);
 });
 
-test('app components on the page: anything in its main column with no template or component in it (e.g. a match header)', () => {
+test('In App on the page: anything in its main column with no template or component in it (e.g. a match header)', () => {
   const { UI, Inspect, document } = kit();
   const main = document.createElement('div');
   main.className = 'container';
@@ -113,7 +120,7 @@ test('app components on the page: anything in its main column with no template o
   assert.deepStrictEqual(Inspect.scan().component.map(n => n.getAttribute('data-ui')), ['Page Title']);
 });
 
-test('a template\'s or component\'s label is a link to its example (a new tab); an app component\'s isn\'t', () => {
+test('a template\'s or component\'s label is a link to its example (a new tab); an In App one\'s isn\'t', () => {
   const { UI, Inspect, document } = kit();
   const main = document.createElement('div');
   main.className = 'container';
@@ -127,7 +134,7 @@ test('a template\'s or component\'s label is a link to its example (a new tab); 
   assert.strictEqual(by('Card').href, '/ui/templates#ex-card', 'with tabs: a Card');
   assert.strictEqual(by('Card').target, '_blank');
   assert.strictEqual(by('Page Title').tagName, 'A');
-  assert.strictEqual(by('App Component').tagName, 'SPAN', 'nothing to open');
+  assert.strictEqual(by('In App').tagName, 'SPAN', 'nothing to open');
   Inspect.set(false);
 });
 
@@ -148,7 +155,7 @@ test('already on the Templates page: a label goes to its example on this page (n
   Inspect.set(false);
 });
 
-test('app components inside a template: a hand-made table or plain note in a card\'s body or tab is caught; the template\'s own text isn\'t', () => {
+test('In App inside a template: a hand-made table or plain note in a card\'s body or tab is caught; the template\'s own text isn\'t', () => {
   const { UI, Cards, Inspect, document } = kit();
   const handTable = document.createElement('table');   // e.g. a hand-made H2H list, in a template's tab
   handTable.textContent = 'past meetings';

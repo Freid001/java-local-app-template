@@ -342,3 +342,10 @@ html[data-bs-theme=dark][data-theme=black] { --theme:#e9ecef !important; --theme
 .ui-carousel-timer { height:3px; margin-top:.4rem; background:var(--bs-border-color); border-radius:2px; overflow:hidden; }
 .ui-carousel-fill { height:100%; width:0; background:var(--theme); transition:width .1s linear; }
 [data-bs-theme=dark] .ui-carousel-fill { background:color-mix(in srgb, var(--theme) 50%, #fff); }
+/* the overlay's menu (its button opens it): show or hide each kind, in its colour */
+.ui-inspect-menu { position:fixed; left:.75rem; bottom:3rem; z-index:2001; display:flex; flex-direction:column; gap:.25rem;
+  background:var(--bs-body-bg); border:1px solid var(--bs-border-color); border-radius:.5rem; padding:.4rem; box-shadow:0 4px 12px rgba(0,0,0,.2); }
+.ui-inspect-layer { border:2px solid; border-radius:2rem; padding:.15rem .7rem; font-size:.8rem; font-weight:600; text-align:left; background:transparent; }
+.ui-inspect-layer.ui-inspect-tpl { border-color:#00e676; color:#0a8a43; } .ui-inspect-layer.ui-inspect-tpl.ui-inspect-layer-on { background:#00e676; color:#000; }
+.ui-inspect-layer.ui-inspect-cmp { border-color:#2979ff; color:#1d5fb8; } .ui-inspect-layer.ui-inspect-cmp.ui-inspect-layer-on { background:#2979ff; color:#fff; }
+.ui-inspect-layer.ui-inspect-own { border-color:#ff1744; color:#c21f1f; } .ui-inspect-layer.ui-inspect-own.ui-inspect-layer-on { background:#ff1744; color:#fff; }

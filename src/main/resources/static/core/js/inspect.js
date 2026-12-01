@@ -3,12 +3,13 @@
 // e.g. "Card Table" (green); a component (the Components page's: an input, a table, a toggle) the app put on the
 // page itself, outside any template, in blue (inside a template it's the template's, so only the template is named);
 // a card, pop-up or notification the app made itself (no template behind it), or any part of the page's main column with
-// no template or component in it (e.g. a match's header), in red, "App Component" (made by the app itself). Plain Bootstrap inside a template isn't
+// no template or component in it (e.g. a match's header), in red, "In App" (made in the app itself). Plain Bootstrap inside a template isn't
 // labelled.
 // A count sits in the bottom-left corner; click it for the list (with each one's options). Remembered in this browser.
 //   Inspect.isOn()        is it on?
 //   Inspect.set(on)       turn it on or off (Settings' On | Off): on, a button bottom left counts what's outlined
-//   Inspect.toggle()      hides or shows the outlines (the button's click; remembered: Inspect.isShown())
+//   Inspect.toggle(layer) hides or shows one kind: 'template', 'component' or 'own' (the button's menu; remembered:
+//                         Inspect.isShown(layer))
 //   Inspect.scan(root)    {template, component, own: [elements]}: what it outlines (the visible ones)
 window.Inspect = (function () {
   var KEY = 'ui.inspect';
@@ -18,20 +19,27 @@ window.Inspect = (function () {
   var KINDS = '.card, .modal, .toast';
   // two layers: the page's outlines go under the top bar and any pop-up (as the page does); those of the top bar, a
   // pop-up or a notification go over everything
-  var layer = null, top = null, pill = null, timer = null, observer = null;
+  var layer = null, top = null, pill = null, menu = null, timer = null, observer = null;
   var ABOVE = '.modal, .toast, .site-bar, .sticky-top, .fixed-top';
 
   function isOn() {
     try { return localStorage.getItem(KEY) === 'on'; } catch (e) { return false; }
   }
-  /** The outlines shown (the floating button hides and shows them; on to start with). */
-  var SHOWN = 'ui.inspect.shown';
-  function isShown() {
-    try { return localStorage.getItem(SHOWN) !== 'off'; } catch (e) { return true; }
+  /**
+   * The three layers, each shown or hidden from the button's menu (remembered in this browser; all shown to start with):
+   * template (green), component (blue), own (red: In App, made by the app itself).
+   */
+  var LAYERS = 'ui.inspect.hidden';
+  var LAYER_NAMES = [['template', 'Template', 'ui-inspect-tpl'], ['component', 'Component', 'ui-inspect-cmp'], ['own', 'In App', 'ui-inspect-own']];
+  function hidden() {
+    try { return JSON.parse(localStorage.getItem(LAYERS) || '[]'); } catch (e) { return []; }
   }
-  /** The floating button: hides the outlines, or shows them again (remembered in this browser). */
-  function toggle() {
-    try { localStorage.setItem(SHOWN, isShown() ? 'off' : 'on'); } catch (e) { /* this page only */ }
+  function isShown(layer) { return hidden().indexOf(layer) < 0; }
+  /** Shows or hides one layer (the menu's buttons). */
+  function toggle(layer) {
+    var h = hidden(), i = h.indexOf(layer);
+    if (i >= 0) h.splice(i, 1); else h.push(layer);
+    try { localStorage.setItem(LAYERS, JSON.stringify(h)); } catch (e) { /* this page only */ }
     draw();
   }
 
@@ -125,7 +133,7 @@ window.Inspect = (function () {
     var body = (root || document).body || root;
     Array.prototype.forEach.call(body.children, function (c) { if (c.classList.contains('container')) walk(c); });
     // and inside each template: what an app put in a card's body (or tab) or a pop-up's that isn't a template or a
-    // component (a hand-made table, a note in plain text) is an app component too
+    // component (a hand-made table, a note in plain text) is In App too
     list(root, '[data-ui]').filter(isTemplate).forEach(function (t) {
       list(t, '.card-body, .tab-pane, .modal-body').forEach(function (b) {
         if (b.closest('[data-ui]') === t && visible(b)) walk(b);
@@ -191,28 +199,33 @@ window.Inspect = (function () {
     layer.replaceChildren();
     top.replaceChildren();
     placed = [];
-    if (!isShown()) {
-      pill.textContent = 'Template Overlay · click to show';
-      pill.classList.add('ui-inspect-pill-off');
-      pill.title = 'Shows where each part of the page comes from (Settings → General → Template Overlay: Off to remove this button)';
-      return;
-    }
-    pill.classList.remove('ui-inspect-pill-off');
-    pill.title = 'Click to hide the outlines (Settings → General → Template Overlay: Off to remove this button)';
     var s = scan();
-    s.template.forEach(function (n) {
+    if (isShown('template')) s.template.forEach(function (n) {
       var opts = n.getAttribute('data-ui-opts');
       var name = nameOf(n);
-      outline(n, name, 'ui-inspect-tpl', name + ' (a parent template)' + (opts ? ' · options: ' + opts : ''), linkOf(name));
+      outline(n, name, 'ui-inspect-tpl', name + ' (a template)' + (opts ? ' · options: ' + opts : ''), linkOf(name));
     });
-    s.component.forEach(function (n) {
+    if (isShown('component')) s.component.forEach(function (n) {
       var opts = n.getAttribute('data-ui-opts');
       var name = n.getAttribute('data-ui');
-      outline(n, name, 'ui-inspect-cmp', name + ' (a parent component)' + (opts ? ' · options: ' + opts : ''), linkOf(name, true));
+      outline(n, name, 'ui-inspect-cmp', name + ' (a component)' + (opts ? ' · options: ' + opts : ''), linkOf(name, true));
     });
-    s.own.forEach(function (n) { outline(n, 'App Component', 'ui-inspect-own', 'Made by the app itself, not from the parent'); });
-    pill.textContent = UI.plural(s.template.length, 'parent template') + ' · ' + UI.plural(s.component.length, 'parent component') +
-      ' · ' + UI.plural(s.own.length, 'app component');
+    if (isShown('own')) s.own.forEach(function (n) { outline(n, 'In App', 'ui-inspect-own', 'Made in the app itself, not from the template'); });
+    var counts = { template: s.template.length, component: s.component.length, own: s.own.length };
+    pill.textContent = UI.plural(counts.template, 'template') + ' · ' + UI.plural(counts.component, 'component') + ' · ' + counts.own + ' in app';
+    pill.classList.toggle('ui-inspect-pill-off', !LAYER_NAMES.some(function (l) { return isShown(l[0]); }));
+    pill.title = 'Click to show or hide each kind (Settings → General → Template Overlay: Off to remove this button)';
+    // the menu: a button per layer, its colour, how many, shown or not
+    menu.replaceChildren();
+    LAYER_NAMES.forEach(function (l) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ui-inspect-layer ' + l[2] + (isShown(l[0]) ? ' ui-inspect-layer-on' : '');
+      b.setAttribute('data-layer', l[0]);
+      b.textContent = (isShown(l[0]) ? 'Hide ' : 'Show ') + l[1] + ' (' + counts[l[0]] + ')';
+      b.addEventListener('click', function () { toggle(l[0]); });
+      menu.appendChild(b);
+    });
   }
   /** Draws it again soon (once, however many changes come in a row). */
   function later() {
@@ -231,8 +244,11 @@ window.Inspect = (function () {
     pill.type = 'button';
     pill.className = 'ui-inspect-pill';
     pill.setAttribute('data-inspect', '');
-    pill.addEventListener('click', toggle);
-    document.body.append(layer, top, pill);
+    menu = document.createElement('div');   // the button opens it: show or hide each kind
+    menu.className = 'ui-inspect-menu d-none';
+    menu.setAttribute('data-inspect', '');
+    pill.addEventListener('click', function () { menu.classList.toggle('d-none'); });
+    document.body.append(layer, top, pill, menu);
     if (window.MutationObserver) {   // redrawn as the page changes (not for its own outlines)
       observer = new MutationObserver(function (records) {
         if (records.some(function (r) { return !(r.target.closest && r.target.closest('[data-inspect]')); })) later();
@@ -249,8 +265,8 @@ window.Inspect = (function () {
     if (observer) observer.disconnect();
     window.removeEventListener('resize', later);
     window.removeEventListener('scroll', later, true);
-    layer.remove(); top.remove(); pill.remove();
-    layer = top = pill = observer = null;
+    layer.remove(); top.remove(); pill.remove(); menu.remove();
+    layer = top = pill = menu = observer = null;
   }
 
   function set(on) {
