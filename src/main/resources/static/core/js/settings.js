@@ -197,7 +197,7 @@ window.Settings = (function () {
         F.sendJson('/api/settings/theme?key=' + encodeURIComponent(t.key)).then(function () {
           var root = document.documentElement.style;   // the new colours straight away
           root.setProperty('--theme', t.color); root.setProperty('--theme-hover', t.hover); root.setProperty('--theme-rgb', t.rgb);
-          root.setProperty('--theme-text', t.text); root.setProperty('--theme-text-rgb', t.textRgb); root.setProperty('--theme-ink', t.ink);
+          root.setProperty('--theme-text', t.text); root.setProperty('--theme-text-rgb', t.textRgb); root.setProperty('--theme-ink', t.ink); document.documentElement.setAttribute('data-theme', t.key);
           root.setProperty('--theme-accent', t.accent || '#ffffff');
         }).catch(function (e) { notify(e.message, 'danger'); });
       });

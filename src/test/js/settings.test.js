@@ -69,6 +69,7 @@ test('Settings: the themes as buttons, the one picked checked; picking one saves
   assert.ok(w.calls.some(c => c.url === '/api/settings/theme?key=green' && c.method === 'POST'));
   assert.strictEqual(w.document.documentElement.style['--theme'], '#1e5631');
   assert.strictEqual(w.document.documentElement.style['--theme-accent'], '#e0b84c');
+  assert.strictEqual(w.document.documentElement.getAttribute('data-theme'), 'green', 'its key on the page (dark mode: Black is white)');
 });
 
 test('Settings: each API key in a masked box with its ⓘ; Remove while unchanged, Save once it changes', async () => {

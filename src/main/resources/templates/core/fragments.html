@@ -40,6 +40,8 @@
         document.documentElement.setAttribute('data-mode', mode || 'auto');
       };
       window.applyMode(/*[[${mode}]]*/ 'auto');
+      // the theme's key on the page (dark mode turns Black into white: app.css)
+      document.documentElement.setAttribute('data-theme', /*[[${theme != null ? theme.key : 'black'}]]*/ 'black');
       if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
         if (document.documentElement.getAttribute('data-mode') === 'auto') window.applyMode('auto');
       });

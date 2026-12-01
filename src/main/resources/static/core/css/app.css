@@ -295,6 +295,10 @@ a.ui-inspect-label:hover { opacity:1; text-decoration:underline; }
 /* Dark mode (Settings → General → Mode): Bootstrap's dark colours (data-bs-theme), and the kit's own whites follow.
    The theme's colour as text (links, outline buttons) is lightened, so a dark theme (Black) still reads on dark. */
 html[data-bs-theme=dark] { --theme-ink:color-mix(in srgb, var(--theme) 35%, #fff); }
+/* Black in dark mode is white: the top bar, card headers and buttons light, their text dark (!important: picking a
+   theme sets its colours on the page itself) */
+html[data-bs-theme=dark][data-theme=black] { --theme:#e9ecef !important; --theme-hover:#ced4da !important;
+  --theme-rgb:233,236,239 !important; --theme-text:#1f2326 !important; --theme-text-rgb:31,35,38 !important; --theme-ink:#e9ecef !important; }
 /* unpicked outline buttons (On | Off, toggles): light text and a visible border, as a dark theme's colour (Black) would
    vanish on the dark page; picked and main buttons keep the theme's fill, as in light mode. (Set on the elements, not
    through --theme-ink: picking a theme sets that on the page itself, which would win.) */
