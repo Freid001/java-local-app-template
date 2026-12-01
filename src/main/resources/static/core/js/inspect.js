@@ -1,6 +1,6 @@
 // Template Overlay (Settings → General): an overlay on every page, for building an app. Each of the template's
 // templates on the page (the Templates page's: cards, card footers, pop-ups, notifications) is outlined and named,
-// e.g. "Card With Table" (green); a component (the Components page's: an input, a table, a toggle) the app put on the
+// e.g. "Card Table" (green); a component (the Components page's: an input, a table, a toggle) the app put on the
 // page itself, outside any template, in blue (inside a template it's the template's, so only the template is named);
 // a card, pop-up or notification the app made itself (no template behind it), or any part of the page's main column with
 // no template or component in it (e.g. a match's header), in red, "Inline" (written in the app's own page). Plain Bootstrap inside a template isn't
@@ -43,7 +43,7 @@ window.Inspect = (function () {
     'Number Input': 'Money', 'Select': 'Drop-down', 'Search': 'Search', 'Date Input': 'Date', 'Path Picker': 'Folder Picker',
     'Choice': 'Choices', 'Tiles': 'Tick tiles', 'Progress Bar': 'Progress Bars', 'Stat': 'Stat Tiles', 'Figures': 'Figures',
     'Empty': 'Empty and Loading' };
-  /** The page (and the example on it) that shows this template or component: e.g. /ui/templates#ex-card-with-table. */
+  /** The page (and the example on it) that shows this template or component: e.g. /ui/templates#ex-card-table. */
   function linkOf(name, component) {
     if (component) return COMPONENTS_PAGE + (COMPONENTS[name] ? '#ex-' + slug(COMPONENTS[name]) : '');
     if (/^Card/.test(name)) return TEMPLATES_PAGE + '#ex-' + slug(name);
@@ -71,7 +71,7 @@ window.Inspect = (function () {
 
   /**
    * A template's name as the Templates page has it: a card says what's in it (only tables in it, in its tabs too: a Card
-   * With Table; else, tabs or not, a Card), the rest as they named themselves.
+   * Table; else, tabs or not, a Card), the rest as they named themselves.
    */
   function nameOf(n) {
     var name = n.getAttribute('data-ui');
@@ -82,7 +82,7 @@ window.Inspect = (function () {
         return /^(Table|Compare)$/.test(c.getAttribute('data-ui') || '') || c.classList.contains('d-none') || !c.matches('div, table');
       }) && list(b, '[data-ui]').some(function (t) { return /^(Table|Compare)$/.test(t.getAttribute('data-ui')); });
     });
-    return tables ? 'Card With Table' : name;
+    return tables ? 'Card Table' : name;
   }
 
   function list(root, sel) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }

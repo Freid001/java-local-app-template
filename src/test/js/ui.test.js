@@ -821,10 +821,10 @@ test('UI.code: the code as it is, coloured: calls, option names, strings, number
 
 test('UI.code format: what fits stays on a line; longer objects and lists break, one option a line, two spaces in', () => {
   const UI = load(['ui.js']).UI;
-  const box = UI.code("Cards.grid({ title: 'Card With Grid', tiles: [   // each kind\n { title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' }] })", { format: true });
+  const box = UI.code("Cards.grid({ title: 'Card Grid', tiles: [   // each kind\n { title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' }] })", { format: true });
   assert.strictEqual(box.copyText, [
     'Cards.grid({',
-    "  title: 'Card With Grid',",
+    "  title: 'Card Grid',",
     '  tiles: [',
     "    { title: 'Records', note: '128 saved' },",
     "    { title: 'Sync', note: 'Syncing now', kind: 'info' }",

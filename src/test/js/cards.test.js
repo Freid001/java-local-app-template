@@ -68,7 +68,7 @@ test('Footers: updated & source, usage boxes, a danger or info zone, pagination'
   assert.strictEqual(Footers.zone('info', null, ['Good to know']).querySelector('.ui-title').textContent, 'Info Zone');
 });
 
-test('every card type is a Card and takes tabs: a table, rows, tiles or a chart each; the names (Card With Table...)', () => {
+test('every card type is a Card and takes tabs: a table, rows, tiles or a chart each; the names (Card Table...)', () => {
   const { Cards, UI } = kit();
   const tabsOf = c => c.querySelectorAll('.card-header .nav-link').map(b => b.textContent);
   const panes = c => c.querySelectorAll('.tab-pane');
@@ -81,21 +81,21 @@ test('every card type is a Card and takes tabs: a table, rows, tiles or a chart 
   assert.strictEqual(panes(t)[1].querySelector('th').textContent.replace(/\W+$/, ''), 'Player', 'a tab\'s own columns');
   assert.match(panes(t)[0].textContent, /Showing 1–2 of 3/, 'pages under its table, in its tab');
   assert.ok(t.search, 'one search box in the header, for all its tables');
-  assert.strictEqual(t.getAttribute('data-ui'), 'Card With Table');
+  assert.strictEqual(t.getAttribute('data-ui'), 'Card Table');
 
   const inputs = Cards.inputs({ title: 'Settings', tabs: [['General', { rows: [['Sounds', UI.onOff('s1', true, () => {}), 'Plays a sound.']] }],
     ['Alerts', { rows: [['Email', UI.onOff('s2', false, () => {})]] }]] });
   assert.deepStrictEqual(tabsOf(inputs), ['General', 'Alerts']);
   assert.match(panes(inputs)[1].textContent, /Email/);
-  assert.strictEqual(inputs.getAttribute('data-ui'), 'Card With Inputs');
+  assert.strictEqual(inputs.getAttribute('data-ui'), 'Card Inputs');
 
   const grid = Cards.grid({ title: 'Overview', tabs: [['Today', { tiles: [{ title: 'Records', note: '12' }] }], ['Week', { tiles: [{ title: 'A' }, { title: 'B' }] }]] });
   assert.deepStrictEqual(panes(grid).map(p => p.querySelectorAll('.ui-tile-box').length), [1, 2]);
-  assert.strictEqual(grid.getAttribute('data-ui'), 'Card With Grid');
+  assert.strictEqual(grid.getAttribute('data-ui'), 'Card Grid');
 
   const chart = Cards.chart({ title: 'Records', tabs: [['Bars', { type: 'bar', labels: ['a'], values: [1] }], ['Pie', { type: 'pie', labels: ['a', 'b'], values: [1, 2] }]] });
   assert.deepStrictEqual(tabsOf(chart), ['Bars', 'Pie']);
-  assert.strictEqual(chart.getAttribute('data-ui'), 'Card With Chart');
+  assert.strictEqual(chart.getAttribute('data-ui'), 'Card Chart');
 
   // without tabs: one body, as before; a Card's options on all of them
   const plain = Cards.grid({ title: 'One', note: 'today', updated: 'Updated now', tiles: [{ title: 'X' }] });

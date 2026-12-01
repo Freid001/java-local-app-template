@@ -3,7 +3,7 @@
 //   Components (/ui/components, templates/core/components.html): the small pieces: inputs, buttons, badges, chips, bars…
 //   Templates (/ui/templates, templates/core/templates.html): what's built from them: notifications, pop-ups, cards and
 //   card footers.
-// Every section and example has an id (section-cards, ex-card-with-table...): the overlay's labels open the page at
+// Every section and example has an id (section-cards, ex-card-table...): the overlay's labels open the page at
 // the example they name, which is brought into view and outlined for a moment.
 // The examples are made up and generic (records, items): the template knows nothing about any one app.
 (function () {
@@ -11,7 +11,7 @@
   if (!root) return;
   /** Whether this is that page (components or templates). */
   var on = function (page) { return root.id === page; };
-  /** An example's id from its name: "Card With Table" → ex-card-with-table (the overlay links to it). */
+  /** An example's id from its name: "Card Table" → ex-card-table (the overlay links to it). */
   var slug = function (name) { return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
   var exId = function (name) { return 'ex-' + slug(name); };
 
@@ -273,7 +273,7 @@
   var about = function (name) {
     return function () { UI.modal({ title: name, body: UI.block('info', null, ['What it\'s for, its plans, and getting a key.']) }); };
   };
-  /** The same settings rows for the three Card With Inputs templates (names kept apart, so each is its own). */
+  /** The same settings rows for the three Card Inputs templates (names kept apart, so each is its own). */
   function settingRows(n) {
     return [
       ['Sounds', UI.onOff('gallerySounds' + n, true, function () {}), 'Plays a sound when something happens.'],
@@ -289,16 +289,16 @@
   var cardExamples = [
     function () { return Cards.basic({ title: 'Card', image: [picture, 'Hills and a sun'], tabs: [   // tabs and image: optional
       ['First', [['Sub-heading', 'Its content.'], ['Another Part', 'More of its content.']]], ['Second', [['Sub-heading', 'The second tab\'s content.'], ['Another Part', 'More of its content.']]]] }); },
-    function () { return Cards.table({ title: 'Card With Table', sort: ['name', 'asc'], totals: true,
+    function () { return Cards.table({ title: 'Card Table', sort: ['name', 'asc'], totals: true,
       columns: [{ key: 'name', label: 'Name' }, { key: 'type', label: 'Type', render: function (v) { return UI.badge(v, 'muted'); } },
         { key: 'count', label: 'Count', align: 'end', total: true }],
       rows: [{ name: 'Record A', type: 'Done', count: 12 }, { name: 'Record B', type: 'Draft', count: 8 },
         { name: 'Record C', type: 'Done', count: 30 }, { name: 'Record D', type: 'Draft', count: 3 }, { name: 'Record E', type: 'New', count: 5 }] }); },
-    function () { return Cards.chart({ title: 'Card With Chart', views: [
+    function () { return Cards.chart({ title: 'Card Chart', views: [
       { label: 'Bars', type: 'bar', title: 'Records per month', labels: months, values: added, format: count },
       { label: 'Trend', type: 'line', title: 'Records per month', labels: months, values: added, format: count },
       { label: 'Pie', type: 'pie', title: 'November by type', labels: ['Done', 'Draft', 'New', 'Other'], values: [120, 65, 30, 15], format: count }] }); },
-    function () { return Cards.inputs({ title: 'Card With Inputs', tabs: [   // tabs: optional, as on every card (rows: one set)
+    function () { return Cards.inputs({ title: 'Card Inputs', tabs: [   // tabs: optional, as on every card (rows: one set)
       ['General', { rows: settingRows(1) }],
       ['Alerts', { rows: [['Email', UI.onOff('galleryEmail', false, function () {}), 'Sends a summary each morning.']] }]] }); },
     function () { return Cards.loading({ title: 'Card Loading', tabs: [
@@ -310,7 +310,7 @@
           var e = EVENTS[n % EVENTS.length];
           return { time: new Date().toTimeString().slice(0, 5), text: e.text, detail: e.detail, initials: e.initials, kind: e.kind, flash: e.flash };
         } } }] }); },
-    function () { return Cards.grid({ title: 'Card With Grid', tiles: [   // each kind: clear, info, success, warning, danger
+    function () { return Cards.grid({ title: 'Card Grid', tiles: [   // each kind: clear, info, success, warning, danger
       { title: 'Records', note: '128 saved' }, { title: 'Sync', note: 'Syncing now', kind: 'info' },
       { title: 'Backups', note: 'Last one today', kind: 'success' }, { title: 'Reminders', note: '3 due today', kind: 'warning' },
       { title: 'Uploads', note: '1 failed', kind: 'danger' }] }); }
@@ -341,7 +341,7 @@
         : UI.card({ title: x[0], body: [show(x[1])] });
     });
     var id = 'templates' + title.replace(/\W/g, ''), section;
-    if (visual.tiles) {   // tiles: a Card With Grid (Visual: the tiles; Code: the code)
+    if (visual.tiles) {   // tiles: a Card Grid (Visual: the tiles; Code: the code)
       section = Cards.grid({ title: title, minRem: 14, tabs: [['Visual', { tiles: visual.tiles }], ['Code', { body: [pairs(code)] }]] });
       section.querySelectorAll('.ui-tile-box').forEach(function (t, i) { t.id = exId(visual.tiles[i].title); });
     } else {
@@ -393,7 +393,7 @@
   }
   if (on('templates')) tabbed('Card Footers', [pairs(footerExamples.map(footerOnly))], footerExamples);
 
-  // ---------------------------------------------------------------- the example a link names (#ex-card-with-table)
+  // ---------------------------------------------------------------- the example a link names (#ex-card-table)
   // brought into view and outlined for a moment (as the Template Overlay's labels open it)
   function show() {
     var hash = location.hash || '';

@@ -414,7 +414,7 @@ window.Settings = (function () {
   })();
 
   /**
-   * Storage (Cards.tabs): Local (where the data's kept: #storage) and Cloud Backup (coming later); its footer (Clear
+   * Storage (Cards.inputs, a Card Inputs): Local (where the data's kept: #storage) and Cloud Backup (coming later); its footer (Clear
    * Data, Delete Local Storage: #storageActions) is Local's, hidden on Cloud Backup.
    */
   (function () {
@@ -424,9 +424,9 @@ window.Settings = (function () {
     local.id = 'storage';
     local.appendChild(el('span', 'text-muted', 'Loading…'));
     actionsFoot.id = 'storageActions';
-    var card = Cards.tabs({ title: 'Storage', footer: actionsFoot, tabs: [
-      ['Local', local, function () { actionsFoot.classList.remove('d-none'); }],
-      ['Cloud Backup', el('span', 'text-muted', 'Coming later'), function () { actionsFoot.classList.add('d-none'); }]] });
+    var card = Cards.inputs({ title: 'Storage', footer: actionsFoot, tabs: [
+      ['Local', { body: local }, function () { actionsFoot.classList.remove('d-none'); }],
+      ['Cloud Backup', { body: el('span', 'text-muted', 'Coming later') }, function () { actionsFoot.classList.add('d-none'); }]] });
     spot.replaceWith(card);
   })();
 

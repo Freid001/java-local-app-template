@@ -373,3 +373,11 @@ test('Settings: declared settings drawn where their setting-{key} is (On | Off, 
   assert.strictEqual($('setting-days-tue').checked, true);
   assert.strictEqual($('setting-days-mon').disabled, false);
 });
+
+test('Settings: Storage is a Card Inputs (the template\'s), its tabs Local and Cloud Backup', async () => {
+  const w = page();
+  await settle();
+  const card = w.document.getElementById('storage').closest('.card');
+  assert.strictEqual(card.getAttribute('data-ui'), 'Card Inputs');
+  assert.deepStrictEqual(card.querySelectorAll('.card-header .nav-link').map(b => b.textContent), ['Local', 'Cloud Backup']);
+});

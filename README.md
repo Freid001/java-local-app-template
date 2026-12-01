@@ -162,9 +162,10 @@ The app's script on Setup and Settings (in `pageEnd`) uses `window.Settings`. Fo
   `loading`, `grid`, and `Footers.updated`, `usage`, `zone` (Danger / Info Zone), `pagination`. Use one with your own
   data (and any card takes a footer); they're on every page, and the Templates page shows each with its code.
 - **Template Overlay:** Settings → General (in any app built on this): an overlay on every page that outlines each part
-  made from the template and names it (e.g. Card With Table), and outlines the app's own parts in red; the count in the
-  corner lists them, with the options each was made with. Components on their own are in blue. Click a name to open
-  its example on the Templates or Components page (a new tab), outlined. Every kit piece names itself (`data-ui`);
+  made from the parent and names it: parent templates in green (e.g. Card Table), parent components on their own
+  in blue, and parts written inline in the app's own page in red ("Inline"); the count in the corner lists them, with
+  the options each was made with. Click a name to open its example on the Templates or Components page (a new tab,
+  unless you're on it), outlined. Every kit piece names itself (`data-ui`);
   `UI.mark(node, name)` names an app's own piece. `static/core/js/inspect.js`.
 - **UI kit:** `static/core/js/ui.js` (every piece listed at the top of the file). Run the template and open
   **Components** and **Templates** to see each one live, with its code:
@@ -189,7 +190,7 @@ Wording conventions:
 - Capitalise button labels ("Clear Data").
 - Pop-ups repeat the page's block, without its title.
 - Cost lines read with the number first ("12 credits per refresh", "(max)" rather than "up to").
-- Titles have a capital for every word ("Card With Table", "A Card With Search"); the kit does this for its titles.
+- Titles have a capital for every word ("Card Table", "A Card With Search"); the kit does this for its titles.
 - A short line above each setting or choice says what it's for.
 
 ## Tests

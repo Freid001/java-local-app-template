@@ -264,7 +264,7 @@ tr.ui-new > td { animation:uiGlow 5s ease-out backwards; }
 .ui-compare td, .ui-compare th { padding-top:.3rem; padding-bottom:.3rem; }
 
 /* A card body that's only tables (one at a time, or several, e.g. a group per tab): add ui-flush, and its tables go
-   edge to edge like Card With Table's, the first and last columns lined up with the header's text */
+   edge to edge like Card Table's, the first and last columns lined up with the header's text */
 .card-body.ui-flush { padding:0; }
 .ui-flush :is(.ui-table, .ui-compare) :is(th, td):first-child { padding-left:1rem; }
 .ui-flush :is(.ui-table, .ui-compare) :is(th, td):last-child { padding-right:1rem; }
@@ -294,17 +294,17 @@ a.ui-inspect-label:hover { opacity:1; text-decoration:underline; }
 /* Dark mode (Settings → General → Mode): Bootstrap's dark colours (data-bs-theme), and the kit's own whites follow.
    The theme's colour as text (links, outline buttons) is lightened, so a dark theme (Black) still reads on dark. */
 html[data-bs-theme=dark] { --theme-ink:color-mix(in srgb, var(--theme) 35%, #fff); }
-/* buttons: a dark theme (Black) would vanish on dark, so fills and borders are the theme lightened (a light theme
-   barely changes): the main button, and an outline button's border and its picked / hovered fill */
-html[data-bs-theme=dark] { --theme-fill:color-mix(in srgb, var(--theme) 70%, #fff); --theme-fill-hover:color-mix(in srgb, var(--theme) 58%, #fff);
-  --theme-line:color-mix(in srgb, var(--theme) 50%, #fff); }
-[data-bs-theme=dark] .btn-theme { --bs-btn-bg:var(--theme-fill); --bs-btn-border-color:var(--theme-fill);
-  --bs-btn-hover-bg:var(--theme-fill-hover); --bs-btn-hover-border-color:var(--theme-fill-hover);
-  --bs-btn-active-bg:var(--theme-fill-hover); --bs-btn-active-border-color:var(--theme-fill-hover);
-  --bs-btn-disabled-bg:var(--theme-fill); --bs-btn-disabled-border-color:var(--theme-fill); }
-[data-bs-theme=dark] .btn-outline-theme { --bs-btn-border-color:var(--theme-line);
-  --bs-btn-hover-bg:var(--theme-fill-hover); --bs-btn-hover-border-color:var(--theme-fill-hover);
-  --bs-btn-active-bg:var(--theme-fill); --bs-btn-active-border-color:var(--theme-fill); }
+/* unpicked outline buttons (On | Off, toggles): light text and a visible border, as a dark theme's colour (Black) would
+   vanish on the dark page; picked and main buttons keep the theme's fill, as in light mode. (Set on the elements, not
+   through --theme-ink: picking a theme sets that on the page itself, which would win.) */
+[data-bs-theme=dark] .btn-outline-theme { --bs-btn-color:color-mix(in srgb, var(--theme) 25%, #adb5bd);
+  --bs-btn-border-color:color-mix(in srgb, var(--theme) 50%, #fff); --bs-btn-active-border-color:color-mix(in srgb, var(--theme) 50%, #fff); }
+[data-bs-theme=dark] :is(.ui-table th.sortable:hover, .ui-avatar) { color:color-mix(in srgb, var(--theme) 30%, #fff); }
+/* the info, success, warning and danger boxes (Info Zone, Danger Zone...) keep their light-mode colours: clearer */
+[data-bs-theme=dark] .alert-info { --bs-alert-color:#055160; --bs-alert-bg:#cff4fc; --bs-alert-border-color:#9eeaf9; --bs-alert-link-color:#032830; }
+[data-bs-theme=dark] .alert-success { --bs-alert-color:#0a3622; --bs-alert-bg:#d1e7dd; --bs-alert-border-color:#a3cfbb; --bs-alert-link-color:#051b11; }
+[data-bs-theme=dark] .alert-warning { --bs-alert-color:#664d03; --bs-alert-bg:#fff3cd; --bs-alert-border-color:#ffe69c; --bs-alert-link-color:#332701; }
+[data-bs-theme=dark] .alert-danger { --bs-alert-color:#58151c; --bs-alert-bg:#f8d7da; --bs-alert-border-color:#f1aeb5; --bs-alert-link-color:#2c0b0e; }
 [data-bs-theme=dark] body { color:var(--bs-body-color); background:#15171a; }
 [data-bs-theme=dark] .card { background:var(--bs-body-bg); border-color:var(--bs-border-color); }
 [data-bs-theme=dark] :is(.ui-tile, .ui-chip, .ui-stat, .ui-avatar) { background:var(--bs-body-bg); }
@@ -313,5 +313,5 @@ html[data-bs-theme=dark] { --theme-fill:color-mix(in srgb, var(--theme) 70%, #ff
 /* The Templates and Components pages: the example a link named (#ex-...), outlined for a moment */
 .ui-gallery-target { outline:3px solid #00e676; outline-offset:4px; border-radius:6px; transition:outline-color .4s; }
 
-/* a Card With Table's pages, with tabs: under its table, in its tab (no tabs: the card's footer) */
+/* a Card Table's pages, with tabs: under its table, in its tab (no tabs: the card's footer) */
 .ui-tab-pages { border-top: 1px solid var(--bs-border-color); padding-top: .35rem; margin-top: .35rem; }
