@@ -174,16 +174,18 @@ test('a Card Table can have a tab with nothing yet (Empty) and a button under it
   Inspect.set(false);
 });
 
-test('on the Templates page the components inside each template are shown too (how it\'s built); elsewhere only the template', () => {
+test('on the Templates page every component inside each template is shown too, at any depth (how it\'s built); elsewhere only the template', () => {
   for (const [path, inside] of [['/ui/templates', true], ['/settings', false]]) {
     const w = kit();
     const { UI, Inspect, document } = w;
     w.location.pathname = path;
-    document.body.append(UI.card({ title: 'Records', body: [UI.toggle('t', [['a', 'A'], ['b', 'B']], 'a', () => {}), UI.table({ columns: [{ key: 'a', label: 'A' }], rows: [{ a: 1 }] })] }));
+    document.body.append(UI.card({ title: 'Records', body: [UI.toggle('t', [['a', 'A'], ['b', 'B']], 'a', () => {}), UI.table({ columns: [{ key: 'a', label: 'A' }], rows: [{ a: 1 }] }),
+      UI.grid([UI.stat('Done', '3')])] }));   // (a Stat in a Grid: a component in a component)
     Inspect.set(true);
     const labels = document.querySelectorAll('.ui-inspect-label').map(l => l.textContent);
     assert.strictEqual(labels.includes('Toggle'), inside, path + ': ' + labels.join(', '));
     assert.strictEqual(labels.includes('Table'), inside, path);
+    assert.strictEqual(labels.includes('Stat'), inside, path + ': a component in another component too');
     assert.ok(labels.some(l => /^Card/.test(l)), 'the template either way');
     Inspect.set(false);
   }
