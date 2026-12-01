@@ -290,6 +290,7 @@ a.ui-inspect-label { cursor:pointer; text-decoration:none; }   /* a template's o
 a.ui-inspect-label:hover { opacity:1; text-decoration:underline; }
 .ui-inspect-pill { position:fixed; left:.75rem; bottom:.75rem; z-index:2001; border:0; border-radius:2rem;
   padding:.3rem .8rem; font-size:.8rem; font-weight:700; color:#000; background:#00e676; box-shadow:0 2px 8px rgba(0,0,0,.25); }
+.ui-inspect-pill-off { color:#fff; background:#6c757d; }   /* the outlines hidden: the button stays, to show them again */
 
 /* Dark mode (Settings → General → Mode): Bootstrap's dark colours (data-bs-theme), and the kit's own whites follow.
    The theme's colour as text (links, outline buttons) is lightened, so a dark theme (Black) still reads on dark. */

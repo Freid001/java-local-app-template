@@ -3,11 +3,12 @@
 // e.g. "Card Table" (green); a component (the Components page's: an input, a table, a toggle) the app put on the
 // page itself, outside any template, in blue (inside a template it's the template's, so only the template is named);
 // a card, pop-up or notification the app made itself (no template behind it), or any part of the page's main column with
-// no template or component in it (e.g. a match's header), in red, "Inline" (written in the app's own page). Plain Bootstrap inside a template isn't
+// no template or component in it (e.g. a match's header), in red, "App Component" (made by the app itself). Plain Bootstrap inside a template isn't
 // labelled.
 // A count sits in the bottom-left corner; click it for the list (with each one's options). Remembered in this browser.
 //   Inspect.isOn()        is it on?
-//   Inspect.set(on)       turn it on or off (Settings' On | Off)
+//   Inspect.set(on)       turn it on or off (Settings' On | Off): on, a button bottom left counts what's outlined
+//   Inspect.toggle()      hides or shows the outlines (the button's click; remembered: Inspect.isShown())
 //   Inspect.scan(root)    {template, component, own: [elements]}: what it outlines (the visible ones)
 window.Inspect = (function () {
   var KEY = 'ui.inspect';
@@ -22,6 +23,16 @@ window.Inspect = (function () {
 
   function isOn() {
     try { return localStorage.getItem(KEY) === 'on'; } catch (e) { return false; }
+  }
+  /** The outlines shown (the floating button hides and shows them; on to start with). */
+  var SHOWN = 'ui.inspect.shown';
+  function isShown() {
+    try { return localStorage.getItem(SHOWN) !== 'off'; } catch (e) { return true; }
+  }
+  /** The floating button: hides the outlines, or shows them again (remembered in this browser). */
+  function toggle() {
+    try { localStorage.setItem(SHOWN, isShown() ? 'off' : 'on'); } catch (e) { /* this page only */ }
+    draw();
   }
 
   /** Shown on the page now (not in a hidden tab, a closed pop-up or a d-none box). */
@@ -106,7 +117,7 @@ window.Inspect = (function () {
     var body = (root || document).body || root;
     Array.prototype.forEach.call(body.children, function (c) { if (c.classList.contains('container')) walk(c); });
     // and inside each template: what an app put in a card's body (or tab) or a pop-up's that isn't a template or a
-    // component (a hand-made table, a note in plain text) is inline too
+    // component (a hand-made table, a note in plain text) is an app component too
     list(root, '[data-ui]').filter(isTemplate).forEach(function (t) {
       list(t, '.card-body, .tab-pane, .modal-body').forEach(function (b) {
         if (b.closest('[data-ui]') === t && visible(b)) walk(b);
@@ -172,6 +183,14 @@ window.Inspect = (function () {
     layer.replaceChildren();
     top.replaceChildren();
     placed = [];
+    if (!isShown()) {
+      pill.textContent = 'Template Overlay · click to show';
+      pill.classList.add('ui-inspect-pill-off');
+      pill.title = 'Shows where each part of the page comes from (Settings → General → Template Overlay: Off to remove this button)';
+      return;
+    }
+    pill.classList.remove('ui-inspect-pill-off');
+    pill.title = 'Click to hide the outlines (Settings → General → Template Overlay: Off to remove this button)';
     var s = scan();
     s.template.forEach(function (n) {
       var opts = n.getAttribute('data-ui-opts');
@@ -183,55 +202,13 @@ window.Inspect = (function () {
       var name = n.getAttribute('data-ui');
       outline(n, name, 'ui-inspect-cmp', name + ' (a parent component)' + (opts ? ' · options: ' + opts : ''), linkOf(name, true));
     });
-    s.own.forEach(function (n) { outline(n, 'Inline', 'ui-inspect-own', 'Written in the app\'s own page, not from the parent'); });
+    s.own.forEach(function (n) { outline(n, 'App Component', 'ui-inspect-own', 'Made by the app itself, not from the parent'); });
     pill.textContent = UI.plural(s.template.length, 'parent template') + ' · ' + UI.plural(s.component.length, 'parent component') +
-      ' · ' + s.own.length + ' inline';
+      ' · ' + UI.plural(s.own.length, 'app component');
   }
   /** Draws it again soon (once, however many changes come in a row). */
   function later() {
     if (!timer) timer = setTimeout(draw, 150);
-  }
-
-  /** The list behind the count: each parent template on the page (how many, and the options used), the parent components, the inline parts. */
-  function details() {
-    var s = scan();
-    function tally(nodes, named) {
-      var counts = {}, opts = {};
-      nodes.forEach(function (n) {
-        var name = named(n);
-        counts[name] = (counts[name] || 0) + 1;
-        (n.getAttribute('data-ui-opts') || '').split(', ').filter(Boolean).forEach(function (o) {
-          opts[name] = opts[name] || {};
-          opts[name][o] = true;
-        });
-      });
-      return Object.keys(counts).sort().map(function (name) {
-        return { name: name, count: counts[name], opts: Object.keys(opts[name] || {}).join(', ') || '–' };
-      });
-    }
-    var rows = tally(s.template, nameOf), parts = tally(s.component, function (n) { return n.getAttribute('data-ui'); });
-    var own = {};
-    s.own.forEach(function (n) {
-      var inside = n.parentNode && n.parentNode.closest && n.parentNode.closest('[data-ui]');
-      var where = n.id ? ' (#' + n.id + ')' : (n.closest('[id]') ? ' (in #' + n.closest('[id]').id + ')' : '');
-      var what = n.matches('.card') ? 'Card' : n.matches('.modal') ? 'Pop-up' : n.matches('.toast') ? 'Notification'
-        : (n.matches('table') ? 'Table' : 'Content') + (inside && isTemplate(inside) ? ' in ' + nameOf(inside) : ' on the page') + where;
-      own[what] = (own[what] || 0) + 1;
-    });
-    UI.modal({ ui: 'Pop-up: Templates on This Page', title: 'Templates on This Page', size: 'lg', body: [
-      UI.heading('Parent Templates'),
-      UI.table({ columns: [{ key: 'name', label: 'Template' }, { key: 'count', label: 'On this page', align: 'end' },
-        { key: 'opts', label: 'Options used', sort: false }], rows: rows }),
-      UI.heading('Parent Components'),
-      parts.length
-        ? UI.table({ columns: [{ key: 'name', label: 'Component' }, { key: 'count', label: 'On this page', align: 'end' },
-            { key: 'opts', label: 'Options used', sort: false }], rows: parts })
-        : UI.empty('None', 'No parent components outside a template on this page.'),
-      UI.heading('Inline'),
-      Object.keys(own).length
-        ? UI.table({ columns: [{ key: 'what', label: 'Written in the app\'s page' }, { key: 'count', label: 'On this page', align: 'end' }],
-            rows: Object.keys(own).sort().map(function (w) { return { what: w, count: own[w] }; }) })
-        : UI.empty('None', 'Everything on this page is made from the parent.')] });
   }
 
   function start() {
@@ -246,8 +223,7 @@ window.Inspect = (function () {
     pill.type = 'button';
     pill.className = 'ui-inspect-pill';
     pill.setAttribute('data-inspect', '');
-    pill.title = 'Template Overlay is on (Settings → General): click for the list';
-    pill.addEventListener('click', details);
+    pill.addEventListener('click', toggle);
     document.body.append(layer, top, pill);
     if (window.MutationObserver) {   // redrawn as the page changes (not for its own outlines)
       observer = new MutationObserver(function (records) {
@@ -280,5 +256,5 @@ window.Inspect = (function () {
     else setTimeout(start, 0);
   }
 
-  return { isOn: isOn, set: set, scan: scan, linkOf: linkOf, refresh: function () { if (layer) draw(); } };
+  return { isOn: isOn, isShown: isShown, toggle: toggle, set: set, scan: scan, linkOf: linkOf, refresh: function () { if (layer) draw(); } };
 })();
