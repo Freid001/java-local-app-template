@@ -678,7 +678,7 @@ window.UI = (function () {
         pills.appendChild(li);
         var pane = el('div', 'card-body small tab-pane fade' + (i === 0 ? ' show active' : ''));
         pane.id = t[0];
-        withImage(pane, t[2]);   // (the card's picture, if any, beside each tab's content)
+        if (t[4]) fill(pane, t[2]); else withImage(pane, t[2]);   // the card's picture beside each tab's content (t[4]: not this one, e.g. a stream: the full width)
         panes.appendChild(pane);
       });
       head.appendChild(pills);

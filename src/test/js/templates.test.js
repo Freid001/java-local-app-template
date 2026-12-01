@@ -69,7 +69,7 @@ test('Templates page: the cards (titles without "A"), the theme picker and the p
     'each zone has its button');
   assert.match(w.document.getElementById('ex-updated-source').querySelector('.card-footer').textContent, /Updated 2 minutes agoSource: Example API/);
   const loading = cardOf(w, 'Card');
-  assert.deepStrictEqual(loading.querySelectorAll('.nav-link').map(b => b.textContent), ['First', 'Second', 'Loading', 'Stream']);
+  assert.deepStrictEqual(loading.querySelectorAll('.nav-link').map(b => b.textContent), ['Content', 'Loading', 'Stream']);
   assert.strictEqual(loading.querySelector('.card-header .ui-head-btn').title, 'Play', 'Play / Pause next to the title, on every tab');
   const section = name => sectionOf(w, name);
   const popups = section('Pop-ups').querySelectorAll('.ui-tile-box .ui-title').map(d => d.textContent);

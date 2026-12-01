@@ -565,6 +565,8 @@ test('UI.card image: a picture under the header, with its description', () => {
   const panes = tabs.querySelectorAll('.tab-pane');
   assert.deepStrictEqual(panes.map(p => /d-flex/.test(p.children[0].className) && !!p.children[0].querySelector('img.ui-card-img')), [true, true]);
   assert.ok(panes.every(p => !/d-flex/.test(p.className)), 'not on the pane itself');
+  const stream = UI.card({ title: 'S', image: ['pic.png', 'A view'], tabs: [['s1', 'Content', 'a'], ['s2', 'Stream', 'b', null, true]] });
+  assert.deepStrictEqual(stream.querySelectorAll('.tab-pane').map(p => !!p.querySelector('img.ui-card-img')), [true, false], 'a stream: the full width');
 });
 
 test('live updates: card.bump shows +N on a tab (adds up while it isn\'t open); a timeline line slides in, NEW; new rows highlighted', () => {

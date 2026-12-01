@@ -160,7 +160,7 @@ window.Cards = (function () {
         live = t.live;
         live.id = id;
         live.feed = UI.timeline(live.items || [], { live: true });
-        return [id, t.label, [live.feed], function () { if (!live.sent) play(); }];
+        return [id, t.label, [live.feed], function () { if (!live.sent) play(); }, true];   // (the full width: no picture)
       }
       if (!t.load && !t.steps) return [id, t.label, partsOf(t.content == null ? '' : t.content), t.onOpen];
       var loaded = false;

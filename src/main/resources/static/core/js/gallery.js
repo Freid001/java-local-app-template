@@ -288,8 +288,7 @@
     { text: 'Sync is slow', kind: 'warning' }, { text: 'Upload failed', detail: 'photo.jpg', kind: 'danger', flash: true }];
   var cardExamples = [
     function () { return Cards.basic({ title: 'Card', image: [picture, 'Hills and a sun'], tabs: [   // tabs, image: optional
-      ['First', [['Sub-heading', 'Its content.'], ['Another Part', 'More of its content.']]],
-      ['Second', [['Sub-heading', 'The second tab\'s content.'], ['Another Part', 'More of its content.']]],
+      ['Content', [['Sub-heading', 'Its content, there to start with.'], ['Another Part', 'More of its content.']]],
       // a tab can load when it's opened: once (load), or in steps with the bar filling (steps), or a stream (live)
       { label: 'Loading', steps: 5, step: function () { return work(500); },
         done: [['Sub-heading', 'Its content, loaded in 5 steps.'], ['Another Part', 'More of its content.']] },
