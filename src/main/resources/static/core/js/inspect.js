@@ -70,12 +70,19 @@ window.Inspect = (function () {
 
   function isTemplate(n) { return TEMPLATES.test(n.getAttribute('data-ui') || ''); }
   /** A component on its own: not a template, and not in a template or another component (theirs, so not named). */
+  /** On the Templates and Components pages: what each template's built from is shown too (its components). */
+  function showsInside() {
+    return /^\/ui\/(templates|components)$/.test(location.pathname || '');
+  }
   function isComponent(n) {
     var name = n.getAttribute('data-ui') || '';
     if (!name || TEMPLATES.test(name) || LAYOUT.test(name)) return false;
+    var inside = showsInside();
     for (var p = n.parentNode; p && p.getAttribute; p = p.parentNode) {
       var up = p.getAttribute('data-ui');
-      if (up && !LAYOUT.test(up)) return false;
+      if (!up || LAYOUT.test(up)) continue;
+      if (inside && TEMPLATES.test(up)) continue;   // (there: in a template is fine; in another component isn't)
+      return false;
     }
     return true;
   }

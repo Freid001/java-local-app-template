@@ -173,3 +173,18 @@ test('a Card Table can have a tab with nothing yet (Empty) and a button under it
   assert.ok(labels.includes('Card'), 'Notes: a Card');
   Inspect.set(false);
 });
+
+test('on the Templates page the components inside each template are shown too (how it\'s built); elsewhere only the template', () => {
+  for (const [path, inside] of [['/ui/templates', true], ['/settings', false]]) {
+    const w = kit();
+    const { UI, Inspect, document } = w;
+    w.location.pathname = path;
+    document.body.append(UI.card({ title: 'Records', body: [UI.toggle('t', [['a', 'A'], ['b', 'B']], 'a', () => {}), UI.table({ columns: [{ key: 'a', label: 'A' }], rows: [{ a: 1 }] })] }));
+    Inspect.set(true);
+    const labels = document.querySelectorAll('.ui-inspect-label').map(l => l.textContent);
+    assert.strictEqual(labels.includes('Toggle'), inside, path + ': ' + labels.join(', '));
+    assert.strictEqual(labels.includes('Table'), inside, path);
+    assert.ok(labels.some(l => /^Card/.test(l)), 'the template either way');
+    Inspect.set(false);
+  }
+});
