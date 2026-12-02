@@ -325,17 +325,19 @@ public class Store implements AutoCloseable {
 
     /** INSERT / UPDATE / DELETE with ? parameters; returns the rows changed. */
     public synchronized int update(String sql, Object... args) {
-        io.github.freid001.localapp.debug.ApiCalls.db(sql, true);   // the Request Overlay: which tables (names only)
+        long t0 = System.nanoTime();
         try (PreparedStatement ps = prepare(sql, args)) {
             return ps.executeUpdate();
         } catch (SQLException e) {
             throw failed(e);
+        } finally {
+            io.github.freid001.localapp.debug.ApiCalls.db(sql, true, System.nanoTime() - t0);   // the Request Overlay: which tables, how long (names only)
         }
     }
 
     /** SELECT with ? parameters. */
     public synchronized <T> List<T> query(String sql, Row<T> row, Object... args) {
-        io.github.freid001.localapp.debug.ApiCalls.db(sql, false);   // the Request Overlay: which tables (names only)
+        long t0 = System.nanoTime();
         List<T> out = new ArrayList<>();
         try (PreparedStatement ps = prepare(sql, args); ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
@@ -343,6 +345,8 @@ public class Store implements AutoCloseable {
             }
         } catch (SQLException e) {
             throw failed(e);
+        } finally {
+            io.github.freid001.localapp.debug.ApiCalls.db(sql, false, System.nanoTime() - t0);   // the Request Overlay: which tables, how long (names only)
         }
         return out;
     }

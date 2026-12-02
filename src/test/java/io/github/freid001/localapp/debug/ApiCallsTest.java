@@ -58,15 +58,16 @@ class ApiCallsTest {
     void aRequestIsTracedWithItsPageItsTablesAndItsExternalCalls() throws Exception {
         request("POST", "/api/football/live/game/119/lineups", "http://sportsbetting.localhost:8517/football/match/119",
                 "/api/football/live/game/{game}/lineups", () -> {
-                    ApiCalls.db("SELECT g.id FROM games g JOIN teams t ON t.id = g.home_team_id WHERE g.id = ?", false);
+                    ApiCalls.db("SELECT g.id FROM games g JOIN teams t ON t.id = g.home_team_id WHERE g.id = ?", false, 1_500_000);
                     ApiCalls.db("INSERT INTO game_lineups (game_id, body) VALUES (?, ?) ON CONFLICT(game_id) DO UPDATE SET body = excluded.body", true);
                     ApiCalls.record("GOAL API", "/fixtures/cmtlehlw7mi99lh06so58i097/lineups", 200, 300);
                 });
         Map<String, Object> t = ApiCalls.requests(0).get(0);
         assertThat(t).containsEntry("kind", "request").containsEntry("name", "POST /api/football/live/game/{game}/lineups")
                 .containsEntry("page", "/football/match/{id}").containsEntry("status", 200);
-        assertThat(t.get("tables").toString()).contains("table=games, reads=1, writes=0").contains("table=teams, reads=1, writes=0")
-                .contains("table=game_lineups, reads=0, writes=1").doesNotContain("table=set");
+        assertThat(t.get("tables").toString()).contains("table=games, reads=1, writes=0, ms=1.5").contains("table=teams, reads=1, writes=0, ms=0.0")
+                .contains("table=game_lineups, reads=0, writes=1, ms=0.0").doesNotContain("table=set");
+        assertThat(t).containsEntry("dbMs", 1.5);
         assertThat(t.get("calls").toString()).contains("service=GOAL API").contains("route=/fixtures/{id}/lineups").contains("ms=300");
     }
 

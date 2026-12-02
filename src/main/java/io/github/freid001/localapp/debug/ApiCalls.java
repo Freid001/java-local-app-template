@@ -68,7 +68,7 @@ public final class ApiCalls {
         final long t0 = System.nanoTime();
         long seq, ms;
         int status;
-        final Map<String, int[]> tables = new LinkedHashMap<>();   // table → [reads, writes]
+        final Map<String, long[]> tables = new LinkedHashMap<>();   // table → [reads, writes, nanoseconds]
         final List<Map<String, Object>> calls = new ArrayList<>();
 
         Trace(String kind, String name, String page) {
@@ -77,8 +77,15 @@ public final class ApiCalls {
             this.page = page;
         }
 
-        synchronized void table(String table, boolean write) {
-            tables.computeIfAbsent(table, k -> new int[2])[write ? 1 : 0]++;
+        synchronized void table(String table, boolean write, long nanos) {
+            long[] t = tables.computeIfAbsent(table, k -> new long[3]);
+            t[write ? 1 : 0]++;
+            t[2] += nanos;
+        }
+
+        /** Milliseconds to one decimal place (a database statement often takes well under 1 ms). */
+        static double ms(long nanos) {
+            return Math.round(nanos / 100_000.0) / 10.0;
         }
 
         synchronized void call(String service, String route, int status, long ms) {
@@ -103,14 +110,18 @@ public final class ApiCalls {
             m.put("ms", ms);
             m.put("status", status);
             List<Map<String, Object>> t = new ArrayList<>();
+            long[] db = {0};
             tables.forEach((table, rw) -> {
                 Map<String, Object> x = new LinkedHashMap<>();
                 x.put("table", table);
                 x.put("reads", rw[0]);
                 x.put("writes", rw[1]);
+                x.put("ms", ms(rw[2]));
+                db[0] += rw[2];
                 t.add(x);
             });
             m.put("tables", t);
+            m.put("dbMs", ms(db[0]));   // all its database statements together
             m.put("calls", new ArrayList<>(calls));
             return m;
         }
@@ -126,7 +137,7 @@ public final class ApiCalls {
                 b.append(" · ").append(status);
             }
             List<String> t = new ArrayList<>();
-            tables.forEach((table, rw) -> t.add(table + " (" + (rw[1] > 0 ? "write" : "read") + ")"));
+            tables.forEach((table, rw) -> t.add(table + " (" + (rw[1] > 0 ? "write" : "read") + ", " + ms(rw[2]) + " ms)"));
             b.append(" · tables: ").append(t.isEmpty() ? "none" : String.join(", ", t));
             List<String> c = new ArrayList<>();
             calls.forEach(x -> c.add(x.get("service") + " " + x.get("route") + " (" + x.get("ms") + " ms)"));
@@ -229,6 +240,11 @@ public final class ApiCalls {
      * to whoever's trace is running. Only table names: never the SQL or its values.
      */
     public static void db(String sql, boolean write) {
+        db(sql, write, 0);
+    }
+
+    /** The same, with how long the statement took (counted against its own table, the one it reads or writes). */
+    public static void db(String sql, boolean write, long nanos) {
         Trace t = CURRENT.get();
         if (!on || t == null || sql == null || Boolean.TRUE.equals(QUIET.get())) {
             return;
@@ -243,7 +259,7 @@ public final class ApiCalls {
         }
         boolean first = true;
         for (String name : tables) {
-            t.table(name, write && first);   // the statement's own table is written; any it reads from (INSERT ... SELECT) are read
+            t.table(name, write && first, first ? nanos : 0);   // the statement's own table is written; any it reads from (INSERT ... SELECT) are read
             first = false;
         }
     }

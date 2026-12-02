@@ -35,7 +35,7 @@ var RequestOverlay = (function () {
     var bits = [r.ms + ' ms'];
     if (r.kind !== 'job' && r.status) bits.push(String(r.status));
     if (r.page) bits.push('from ' + r.page);
-    bits.push(r.tables.length + ' table' + (r.tables.length === 1 ? '' : 's'));
+    bits.push(r.tables.length + ' table' + (r.tables.length === 1 ? '' : 's') + (r.tables.length ? ' (' + (r.dbMs || 0) + ' ms)' : ''));
     var sub = el('div', 'ui-req-sub', bits.join(' · ') + ' · ');
     var ext = el('span', r.calls.length ? 'ui-req-ext' : null, r.calls.length ? r.calls.length + ' external call' + (r.calls.length === 1 ? '' : 's') : 'no external calls');
     sub.appendChild(ext);
@@ -49,11 +49,11 @@ var RequestOverlay = (function () {
   function detail(r) {
     var d = el('div', 'ui-req-detail');
     if (r.tables.length) {
-      d.appendChild(el('div', 'fw-semibold', 'Database'));
+      d.appendChild(el('div', 'fw-semibold', 'Database · ' + (r.dbMs || 0) + ' ms'));
       r.tables.forEach(function (t) {
         var how = [t.reads ? 'read' + (t.reads > 1 ? ' ×' + t.reads : '') : '', t.writes ? 'written' + (t.writes > 1 ? ' ×' + t.writes : '') : '']
           .filter(Boolean).join(', ');
-        d.appendChild(el('div', null, t.table + ': ' + how));
+        d.appendChild(el('div', null, t.table + ': ' + how + (t.ms != null ? ' · ' + t.ms + ' ms' : '')));
       });
     }
     if (r.calls.length) {
