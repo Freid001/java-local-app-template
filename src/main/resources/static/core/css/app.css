@@ -366,7 +366,8 @@ html[data-bs-theme=dark][data-theme=black] { --theme:#e9ecef !important; --theme
   border-radius:.5rem; box-shadow:0 6px 24px rgba(0,0,0,.25); }
 .ui-req-head { position:sticky; top:0; background:var(--bs-tertiary-bg); padding:.4rem .6rem; border-bottom:1px solid var(--bs-border-color); }
 .ui-req-row { padding:.35rem .6rem; border-bottom:1px solid var(--bs-border-color-translucent); cursor:pointer; }
-.ui-req-row:hover { background:var(--bs-tertiary-bg); } .ui-req-row.ui-req-new { background:rgba(47,111,214,.12); }
+.ui-req-row:hover { background:var(--bs-tertiary-bg); }
+.ui-req-row.ui-req-new { background:rgba(224,83,61,.12); box-shadow:inset 3px 0 0 #e0533d; }   /* just come in: the live red */
 .ui-req-kind { display:inline-block; min-width:3.2rem; font-size:.7rem; text-transform:uppercase; color:var(--bs-secondary-color); }
 .ui-req-name { font-family:var(--bs-font-monospace); word-break:break-all; }
 .ui-req-sub { color:var(--bs-secondary-color); }
