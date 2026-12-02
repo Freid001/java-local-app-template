@@ -140,8 +140,10 @@ class PagesTest {
     void onceSetUpTheAppsPagesAndSettingsOpen() throws Exception {
         Path db = dir.resolve("notes.db");
         assertThat(post("/api/settings/storage", "{\"path\":\"" + db.toString().replace("\\", "\\\\") + "\"}").body())
-                .contains("\"ready\":false");   // the key still to come
-        assertThat(post("/api/settings/keys/notes-api", "{\"key\":\"abcdefgh1234\"}").body()).contains("\"ready\":true");
+                .contains("\"ready\":false")   // the key still to come
+                .contains("\"copied\":true").contains("\"chosen\":true").as("the storage status, flat beside it (JSON as the pages read it)");
+        assertThat(post("/api/settings/keys/notes-api", "{\"key\":\"abcdefgh1234\"}").body()).contains("\"ready\":true")
+                .contains("\"name\":\"notes-api\"").contains("\"set\":true").doesNotContain("\"status\"");
         assertThat(get("/").headers().firstValue("Location").orElse("")).endsWith("/notes");
         String notes = get("/notes").body();
         assertThat(notes).contains("id=\"notes\"").contains(">Notes</a>").contains(">Settings</a>");

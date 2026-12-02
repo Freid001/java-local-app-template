@@ -56,28 +56,34 @@ class SettingsControllerTest {
         assertThat(controller.page()).isEqualTo("redirect:/setup");
         assertThat(controller.setupPage()).isEqualTo("core/setup");
         storage.choose(store.file().toString());
-        assertThat(controller.saveKey("goal-api", "{\"key\":\"good-key-123\"}").getBody()).contains("\"ready\":true");
+        assertThat(controller.saveKey("goal-api", new SettingsApi.NewKey("good-key-123")).ready()).isTrue();
         assertThat(controller.page()).isEqualTo("core/settings");
         assertThat(controller.setupPage()).isEqualTo("redirect:/settings");
     }
 
     @Test
     void aKeyThatDoesntWorkIsNotSaved() {
-        var r = controller.saveKey("goal-api", "{\"key\":\"bad-key-9999\"}");
-        assertThat(r.getStatusCode().value()).isEqualTo(422);
-        assertThat(r.getBody()).contains("didn't work").contains("401");
+        var r = org.assertj.core.api.Assertions.catchThrowableOfType(org.springframework.web.ErrorResponseException.class,
+                () -> controller.saveKey("goal-api", new SettingsApi.NewKey("bad-key-9999")));
+        assertThat(r.getStatusCode().value()).isEqualTo(422);   // (ApiErrors answers with its ProblemDetail)
+        assertThat(r.getBody().getDetail()).contains("didn't work").contains("401");
         assertThat(keys.key("goal-api")).isEmpty();
-        controller.saveKey("goal-api", "{\"key\":\"good-key-123\"}");
-        assertThat(controller.checkKey("goal-api").getBody()).contains("\"ok\":true").contains("\"left\":\"99\"");
-        controller.saveKey("goal-api", "{\"key\":\"\"}");   // removed
+        controller.saveKey("goal-api", new SettingsApi.NewKey("good-key-123"));
+        SettingsApi.KeyCheck check = controller.checkKey("goal-api");
+        assertThat(check.ok()).isTrue();
+        assertThat(check.left()).isEqualTo("99");
+        assertThat(controller.saveKey("goal-api", new SettingsApi.NewKey("")).status().set()).isFalse();   // removed
         assertThat(keys.key("goal-api")).isEmpty();
     }
 
     @Test
     void thePageGetsTheKeysThemesAndTheAppsOwnSettings() {
-        String body = controller.get().getBody();
-        assertThat(body).contains("\"keys\":[{\"name\":\"goal-api\"").contains("\"theme\":\"black\"")
-                .contains("\"key\":\"burgundy\"").contains("\"sounds\":true").contains("\"ready\":false");
+        var body = controller.get();
+        @SuppressWarnings("unchecked")
+        var keys = (java.util.List<SettingsApi.KeyStatus>) body.get("keys");
+        assertThat(keys.get(0).name()).isEqualTo("goal-api");
+        assertThat(body).containsEntry("theme", "black").containsEntry("sounds", true).containsEntry("ready", false);
+        assertThat(body.get("themes").toString()).contains("burgundy");
     }
 
     @Test
@@ -92,18 +98,21 @@ class SettingsControllerTest {
     @Test
     void storageCanBeMovedClearedAndDeleted() throws Exception {
         Path target = tmp.resolve("moved/app.db");
-        assertThat(controller.moveStorage("{\"path\":\"" + target.toString().replace("\\", "\\\\") + "\"}").getBody())
-                .contains("\"copied\":true").contains("\"chosen\":true");
-        assertThat(controller.storage().getBody()).contains("app.db");
+        var moved = controller.moveStorage(new SettingsApi.NewPlace(target.toString()));
+        assertThat(moved.copied()).isTrue();
+        assertThat(moved.status().chosen()).isTrue();
+        assertThat(controller.storage().file()).contains("app.db");
         store.update("INSERT INTO refreshes VALUES ('x', '2026-01-01T00:00:00Z')");
         controller.clearData();
         assertThat(store.query("SELECT 1 FROM refreshes", rs -> 1)).isEmpty();
-        assertThat(controller.deleteStorage().getBody()).contains("\"chosen\":false").contains("\"ready\":false");
+        var deleted = controller.deleteStorage();
+        assertThat(deleted.status().chosen()).isFalse();
+        assertThat(deleted.ready()).isFalse();
         assertThat(Files.exists(target)).isFalse();
         assertThat(settings.saved("theme")).as("the empty database gets the defaults").contains("black");
-        assertThat(controller.storagePlaces().getBody()).contains("\"name\":\"Documents\"");
+        assertThat(controller.storagePlaces().places()).extracting(SettingsApi.Place::name).contains("Documents");
         Files.createDirectories(tmp.resolve("ep/Sub"));
-        assertThat(controller.storageFolders(tmp.resolve("ep").toString()).getBody()).contains("\"folders\":[\"Sub\"]");
-        assertThat(controller.newStorageFolder(tmp.resolve("ep").toString(), "New").getBody()).contains("New");
+        assertThat(controller.storageFolders(tmp.resolve("ep").toString()).folders()).containsExactly("Sub");
+        assertThat(controller.newStorageFolder(tmp.resolve("ep").toString(), "New").dir()).contains("New");
     }
 }

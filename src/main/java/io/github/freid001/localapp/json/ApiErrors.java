@@ -23,4 +23,10 @@ public class ApiErrors {
     public ProblemDetail unavailable(IllegalStateException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, String.valueOf(e.getMessage()));
     }
+
+    /** An error the code gave its own status and ProblemDetail (e.g. 422: "That key didn't work..."). */
+    @ExceptionHandler(org.springframework.web.ErrorResponseException.class)
+    public org.springframework.http.ResponseEntity<ProblemDetail> answered(org.springframework.web.ErrorResponseException e) {
+        return org.springframework.http.ResponseEntity.status(e.getStatusCode()).body(e.getBody());
+    }
 }
