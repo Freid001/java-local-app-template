@@ -14,8 +14,18 @@ import org.springframework.web.bind.annotation.RestController;
  * POST /api/debug/requests/on?on=    turn tracing on or off (off forgets them)
  * POST /api/debug/requests/clear     forget the traces kept
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "local-app.debug.tools", havingValue = "true", matchIfMissing = true)
 @RestController("localAppApiCallsController")
 public class ApiCallsController {
+
+    /**
+     * Config (application.yaml): local-app.debug.tools: false (e.g. a deployed app) leaves the Request Overlay out
+     * altogether: no tracing, no /api/debug/... (they're not there), no Settings row. local-app.debug.trace-tables:
+     * false keeps the database's table names out of the traces (their times still counted, as "database").
+     */
+    public ApiCallsController(@org.springframework.beans.factory.annotation.Value("${local-app.debug.trace-tables:true}") boolean tables) {
+        ApiCalls.traceTables(tables);
+    }
 
     @GetMapping("/api/debug/requests")
     public Map<String, Object> requests(@RequestParam(defaultValue = "0") long after) {

@@ -383,3 +383,15 @@ test('Settings: Storage is a Card Inputs (the template\'s), its tabs Local and C
   assert.deepStrictEqual(card.querySelectorAll('.card-header .nav-link').map(b => b.textContent), ['Local', 'Cloud Backup']);
   assert.ok(card.querySelectorAll('.tab-pane')[1].querySelector('.ui-empty'), 'Cloud Backup: the template\'s Empty (Coming later)');
 });
+
+test('Settings › Debugging: the Request Overlay row goes when the app leaves its debug tools out (config local-app.debug.tools: false)', async () => {
+  const row = '<table><tbody><tr id="reqRow"><td><div id="requestOverlay"></div></td></tr></tbody></table>';
+  const off = page({ html: HTML + row });   // (no /api/debug/requests: not there)
+  await settle(); await settle();
+  assert.equal(off.document.getElementById('reqRow'), null);
+  const w = load(['app.js', 'ui.js', 'cards.js', 'folder-picker.js', 'request-overlay.js', 'settings.js'], { html: HTML + row, routes: {
+    '/api/settings': { keys: [], ready: true, keysSet: true, theme: 'black', mode: 'auto', themes: THEMES, sounds: true },
+    '/api/debug/requests*': { on: false, requests: [] } } });
+  await settle(); await settle();
+  assert.ok(w.document.getElementById('reqRow'), 'there: the row stays');
+});

@@ -386,6 +386,11 @@ window.Settings = (function () {
   if (window.Inspect) onOff('showTemplates', Inspect.isOn(), function (on) { Inspect.set(on); return Promise.resolve(); });
   // Request Overlay (Settings only): On | Off, kept in this browser and told to the app (request-overlay.js)
   if (window.RequestOverlay) onOff('requestOverlay', RequestOverlay.isOn(), function (on) { return RequestOverlay.set(on); });
+  // the app leaves its debug tools out (config local-app.debug.tools: false): no Request Overlay row
+  if ($('requestOverlay')) F.getJson('/api/debug/requests?after=' + Number.MAX_SAFE_INTEGER).catch(function () {
+    var r = $('requestOverlay').closest('tr');
+    if (r) r.remove();
+  });
 
   (function () {
     var foot = $('generalFooter');

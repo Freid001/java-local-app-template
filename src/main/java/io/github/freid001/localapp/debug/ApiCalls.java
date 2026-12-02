@@ -44,6 +44,12 @@ public final class ApiCalls {
     }
 
     private static volatile boolean on;
+    private static volatile boolean tableNames = true;
+
+    /** Whether traces name the tables (config local-app.debug.trace-tables; false: all as "database"). */
+    static void traceTables(boolean value) {
+        tableNames = value;
+    }
 
     /** Whether requests are traced now (Settings › Debugging › Request Overlay). */
     public static boolean on() {
@@ -256,6 +262,9 @@ public final class ApiCalls {
             if (!name.startsWith("sqlite_") && !NOT_TABLES.contains(name)) {
                 tables.add(name);
             }
+        }
+        if (!tableNames && !tables.isEmpty()) {   // (config: no table names, just that it used the database)
+            tables = Set.of("database");
         }
         boolean first = true;
         for (String name : tables) {

@@ -116,4 +116,16 @@ class ApiCallsTest {
         long newest = (Long) all.get(0).get("seq");
         assertThat(ApiCalls.requests(newest - 2)).extracting(x -> x.get("name")).containsExactly("Job 104", "Job 103");
     }
+
+    @Test
+    void configCanKeepTableNamesOutOfTheTraces() {
+        ApiCalls.traceTables(false);
+        try {
+            ApiCalls.job("Live refresh", () -> ApiCalls.db("SELECT * FROM games JOIN teams ON teams.id = games.home_team_id", false, 2_000_000));
+            assertThat(ApiCalls.requests(0).get(0).get("tables").toString()).contains("table=database, reads=1, writes=0, ms=2.0")
+                    .doesNotContain("games").doesNotContain("teams");
+        } finally {
+            ApiCalls.traceTables(true);
+        }
+    }
 }

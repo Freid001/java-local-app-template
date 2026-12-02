@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpServletResponse;
  * Once Spring has picked the controller for a traced request, the Request Overlay names it by its route as Spring
  * has it ("GET /api/football/teams/{tournament}"), not by each address it's asked at.
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "local-app.debug.tools", havingValue = "true", matchIfMissing = true)
 @Configuration("localAppApiCallsInterceptor")
 public class ApiCallsInterceptor implements WebMvcConfigurer, HandlerInterceptor {
 

@@ -93,7 +93,7 @@ var RequestOverlay = (function () {
     });
   }
   function count() {
-    if (pill) pill.textContent = 'Requests' + (unseen ? ' · ' + unseen + ' new' : ' · ' + rows.length);
+    if (pill) pill.textContent = 'Trace' + (unseen ? ' · ' + unseen + ' new' : ' · ' + rows.length);
   }
 
   /** The requests since the last read (newest first), the first 100. */
@@ -115,12 +115,12 @@ var RequestOverlay = (function () {
 
   function start() {
     if (pill) return;
-    pill = el('button', 'ui-req-pill', 'Requests');
+    pill = el('button', 'ui-req-pill', 'Trace');
     pill.type = 'button';
-    pill.title = 'Requests traced (Settings → General → Debugging → Request Overlay: Off to remove this button)';
+    pill.title = 'Each request traced: its time, tables and external calls (Settings → General → Debugging → Request Overlay: Off to remove this button)';
     panel = el('div', 'ui-req-panel d-none');
     var head = el('div', 'ui-req-head d-flex align-items-center gap-2');
-    head.appendChild(el('span', 'fw-semibold me-auto', 'Requests (newest first)'));
+    head.appendChild(el('span', 'fw-semibold me-auto', 'Trace · newest first'));
     var clear = el('button', 'btn btn-sm btn-outline-secondary py-0', 'Clear');
     clear.type = 'button';
     clear.addEventListener('click', function () { post('/api/debug/requests/clear'); rows = []; unseen = 0; openOne = null; count(); draw(); });

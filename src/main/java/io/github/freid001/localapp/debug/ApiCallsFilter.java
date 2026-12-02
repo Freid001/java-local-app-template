@@ -17,6 +17,7 @@ import jakarta.servlet.http.HttpServletResponse;
  * external calls it makes are added to its trace. Files, the overlay's own requests (/api/debug/...) and the
  * template's own pages (/ui/...) aren't traced.
  */
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "local-app.debug.tools", havingValue = "true", matchIfMissing = true)
 @Component("localAppApiCallsFilter")
 public class ApiCallsFilter extends OncePerRequestFilter {
 

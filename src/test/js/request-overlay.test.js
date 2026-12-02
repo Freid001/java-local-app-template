@@ -32,7 +32,8 @@ test('Request Overlay: on, a button bottom right; its panel lists each request, 
   const w = page({ 'ui.requestOverlay': 'on' });
   await settle(); await settle();
   assert.ok(w.calls.some(c => c.method === 'POST' && c.url === '/api/debug/requests/on?on=true'), 'the app told to trace');
-  assert.match(pill(w).textContent, /Requests · 2 new/);
+  assert.match(pill(w).textContent, /^Trace · 2 new$/, 'the button: Trace');
+  assert.match(panel(w).textContent, /^Trace · newest first/);
   pill(w).click();
   const rows = panel(w).querySelectorAll('.ui-req-row');
   assert.match(rows[0].textContent, /POST \/api\/football\/live\/game\/\{game\}\/lineups/);
