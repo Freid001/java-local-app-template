@@ -1,4 +1,4 @@
-package io.github.freid001.localapp.dev;
+package io.github.freid001.localapp.debug;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

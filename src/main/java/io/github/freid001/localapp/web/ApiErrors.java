@@ -1,4 +1,4 @@
-package io.github.freid001.localapp.json;
+package io.github.freid001.localapp.web;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;

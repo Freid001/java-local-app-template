@@ -1,5 +1,6 @@
 package io.github.freid001.localapp.json;
 
+import io.github.freid001.localapp.web.ApiErrors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Arrays;
