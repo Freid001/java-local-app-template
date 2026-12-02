@@ -130,36 +130,36 @@ test('API Map: on load the whole map, nothing lit; a request since lights up the
   assert.ok(!hot.some(n => n.getAttribute && n.getAttribute('data-node') === 'job:Live refresh'), 'not the job: it made no calls since');
 });
 
-test('API Map: Flow (the default): page → our URL → Backend → external URL → external API, jobs into the Backend', async () => {
-  const w = page({ '/api/debug/calls': GRAPH }, {});
+test('API Map: Flow: page → our URL → Internal API → external URL → external API, jobs into the Internal API', async () => {
+  const w = page({ '/api/debug/calls': GRAPH }, { 'ui.apiMapView': 'flow' });
   await settle(); await settle();
   const ids = host(w).querySelectorAll('[data-node]').map(n => n.getAttribute('data-node')).sort();
   assert.deepEqual(ids, ['api:POST /api/football/live/game/{id}/lineups', 'app:Backend', 'ext:GOAL API', 'job:Live refresh',
     'page:/football/match/{id}', 'xroute:ext:GOAL API|/fixtures/date/{date}', 'xroute:ext:GOAL API|/fixtures/{id}/lineups',
     'xroute:ext:GOAL API|/fixtures/{id}/statistics']);
   const lines = host(w).querySelectorAll('line').map(l => l.textContent);
-  assert.ok(lines.some(t => /^Backend → \/fixtures\/\{id\}\/statistics: 38 calls/.test(t)));
+  assert.ok(lines.some(t => /^Internal API → \/fixtures\/\{id\}\/statistics: 38 calls/.test(t)));
   assert.ok(lines.some(t => /^\/fixtures\/date\/\{date\} → GOAL API: 41 calls/.test(t)));
-  assert.ok(lines.some(t => /^Live refresh → Backend/.test(t)), 'the job into the Backend');
+  assert.ok(lines.some(t => /^Live refresh → Internal API/.test(t)), 'the job into the Backend');
 });
 
-test('API Map: the database: who reads or writes which table (Flow: Backend → table → Database)', async () => {
+test('API Map: the database: who reads or writes which table (Flow: Internal API → table → Database)', async () => {
   const g = Object.assign({}, GRAPH, {
     nodes: GRAPH.nodes.concat([{ id: 'db:live_fixtures', type: 'table', label: 'live_fixtures' }]),
     relationships: GRAPH.relationships.concat([
       { from: 'job:Live refresh', to: 'db:live_fixtures', type: 'WRITES', count: 40, errors: 0, avgMs: 0, lastAt: null },
       { from: 'api:POST /api/football/live/game/{id}/lineups', to: 'db:live_fixtures', type: 'READS', count: 3, errors: 0, avgMs: 0, lastAt: null }]) });
   // Tables off (the default): the tables as one Database node
-  const off = page({ '/api/debug/calls': g }, {});
+  const off = page({ '/api/debug/calls': g }, { 'ui.apiMapView': 'flow' });
   await settle(); await settle();
   const offIds = host(off).querySelectorAll('[data-node]').map(n => n.getAttribute('data-node'));
   assert.ok(offIds.includes('db:Database') && !offIds.includes('db:live_fixtures'));
-  assert.ok(host(off).querySelectorAll('line').some(l => /^Backend → Database: 43 database statements \(writes\)/.test(l.textContent)));
-  const w = page({ '/api/debug/calls': g }, { 'ui.apiMapTables': '["tables"]' });
+  assert.ok(host(off).querySelectorAll('line').some(l => /^Internal API → Database: 43 database statements \(writes\)/.test(l.textContent)));
+  const w = page({ '/api/debug/calls': g }, { 'ui.apiMapView': 'flow', 'ui.apiMapTables': '["tables"]' });
   await settle(); await settle();
   const ids = host(w).querySelectorAll('[data-node]').map(n => n.getAttribute('data-node'));
   assert.ok(ids.includes('db:live_fixtures') && ids.includes('db:Database'));
-  const line = host(w).querySelectorAll('line').find(l => /^Backend → live_fixtures/.test(l.textContent));
+  const line = host(w).querySelectorAll('line').find(l => /^Internal API → live_fixtures/.test(l.textContent));
   assert.match(line.textContent, /43 database statements \(writes\)/);
   assert.ok(/api-map-writes/.test(line.getAttribute('class')));
   // Endpoints view: straight from who asked
@@ -179,4 +179,32 @@ test('API Map: Show one page: only it, the endpoints it asks and what they use (
   assert.deepEqual(ids, ['api:POST /api/football/live/game/{id}/lineups', 'ext:GOAL API', 'page:/football/match/{id}']);
   const opts = host(w).querySelectorAll('option').map(o => o.textContent);
   assert.deepEqual(opts, ['Show: Everything', 'Page /bets', 'Page /football/match/{id}', 'Job Live refresh'], 'pages, then jobs');
+});
+
+test('API Map: Overview (the default): hubs UI → Server → Database / GOAL API, details round them; a page lights up its way', async () => {
+  const g = Object.assign({}, GRAPH, {
+    nodes: GRAPH.nodes.concat([{ id: 'db:live_fixtures', type: 'table', label: 'live_fixtures' }, { id: 'db:bets', type: 'table', label: 'bets' },
+      { id: 'page:/bets', type: 'page', label: '/bets', used: true }]),
+    relationships: GRAPH.relationships.concat([
+      { from: 'api:POST /api/football/live/game/{id}/lineups', to: 'db:live_fixtures', type: 'READS', count: 3, errors: 0, avgMs: 0, lastAt: null },
+      { from: 'page:/bets', to: 'db:bets', type: 'READS', count: 2, errors: 0, avgMs: 0, lastAt: null }]) });
+  const w = page({ '/api/debug/calls': g }, {});
+  await settle(); await settle();
+  const ids = host(w).querySelectorAll('[data-node]').map(n => n.getAttribute('data-node'));
+  ['hub:UI', 'hub:Server', 'db:Database', 'ext:GOAL API', 'page:/football/match/{id}', 'db:live_fixtures', 'xroute:ext:GOAL API|/fixtures/{id}/lineups']
+    .forEach(id => assert.ok(ids.includes(id), id));
+  const lines = host(w).querySelectorAll('line.api-map-link').map(l => l.textContent);
+  assert.ok(lines.some(t => /^UI → Internal API: 2 requests/.test(t)), 'the hubs joined, with counts');
+  assert.ok(lines.some(t => /^Internal API → GOAL API: 81 calls/.test(t)));
+  // the match page: its URL, the table and GOAL endpoint that uses, lit; /bets and its table not
+  host(w).querySelectorAll('[data-node]').find(n => n.getAttribute('data-node') === 'page:/football/match/{id}').click();
+  const dim = id => /api-map-dim/.test(host(w).querySelectorAll('[data-node]').find(n => n.getAttribute('data-node') === id).getAttribute('class'));
+  assert.equal(dim('api:POST /api/football/live/game/{id}/lineups'), false);
+  assert.equal(dim('db:live_fixtures'), false);
+  assert.equal(dim('xroute:ext:GOAL API|/fixtures/{id}/lineups'), false);
+  assert.equal(dim('hub:Server'), false);
+  assert.equal(dim('page:/bets'), true);
+  assert.equal(dim('db:bets'), true);
+  assert.equal(dim('xroute:ext:GOAL API|/fixtures/{id}/statistics'), true, 'the job\'s, not this page\'s');
+  assert.match(host(w).querySelector('.api-map-details').textContent, /\/fixtures\/\{id\}\/lineups/);
 });

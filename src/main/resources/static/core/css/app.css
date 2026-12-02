@@ -379,3 +379,6 @@ html[data-bs-theme=dark][data-theme=black] { --theme:#e9ecef !important; --theme
 .api-map-table circle { fill:#378add; } .api-map-database circle { fill:#185fa5; }
 .api-map-key.api-map-table::before { background:#378add; } .api-map-key.api-map-database::before { background:#185fa5; }
 .api-map-reads { stroke:#378add; stroke-opacity:.6; stroke-dasharray:4 4; } .api-map-writes { stroke:#378add; stroke-opacity:.8; }
+/* the overview: hubs (UI, Server, Database, each external API) big and bold, their details small round them */
+.api-map-hub circle { fill:var(--theme); } .api-map-hub text, .api-map-database text, .api-map-external text { font-weight:600; font-size:13px; }
+.api-map-spoke { stroke:var(--bs-border-color); stroke-width:1; }
