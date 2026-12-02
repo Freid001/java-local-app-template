@@ -176,3 +176,9 @@ test('every part of the UI kit is loaded on the pages (core/fragments.html) and 
   const w = require('./load-scripts').load(['ui.js']);
   ['card', 'table', 'modal', 'toggle', 'chart', 'badge', 'button', 'profile'].forEach(n => assert.strictEqual(typeof w.UI[n], 'function', 'UI.' + n));
 });
+
+test('tabs in card and pop-up headers (and pop-up bodies) have a little space between them, like the top menu', () => {
+  const css = read('static/core/css/app.css');
+  assert.match(css, /\.card-header \.nav-pills, \.modal-header \.nav-pills, \.ui-body-tabs \{ gap:\.25rem; \}/);
+  assert.match(read('templates/core/fragments.html'), /navbar-nav flex-row gap-1 site-nav/, 'the top menu\'s (gap-1: .25rem)');
+});

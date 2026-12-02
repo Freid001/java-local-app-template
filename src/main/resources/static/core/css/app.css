@@ -8,6 +8,8 @@ html { color-scheme: light; }
 .card-header .nav-pills, .modal-header .nav-pills { --bs-nav-link-color:rgba(var(--theme-text-rgb),.8); --bs-nav-link-hover-color:var(--theme-text);
   --bs-nav-pills-link-active-bg:rgba(var(--theme-text-rgb),.2); --bs-nav-pills-link-active-color:var(--theme-text); }
 .card-header .nav-pills .nav-link:not(.active):hover, .modal-header .nav-pills .nav-link:not(.active):hover { background:rgba(var(--theme-text-rgb),.1); }
+/* a little space between tabs (card and pop-up headers, pop-up bodies), like the top menu's: hovering one doesn't run into the next */
+.card-header .nav-pills, .modal-header .nav-pills, .ui-body-tabs { gap:.25rem; }
 .btn-theme { --bs-btn-color:var(--theme-text); --bs-btn-bg:var(--theme); --bs-btn-border-color:var(--theme);
              --bs-btn-hover-color:var(--theme-text); --bs-btn-hover-bg:var(--theme-hover); --bs-btn-hover-border-color:var(--theme-hover);
              --bs-btn-active-color:var(--theme-text); --bs-btn-active-bg:var(--theme-hover); --bs-btn-active-border-color:var(--theme-hover);
