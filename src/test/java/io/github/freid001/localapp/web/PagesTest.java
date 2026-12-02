@@ -157,8 +157,15 @@ class PagesTest {
                 // a declared setting: its General row, with its note
                 .contains("id=\"setting-autosave\"").contains(">Autosave<").contains("Saves notes as you type.");
         assertThat(get("/api/settings").body()).contains("\"appSettings\"").contains("\"key\":\"autosave\"");
-        // the trace (Tracing): a request's database and external calls in its Server-Timing header (DevTools)
+        // the trace (Tracing): off until switched on in Settings → Debugging; then a request's database and external
+        // calls are in its Server-Timing header (DevTools: Network → a request → Timing)
+        assertThat(get("/api/settings").headers().firstValue("Server-Timing")).as("Request Tracing off").isEmpty();
+        assertThat(settings).contains("id=\"setting-request-tracing\"").contains("Server Timing").contains("app.log");
+        assertThat(get("/api/settings").body()).contains("\"key\":\"request-tracing\"");
+        assertThat(post("/api/settings/app/request-tracing?value=on", "").body()).contains("\"value\":true");
         assertThat(get("/api/settings").headers().firstValue("Server-Timing").orElse("")).contains("db-1;dur=");
+        assertThat(post("/api/settings/app/request-tracing?value=off", "").body()).contains("\"value\":false");
+        assertThat(get("/api/settings").headers().firstValue("Server-Timing")).as("off again").isEmpty();
         assertThat(get("/actuator/health").statusCode()).as("actuator: only health").isEqualTo(200);
         assertThat(get("/actuator/env").statusCode()).isEqualTo(404);
         // errors are ProblemDetails (ApiErrors)
@@ -174,7 +181,7 @@ class PagesTest {
         assertThat(get("/swagger-ui/index.html").statusCode()).isEqualTo(200);
         assertThat(settings).contains("id=\"apiDocs\"").contains("href=\"/swagger-ui.html\"");
         assertThat(post("/api/settings/app/autosave?value=off", "").body()).contains("\"value\":false");
-        assertThat(get("/api/settings").body()).contains("\"value\":false");
+        assertThat(get("/api/settings").body()).containsPattern("\"key\":\"autosave\"[^}]*\"value\":false");
         assertThat(notes).contains("/core/js/inspect.js");
         // the template's Templates and Components pages: in the app too, but not in its menu
         assertThat(get("/ui/templates").body()).contains("id=\"templates\"").contains("/core/js/gallery.js");

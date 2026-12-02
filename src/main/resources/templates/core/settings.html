@@ -36,6 +36,15 @@
                             See them all: <a class="link-secondary" href="/ui/templates" target="_blank" rel="noopener">Templates</a> · <a class="link-secondary" href="/ui/components" target="_blank" rel="noopener">Components</a></div></td>
                 </tr>
                 <tr th:if="${debugTools}">
+                    <td class="text-nowrap fw-semibold">Request Tracing</td>
+                    <td><div id="setting-request-tracing"></div>
+                        <div class="text-muted small mt-1">For building the app: how long each request spends in the database and outside APIs. Leave it off normally.
+                            Names and times only, never the SQL, values or keys.
+                            <br>Pages and their requests: in the browser, press <kbd>F12</kbd> → Network → click a request → Timing → Server Timing.
+                            <br>Background work (live refreshes, Refresh Matches...): no browser request, so in the app's log as "Trace:" lines
+                            (<code th:text="${logFile}">app.log</code>).</div></td>
+                </tr>
+                <tr th:if="${debugTools}">
                     <td class="text-nowrap fw-semibold">API Docs</td>
                     <td><a class="btn btn-sm btn-outline-theme" id="apiDocs" href="/swagger-ui.html" target="_blank" rel="noopener">Open API Docs</a>
                         <div class="text-muted small mt-1">For building the app: every /api/... URL the pages get their data from, what it takes and answers, and a button to try each one (Swagger UI).</div></td>

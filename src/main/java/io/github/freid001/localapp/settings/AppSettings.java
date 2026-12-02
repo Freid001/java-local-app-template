@@ -45,6 +45,17 @@ public class AppSettings implements SettingsValues {
         declared.forEach(a -> this.declared.put(a.key(), a));
     }
 
+    private org.springframework.context.ApplicationEventPublisher events;
+
+    @Autowired(required = false)
+    public void setEvents(org.springframework.context.ApplicationEventPublisher events) {
+        this.events = events;
+    }
+
+    /** Published when a setting is changed on the page (POST /api/settings/app/{key}). */
+    public record Changed(String key) {
+    }
+
     /** Their defaults, as the template's (so a new database and Reset Default Settings save them). */
     @Component
     public static class Defaults implements SettingsDefaults {
@@ -146,6 +157,9 @@ public class AppSettings implements SettingsValues {
     @ResponseBody
     public ResponseEntity<String> change(@PathVariable String key, @RequestParam(defaultValue = "") String value) {
         set(key, value);
+        if (events != null) {
+            events.publishEvent(new Changed(key));   // whatever keeps it in memory reads it again
+        }
         return Json.ok(Map.of("key", key, "value", valueOf(of(key))));
     }
 

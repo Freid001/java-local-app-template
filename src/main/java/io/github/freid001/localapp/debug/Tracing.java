@@ -51,6 +51,8 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
     private static final Logger log = LoggerFactory.getLogger(Tracing.class);
     /** The observation ApiCalls.job makes (its job's name in the "job" key). */
     static final String JOB = "local-app.job";
+    /** Settings → Debugging → Request Tracing (DebugSettings): Off, nothing's traced. */
+    public static final String SETTING = "request-tracing";
 
     // (looked up once the app's beans are made: Spring adds this handler to the registry itself, so asking for the
     // registry while it's being made would go round in a circle)
@@ -59,8 +61,47 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
     private final boolean internal, external, database, tableNames;
 
     @org.springframework.beans.factory.annotation.Autowired
-    public Tracing(org.springframework.beans.factory.ObjectProvider<ObservationRegistry> registries, DebugProperties debug) {
+    public Tracing(org.springframework.beans.factory.ObjectProvider<ObservationRegistry> registries, DebugProperties debug,
+                   org.springframework.beans.factory.ObjectProvider<io.github.freid001.localapp.settings.AppSettings> appSettings) {
         this(registries, debug.traceInternalApi(), debug.traceExternalApi(), debug.traceDatabase());
+        this.appSettings = appSettings;
+    }
+
+    // ---------------------------------------------------------------- on or off (Settings → Debugging)
+
+    private org.springframework.beans.factory.ObjectProvider<io.github.freid001.localapp.settings.AppSettings> appSettings;   // (tests: none, always on)
+    private volatile Boolean on;     // the setting, as last read
+    private volatile long onReadAt;
+
+    /** Request Tracing switched on (read again when it's changed, after Reset Default Settings, and every 30 seconds). */
+    boolean on() {
+        if (appSettings == null) {
+            return true;
+        }
+        Boolean v = on;
+        if (v == null || System.nanoTime() - onReadAt > 30_000_000_000L) {
+            try {
+                var s = appSettings.getIfAvailable();
+                v = s != null && s.isOn(SETTING);
+            } catch (RuntimeException e) {
+                v = false;   // no storage yet (Setup)
+            }
+            on = v;
+            onReadAt = System.nanoTime();
+        }
+        return v;
+    }
+
+    @org.springframework.context.event.EventListener
+    public void settingChanged(io.github.freid001.localapp.settings.AppSettings.Changed e) {
+        if (SETTING.equals(e.key())) {
+            on = null;
+        }
+    }
+
+    @org.springframework.context.event.EventListener
+    public void settingsReset(io.github.freid001.localapp.settings.SettingsController.SettingsReset e) {
+        on = null;
     }
 
     Tracing(org.springframework.beans.factory.ObjectProvider<ObservationRegistry> registries,
@@ -157,6 +198,9 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
 
     @Override
     public void onStart(Observation.Context context) {
+        if (!on()) {
+            return;   // switched off in Settings: no trace, no header, no log line
+        }
         if (context instanceof ServerRequestObservationContext s) {   // a request: a page drawn, or one of our URLs
             HttpServletRequest r = s.getCarrier();
             if (internal && r != null && traced(r)) {

@@ -70,6 +70,12 @@ public class PageModel {
     }
 
     /** Set up: the menu shows the app's pages (a new user only gets Setup). */
+    /** Where the app's log is (a desktop start; otherwise the console it runs in): Request Tracing's note. */
+    @ModelAttribute("logFile")
+    public String logFile() {
+        return io.github.freid001.localapp.desktop.DesktopMode.logFile(app).toString();
+    }
+
     /** The debug tools are on (local-app.debug.tools): Settings' Debugging tab links the API docs. */
     @ModelAttribute("debugTools")
     public boolean debugTools() {
