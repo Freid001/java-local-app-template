@@ -11,7 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import io.github.freid001.localapp.store.Store;
 
-/** The API Map carries on after a restart (saved in api_map), and Clear empties the saved one too. */
+/** The API Map carries on after a restart (saved in api_map_links), and Clear empties the saved one too. */
 class ApiCallsSaverTest {
 
     @TempDir

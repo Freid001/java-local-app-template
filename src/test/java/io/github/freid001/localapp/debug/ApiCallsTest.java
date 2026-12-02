@@ -124,4 +124,21 @@ class ApiCallsTest {
                 .containsExactlyInAnyOrder("page:/football → api:GET /api/football/teams/{tournament}",
                         "api:GET /api/football/teams/{tournament} → ext:GOAL API");
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void databaseStatementsLinkWhoeverAsksToTheTablesTheyReadOrWrite() {
+        ApiCalls.job("Live refresh", () -> {
+            ApiCalls.db("SELECT g.id FROM games g JOIN teams t ON t.id = g.home_team_id WHERE g.id = ?", false);
+            ApiCalls.db("INSERT INTO refreshes (name, finished_at) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET finished_at = excluded.finished_at", true);
+            ApiCalls.db("DELETE FROM live_points WHERE game_id IN (SELECT id FROM games)", true);
+        });
+        ApiCalls.quietly(() -> ApiCalls.db("SELECT * FROM api_map_links", false));   // (the map saving itself: not noted)
+        List<Map<String, Object>> rels = (List<Map<String, Object>>) ApiCalls.graph().get("relationships");
+        assertThat(rels).extracting(r -> r.get("from") + " " + r.get("type") + " " + r.get("to"))
+                .containsExactlyInAnyOrder("job:Live refresh READS db:games", "job:Live refresh READS db:teams",
+                        "job:Live refresh WRITES db:refreshes", "job:Live refresh WRITES db:live_points");
+        assertThat((List<Map<String, Object>>) ApiCalls.graph().get("nodes")).extracting(n -> n.get("id") + " " + n.get("type"))
+                .contains("db:games table", "db:refreshes table").doesNotContain("db:set table", "db:api_map_links table");
+    }
 }

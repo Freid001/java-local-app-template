@@ -81,6 +81,48 @@ public final class ApiCalls {
         add(from, to, "CALLS", route(path), status, ms);
     }
 
+    // ---------------------------------------------------------------- the database
+
+    private static final Pattern TABLE = Pattern.compile("(?i)\\b(?:FROM|JOIN|INTO|UPDATE)\\s+([A-Za-z_][A-Za-z0-9_]*)");
+    private static final ThreadLocal<Boolean> QUIET = new ThreadLocal<>();
+
+    /**
+     * A statement on the app's database (Store): each table it reads (SELECT) or writes (INSERT, UPDATE, DELETE),
+     * linked to whoever's asking now, as "db:table". Only table names: never the data.
+     */
+    public static void db(String sql, boolean write) {
+        if (Boolean.TRUE.equals(QUIET.get()) || sql == null) {
+            return;
+        }
+        String from = SOURCE.get() != null ? SOURCE.get() : "job:Thread " + Thread.currentThread().getName();
+        java.util.regex.Matcher m = TABLE.matcher(sql);
+        java.util.Set<String> tables = new java.util.LinkedHashSet<>();
+        while (m.find()) {
+            String t = m.group(1).toLowerCase(java.util.Locale.ROOT);
+            if (!t.startsWith("sqlite_") && !java.util.Set.of("select", "set", "values", "where").contains(t)) {   // (ON CONFLICT ... DO UPDATE SET)
+                tables.add(t);
+            }
+        }
+        boolean first = true;
+        for (String t : tables) {
+            node(from, from.startsWith("job:") ? "job" : "endpoint");
+            node("db:" + t, "table");
+            // the statement's own table is written; any it reads from (INSERT ... SELECT FROM x) are read
+            add(from, "db:" + t, write && first ? "WRITES" : "READS", null, 200, 0);
+            first = false;
+        }
+    }
+
+    /** Work whose database use isn't noted (the map saving itself). */
+    static void quietly(Runnable work) {
+        QUIET.set(true);
+        try {
+            work.run();
+        } finally {
+            QUIET.remove();
+        }
+    }
+
     /** A page asking one of our endpoints (ApiCallsFilter). */
     static void request(String page, String endpoint, int status, long ms) {
         node(page, "page");
@@ -93,7 +135,7 @@ public final class ApiCalls {
     }
 
     private static void add(String from, String to, String type, String route, int status, long ms) {
-        Link l = LINKS.computeIfAbsent(from + "|" + to + "|" + route, k -> new Link(from, to, type, route));
+        Link l = LINKS.computeIfAbsent(from + "|" + to + "|" + route + "|" + type, k -> new Link(from, to, type, route));
         synchronized (l) {
             l.count++;
             l.totalMs += ms;
@@ -270,7 +312,7 @@ public final class ApiCalls {
         for (Link l : LINKS.values()) {
             synchronized (l) {
                 String from = asPage.apply(l.from), to = asPage.apply(l.to);
-                Link m = merged.computeIfAbsent(from + "|" + to + "|" + l.route, k -> new Link(from, to, l.type, l.route));
+                Link m = merged.computeIfAbsent(from + "|" + to + "|" + l.route + "|" + l.type, k -> new Link(from, to, l.type, l.route));
                 m.count += l.count;
                 m.errors += l.errors;
                 m.totalMs += l.totalMs;
@@ -327,7 +369,7 @@ public final class ApiCalls {
             node(r.from(), r.fromType());
             node(r.to(), r.toType());
             String route = r.route().isEmpty() ? null : r.route();
-            Link l = LINKS.computeIfAbsent(r.from() + "|" + r.to() + "|" + route, k -> new Link(r.from(), r.to(), r.type(), route));
+            Link l = LINKS.computeIfAbsent(r.from() + "|" + r.to() + "|" + route + "|" + r.type(), k -> new Link(r.from(), r.to(), r.type(), route));
             synchronized (l) {
                 l.count += r.count();
                 l.errors += r.errors();

@@ -142,3 +142,23 @@ test('API Map: Flow (the default): page → our URL → Backend → external URL
   assert.ok(lines.some(t => /^\/fixtures\/date\/\{date\} → GOAL API: 41 calls/.test(t)));
   assert.ok(lines.some(t => /^Live refresh → Backend/.test(t)), 'the job into the Backend');
 });
+
+test('API Map: the database: who reads or writes which table (Flow: Backend → table → Database)', async () => {
+  const g = Object.assign({}, GRAPH, {
+    nodes: GRAPH.nodes.concat([{ id: 'db:live_fixtures', type: 'table', label: 'live_fixtures' }]),
+    relationships: GRAPH.relationships.concat([
+      { from: 'job:Live refresh', to: 'db:live_fixtures', type: 'WRITES', count: 40, errors: 0, avgMs: 0, lastAt: null },
+      { from: 'api:POST /api/football/live/game/{id}/lineups', to: 'db:live_fixtures', type: 'READS', count: 3, errors: 0, avgMs: 0, lastAt: null }]) });
+  const w = page({ '/api/debug/calls': g }, {});
+  await settle(); await settle();
+  const ids = host(w).querySelectorAll('[data-node]').map(n => n.getAttribute('data-node'));
+  assert.ok(ids.includes('db:live_fixtures') && ids.includes('db:Database'));
+  const line = host(w).querySelectorAll('line').find(l => /^Backend → live_fixtures/.test(l.textContent));
+  assert.match(line.textContent, /43 database statements \(writes\)/);
+  assert.ok(/api-map-writes/.test(line.getAttribute('class')));
+  // Endpoints view: straight from who asked
+  const e = page({ '/api/debug/calls': g });
+  await settle(); await settle();
+  const reads = host(e).querySelectorAll('line').find(l => /lineups → live_fixtures/.test(l.textContent));
+  assert.ok(/api-map-reads/.test(reads.getAttribute('class')), 'reads: dashed');
+});

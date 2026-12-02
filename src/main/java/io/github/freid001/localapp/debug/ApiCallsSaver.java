@@ -15,7 +15,7 @@ import io.github.freid001.localapp.store.Store;
 import jakarta.annotation.PreDestroy;
 
 /**
- * Keeps the API Map across restarts (table api_map): what was saved is read back at the start, and what's noted is
+ * Keeps the API Map across restarts (table api_map_links): what was saved is read back at the start, and what's noted is
  * saved every 30 seconds and when the app stops. So the map fills in over time, as the app is used, rather than
  * starting empty each time. Clear empties it. (Only paths, counts and times: no keys, queries or bodies.)
  */
@@ -39,8 +39,12 @@ public class ApiCallsSaver {
     }
 
     void load() {
+        ApiCalls.quietly(this::read);
+    }
+
+    private void read() {
         try {
-            List<ApiCalls.Saved> rows = store.query("SELECT * FROM api_map", rs -> new ApiCalls.Saved(rs.getString("from_node"),
+            List<ApiCalls.Saved> rows = store.query("SELECT * FROM api_map_links", rs -> new ApiCalls.Saved(rs.getString("from_node"),
                     rs.getString("to_node"), rs.getString("route"), rs.getString("type"), rs.getString("from_type"),
                     rs.getString("to_type"), rs.getLong("count"), rs.getLong("errors"), rs.getLong("total_ms"),
                     rs.getString("last_at"), rs.getInt("last_status")));
@@ -53,12 +57,16 @@ public class ApiCallsSaver {
 
     /** Writes what's noted over what was saved (the counts so far, all in one go). */
     public void save() {
+        ApiCalls.quietly(this::write);
+    }
+
+    private void write() {
         try {
             List<ApiCalls.Saved> rows = ApiCalls.saved();
             store.transaction(() -> {
-                store.update("DELETE FROM api_map");
+                store.update("DELETE FROM api_map_links");
                 for (ApiCalls.Saved r : rows) {
-                    store.update("INSERT INTO api_map (from_node, to_node, route, type, from_type, to_type, count, errors, total_ms, "
+                    store.update("INSERT INTO api_map_links (from_node, to_node, route, type, from_type, to_type, count, errors, total_ms, "
                             + "last_at, last_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", r.from(), r.to(), r.route(), r.type(),
                             r.fromType(), r.toType(), r.count(), r.errors(), r.totalMs(), r.lastAt(), r.lastStatus());
                 }
