@@ -23,9 +23,11 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 public class ApiCallsController {
 
     private final ApplicationContext context;
+    private final ApiCallsSaver saver;
 
-    public ApiCallsController(ApplicationContext context) {
+    public ApiCallsController(ApplicationContext context, ApiCallsSaver saver) {
         this.context = context;
+        this.saver = saver;
     }
 
     @GetMapping("/api/debug/calls")
@@ -35,7 +37,7 @@ public class ApiCallsController {
 
     @PostMapping("/api/debug/calls/clear")
     public Map<String, Object> clear() {
-        ApiCalls.clear();
+        saver.clear();   // the saved map too
         return ApiCalls.graph(pages());
     }
 

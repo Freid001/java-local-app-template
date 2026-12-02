@@ -275,6 +275,50 @@ public final class ApiCalls {
         return out;
     }
 
+    /** One relationship as saved (ApiCallsSaver): its nodes' types too. */
+    public record Saved(String from, String to, String route, String type, String fromType, String toType,
+                        long count, long errors, long totalMs, String lastAt, int lastStatus) {
+    }
+
+    /** Everything noted, to save. */
+    public static List<Saved> saved() {
+        List<Saved> out = new ArrayList<>();
+        for (Link l : LINKS.values()) {
+            synchronized (l) {
+                out.add(new Saved(l.from, l.to, l.route == null ? "" : l.route, l.type, NODE_TYPES.getOrDefault(l.from, "endpoint"),
+                        NODE_TYPES.getOrDefault(l.to, "external"), l.count, l.errors, l.totalMs, String.valueOf(l.lastAt), l.lastStatus));
+            }
+        }
+        return out;
+    }
+
+    /** What was saved before the app last stopped, added to what's noted since (at the start: the map carries on). */
+    public static void load(List<Saved> rows, Instant savedSince) {
+        for (Saved r : rows) {
+            node(r.from(), r.fromType());
+            node(r.to(), r.toType());
+            String route = r.route().isEmpty() ? null : r.route();
+            Link l = LINKS.computeIfAbsent(r.from() + "|" + r.to() + "|" + route, k -> new Link(r.from(), r.to(), r.type(), route));
+            synchronized (l) {
+                l.count += r.count();
+                l.errors += r.errors();
+                l.totalMs += r.totalMs();
+                Instant at = r.lastAt() == null || "null".equals(r.lastAt()) ? null : Instant.parse(r.lastAt());
+                if (l.lastAt == null || at != null && at.isAfter(l.lastAt)) {
+                    l.lastAt = at;
+                    l.lastStatus = r.lastStatus();
+                }
+            }
+        }
+        if (savedSince != null && savedSince.isBefore(since)) {
+            since = savedSince;
+        }
+    }
+
+    public static Instant since() {
+        return since;
+    }
+
     /** Starts the map again (its Clear button). */
     public static void clear() {
         LINKS.clear();

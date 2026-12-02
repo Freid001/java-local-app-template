@@ -46,10 +46,13 @@ public class Store implements AutoCloseable {
             PRIMARY KEY (setting, value));
         CREATE TABLE IF NOT EXISTS refreshes (name TEXT PRIMARY KEY, finished_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS api_usage (api TEXT PRIMARY KEY, call_limit TEXT, remaining TEXT, resets TEXT, checked_at TEXT);
+        CREATE TABLE IF NOT EXISTS api_map (from_node TEXT NOT NULL, to_node TEXT NOT NULL, route TEXT NOT NULL, type TEXT NOT NULL,
+            from_type TEXT NOT NULL, to_type TEXT NOT NULL, count INTEGER NOT NULL, errors INTEGER NOT NULL, total_ms INTEGER NOT NULL,
+            last_at TEXT, last_status INTEGER, PRIMARY KEY (from_node, to_node, route));
         """;
 
-    /** What Clear Data always keeps: the settings (API keys too) and today's API call counts. */
-    static final List<String> KEPT_ON_CLEAR = List.of("settings", "setting_values", "api_usage");
+    /** What Clear Data always keeps: the settings (API keys too), today's API call counts and the API Map. */
+    static final List<String> KEPT_ON_CLEAR = List.of("settings", "setting_values", "api_usage", "api_map");
 
     /** The app's schema version the code expects: 1 + its migrations. */
     public int currentVersion() {

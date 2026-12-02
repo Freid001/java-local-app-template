@@ -50,7 +50,7 @@ class StoreTest {
             assertThat(s.currentVersion()).isEqualTo(1);
         }
         try (Store s = new Store(tmp.resolve("b.db"))) {   // an app with no tables of its own
-            assertThat(tables(s)).containsExactlyInAnyOrder("settings", "setting_values", "refreshes", "api_usage");
+            assertThat(tables(s)).containsExactlyInAnyOrder("settings", "setting_values", "refreshes", "api_usage", "api_map");
         }
     }
 
@@ -120,7 +120,7 @@ class StoreTest {
             assertThat(s.first("SELECT value FROM settings WHERE name = 'theme'", rs -> rs.getString(1))).contains("green");
             assertThat(s.usage("some-api")).isPresent();
             assertThat(seen).contains("notes", "tags");
-            assertThat(s.keptOnClear()).containsExactly("settings", "setting_values", "api_usage", "tags");
+            assertThat(s.keptOnClear()).containsExactly("settings", "setting_values", "api_usage", "api_map", "tags");
         }
     }
 

@@ -22,7 +22,7 @@ public class ApiCallsFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String uri = request.getRequestURI();
-        return !uri.startsWith("/api/") || uri.startsWith("/api/debug/");
+        return !uri.startsWith("/api/") || uri.startsWith("/api/debug/") || pageOf(request).startsWith("page:/ui/");   // (nor the template's own pages: the API Map, Templates...)
     }
 
     @Override
