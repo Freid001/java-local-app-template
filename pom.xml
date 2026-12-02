@@ -42,6 +42,12 @@
       <artifactId>spring-boot-starter-actuator</artifactId>
       <version>${spring.boot.version}</version>
     </dependency>
+    <!-- RestClient.Builder (Spring Boot 4 has it in its own starter): the apps' API clients are built from it -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-restclient</artifactId>
+      <version>${spring.boot.version}</version>
+    </dependency>
     <!-- API docs (OpenAPI): /swagger-ui.html lists the app's /api/... URLs and tries them. A debug tool: off with
          local-app.debug.tools: false. springdoc is a community project (not Spring's own): agreed as the exception -->
     <dependency>
