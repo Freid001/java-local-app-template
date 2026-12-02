@@ -36,6 +36,9 @@ test('API Map: one external node, a job\'s routes to it drawn as one line with t
   assert.ok(job, 'its total on hover');
   assert.ok(/api-map-calls/.test(job.getAttribute('class')) && /api-map-errors/.test(job.getAttribute('class')));
   assert.ok(/api-map-requests/.test(lines.find(l => /request/.test(l.textContent)).getAttribute('class')), 'page → our endpoint: dashed');
+  assert.ok(lines.every(l => l.getAttribute('stroke-width') === '1'), 'external calls as thin as the dashed lines (solid)');
+  const routes = m.querySelectorAll('.api-map-route').map(t => t.textContent);
+  assert.ok(routes.some(t => /\/fixtures\/\{id\}\/statistics ×38/.test(t) && /\/fixtures\/date\/\{date\} ×41/.test(t)), 'the routes on the line');
   job.click();
   const details = m.querySelector('.api-map-details').textContent;
   assert.match(details, /Live refresh → GOAL API/);

@@ -59,14 +59,23 @@ var ApiMap = (function () {
     var by = {};
     nodes.forEach(function (n) { by[n.id] = n; });
     var links = linksOf(g).filter(function (l) { return by[l.from] && by[l.to]; });
-    var max = Math.max.apply(null, [1].concat(links.map(function (l) { return costly(l) ? l.count : 0; })));
     links.forEach(function (l) {
       l.line = svgEl('line', { 'class': 'api-map-link ' + (costly(l) ? 'api-map-calls' : 'api-map-requests') + (l.errors ? ' api-map-errors' : ''),
-        'stroke-width': costly(l) ? String(1 + 5 * Math.sqrt(l.count / max)) : '1', 'marker-end': 'url(#apiMapArrow)' });
+        'stroke-width': '1', 'marker-end': 'url(#apiMapArrow)' });   // (external calls: solid; our own data: dashed)
       l.line.appendChild(svgEl('title')).textContent = by[l.from].label + ' → ' + by[l.to].label + ': ' + l.count +
         (costly(l) ? ' call' + (l.count === 1 ? '' : 's') : ' request' + (l.count === 1 ? '' : 's') + ' (no external call of its own)');
       l.line.addEventListener('click', function (e) { e.stopPropagation(); focus(null); onPick({ link: l, by: by }); });
       edgeLayer.appendChild(l.line);
+      // an external call's routes written along its line ("/fixtures/{id}/statistics ×38"), one under another
+      if (costly(l)) {
+        l.label = svgEl('text', { 'class': 'api-map-route', 'text-anchor': 'middle' });
+        l.routes.forEach(function (r, i) {
+          var t = svgEl('tspan', { dy: i ? '1.2em' : '0' });
+          t.textContent = (r.route || '') + ' ×' + r.count;
+          l.label.appendChild(t);
+        });
+        edgeLayer.appendChild(l.label);
+      }
     });
     var focused = null;
     function focus(n) {
@@ -80,6 +89,9 @@ var ApiMap = (function () {
           return (l.from === focused.id && l.to === x.id) || (l.to === focused.id && l.from === x.id);
         });
         x.g.classList.toggle('api-map-dim', !on);
+      });
+      links.forEach(function (l) {
+        if (l.label) l.label.classList.toggle('api-map-dim', focused && l.from !== focused.id && l.to !== focused.id);
       });
     }
     var drag = null, alpha = 1, moved = false;
@@ -135,6 +147,11 @@ var ApiMap = (function () {
         var r = (t.type === 'external' ? 13 : 9) + 4;
         l.line.setAttribute('x1', s.x); l.line.setAttribute('y1', s.y);
         l.line.setAttribute('x2', t.x - dx / d * r); l.line.setAttribute('y2', t.y - dy / d * r);
+        if (l.label) {   // at the line's middle, a little above it
+          var mx = (s.x + t.x) / 2, my = (s.y + t.y) / 2 - 6 - (l.routes.length - 1) * 7;
+          l.label.setAttribute('x', Math.round(mx)); l.label.setAttribute('y', Math.round(my));
+          Array.prototype.forEach.call(l.label.childNodes, function (ts) { ts.setAttribute('x', Math.round(mx)); });
+        }
       });
       nodes.forEach(function (n) { n.g.setAttribute('transform', 'translate(' + Math.round(n.x) + ',' + Math.round(n.y) + ')'); });
     }
@@ -201,7 +218,7 @@ var ApiMap = (function () {
       App.getJson('/api/debug/calls/clear', { method: 'POST' }).then(function (g) { show(g, true); });
     } });
     ['page', 'job', 'endpoint', 'external'].forEach(function (t) { legend.appendChild(el('span', 'api-map-key api-map-' + t, NAMES[t])); });
-    legend.appendChild(el('span', 'text-muted small', 'thick orange: external calls · dashed: our own data only · hollow: a page not opened yet'));
+    legend.appendChild(el('span', 'text-muted small', 'orange: external calls (their routes on the line) · dashed: our own data only · hollow: a page not opened yet'));
     var bar = el('div', 'd-flex flex-wrap align-items-center gap-2 mb-2', [since, el('span', 'me-auto'), liveToggle, refresh, clear]);
     host.replaceChildren(bar, legend, area, below);
     below.appendChild(details(null));
