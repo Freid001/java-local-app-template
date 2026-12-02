@@ -13,7 +13,7 @@ var ApiMap = (function () {
     return Array.isArray(content) ? UI._core.fill(UI._core.el(tag, cls), content) : UI._core.el(tag, cls, content);
   }
   var COLUMN = { page: 0.12, job: 0.12, endpoint: 0.5, external: 0.88 };
-  var NAMES = { page: 'Page', job: 'Background job', endpoint: 'Our endpoint', external: 'External API' };
+  var NAMES = { page: 'Page', job: 'Background job', endpoint: 'Our endpoint', server: 'Backend', xroute: 'External URL', external: 'External API' };
 
   function svgEl(tag, attrs) {
     var n = document.createElementNS(NS, tag);
@@ -59,6 +59,53 @@ var ApiMap = (function () {
     return { since: g.since, nodes: nodes, relationships: Object.keys(by).map(function (k) { return by[k]; }) };
   }
 
+  /**
+   * The flow view, left to right: page → our URL → Backend → external URL → external API (background jobs into the
+   * Backend too). Each step's own node; lines with counts.
+   */
+  function flow(g) {
+    var BACKEND = 'app:Backend', nodes = [], seen = {}, by = {};
+    function node(id, type, label, col, used) {
+      if (seen[id]) return;
+      seen[id] = true;
+      nodes.push({ id: id, type: type, label: label, col: col, used: used !== false });
+    }
+    function link(from, to, type, r) {
+      var k = from + '|' + to;
+      var x = by[k] || (by[k] = { from: from, to: to, type: type, count: 0, errors: 0, ms: 0, avgMs: 0, lastAt: null });
+      x.ms += (r.avgMs || 0) * r.count;
+      x.count += r.count;
+      x.errors += r.errors;
+      x.avgMs = x.count ? Math.round(x.ms / x.count) : 0;
+      if (!x.lastAt || (r.lastAt && r.lastAt > x.lastAt)) x.lastAt = r.lastAt;
+    }
+    var types = {};
+    (g.nodes || []).forEach(function (n) {
+      types[n.id] = n;
+      if (n.type === 'page') node(n.id, 'page', n.label, 0.06, n.used);
+    });
+    (g.relationships || []).forEach(function (r) {
+      var from = types[r.from] || {}, to = types[r.to] || {};
+      if (r.type === 'REQUESTS') {
+        node(r.from, 'page', from.label || r.from, 0.06);
+        node(r.to, 'endpoint', to.label || r.to, 0.28);
+        node(BACKEND, 'server', 'Backend', 0.5);
+        link(r.from, r.to, 'REQUESTS', r);
+        link(r.to, BACKEND, 'REQUESTS', r);
+      } else {
+        var url = 'xroute:' + r.to + '|' + r.route;
+        node(r.from, from.type === 'job' ? 'job' : 'endpoint', from.label || r.from, 0.28);
+        node(BACKEND, 'server', 'Backend', 0.5);
+        node(url, 'xroute', r.route, 0.72);
+        node(r.to, 'external', to.label || r.to, 0.94);
+        if (from.type === 'job') link(r.from, BACKEND, 'REQUESTS', r);
+        link(BACKEND, url, 'CALLS', r);
+        link(url, r.to, 'CALLS', r);
+      }
+    });
+    return { since: g.since, nodes: nodes, relationships: Object.keys(by).map(function (k) { return by[k]; }) };
+  }
+
   /** How many external calls a link stands for (a REQUESTS link: none of its own). */
   function costly(l) { return l.type === 'CALLS'; }
 
@@ -77,8 +124,8 @@ var ApiMap = (function () {
     svg.append(edgeLayer, nodeLayer);
     var nodes = (g.nodes || []).map(function (n, i) {
       var was = kept[n.id];   // drawn again (a live update): where it was, so nothing jumps
-      return { id: n.id, type: n.type, label: n.label, used: n.used !== false,
-        x: was ? was.x : W * (COLUMN[n.type] || 0.5) + (i % 3 - 1) * 20, y: was ? was.y : 40 + (i * 67) % (H - 80), vx: 0, vy: 0 };
+      return { id: n.id, type: n.type, label: n.label, used: n.used !== false, col: n.col || COLUMN[n.type] || 0.5,
+        x: was ? was.x : W * (n.col || COLUMN[n.type] || 0.5) + (i % 3 - 1) * 20, y: was ? was.y : 40 + (i * 67) % (H - 80), vx: 0, vy: 0 };
     });
     var settled = nodes.length && nodes.every(function (n) { return kept[n.id]; });
     var by = {};
@@ -124,8 +171,9 @@ var ApiMap = (function () {
       n.g = svgEl('g', { 'class': 'api-map-node api-map-' + n.type + (n.used ? '' : ' api-map-unused') });
       n.g.setAttribute('data-node', n.id);
       if (!n.used) n.g.appendChild(svgEl('title')).textContent = n.label + ': not opened since the app started';
-      n.g.appendChild(svgEl('circle', { r: n.type === 'external' ? '13' : '9' }));
-      var t = svgEl('text', { y: n.type === 'external' ? '28' : '23', 'text-anchor': 'middle' });
+      var big = n.type === 'external' || n.type === 'server';
+      n.g.appendChild(svgEl('circle', { r: big ? '13' : n.type === 'xroute' ? '7' : '9' }));
+      var t = svgEl('text', { y: big ? '28' : '23', 'text-anchor': 'middle' });
       t.textContent = n.label;
       n.g.appendChild(t);
       n.g.addEventListener('pointerdown', function (e) { drag = n; moved = false; n.fixed = true; if (n.g.setPointerCapture) n.g.setPointerCapture(e.pointerId); });
@@ -157,7 +205,7 @@ var ApiMap = (function () {
         s.vx += dx / d * f; s.vy += dy / d * f; t.vx -= dx / d * f; t.vy -= dy / d * f;
       });
       nodes.forEach(function (n) {
-        n.vx += (W * (COLUMN[n.type] || 0.5) - n.x) * 0.03;   // each kind keeps to its column: pages, ours, theirs
+        n.vx += (W * n.col - n.x) * 0.03;   // each kind keeps to its column: pages, ours, theirs
         if (n.fixed) { n.vx = n.vy = 0; return; }
         n.x = Math.max(70, Math.min(W - 70, n.x + n.vx * alpha));
         n.y = Math.max(20, Math.min(H - 35, n.y + n.vy * alpha));
@@ -169,7 +217,7 @@ var ApiMap = (function () {
     function draw() {
       links.forEach(function (l) {
         var s = by[l.from], t = by[l.to], dx = t.x - s.x, dy = t.y - s.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-        var r = (t.type === 'external' ? 13 : 9) + 4;
+        var r = (t.type === 'external' || t.type === 'server' ? 13 : t.type === 'xroute' ? 7 : 9) + 4;
         l.line.setAttribute('x1', s.x); l.line.setAttribute('y1', s.y);
         l.line.setAttribute('x2', t.x - dx / d * r); l.line.setAttribute('y2', t.y - dy / d * r);
         if (l.label) {   // at the line's middle, a little above it
@@ -250,21 +298,29 @@ var ApiMap = (function () {
     var since = el('span', 'text-muted small');
     var area = el('div'), below = el('div', 'mt-3 api-map-details');
     var liveToggle = UI.multiToggle('apiMapLive', [['live', 'Live']], ['live'], function () { schedule(); });
-    // off (the default): one Backend node, the endpoints on the lines to it; on: an endpoint each
-    var epToggle = UI.multiToggle('apiMapEndpoints', [['nodes', 'Endpoints as Nodes']], [], function () { svg = null; read(true); });
+    // the view (remembered): Flow (page → our URL → Backend → external URL → external API), Simple (one Backend node,
+    // endpoints and external routes written on the lines) or Endpoints (an endpoint each, straight to the external API)
+    var view = 'flow';
+    try { view = localStorage.getItem('ui.apiMapView') || 'flow'; } catch (e) { /* the default */ }
+    var viewToggle = UI.toggle('apiMapView', [['flow', 'Flow'], ['simple', 'Simple'], ['endpoints', 'Endpoints']], view, function (v) {
+      view = v;
+      try { localStorage.setItem('ui.apiMapView', v); } catch (e) { /* this time only */ }
+      svg = null;
+      read(true);
+    });
     var refresh = UI.button('Refresh', { kind: 'outline', size: 'sm', onClick: function () { read(true); } });
     var clear = UI.button('Clear', { kind: 'outline', size: 'sm', onClick: function () {
       App.getJson('/api/debug/calls/clear', { method: 'POST' }).then(function (g) { show(g, true); });
     } });
-    ['page', 'job', 'endpoint', 'external'].forEach(function (t) { legend.appendChild(el('span', 'api-map-key api-map-' + t, NAMES[t])); });
+    ['page', 'job', 'endpoint', 'server', 'xroute', 'external'].forEach(function (t) { legend.appendChild(el('span', 'api-map-key api-map-' + t, NAMES[t])); });
     legend.appendChild(el('span', 'text-muted small', 'orange: external calls · dashed: our own data only · routes and endpoints on the lines · hollow: a page not opened yet'));
-    var bar = el('div', 'd-flex flex-wrap align-items-center gap-2 mb-2', [since, el('span', 'me-auto'), epToggle, liveToggle, refresh, clear]);
+    var bar = el('div', 'd-flex flex-wrap align-items-center gap-2 mb-2', [since, el('span', 'me-auto'), viewToggle, liveToggle, refresh, clear]);
     host.replaceChildren(bar, legend, area, below);
     below.appendChild(details(null));
 
     /** Draws the graph again if what it shows has changed (always: fresh), nodes kept where they were. */
     function show(g, fresh) {
-      if (!epToggle.picked().length) g = collapse(g);
+      g = view === 'simple' ? collapse(g) : view === 'flow' ? flow(g) : g;
       if (fresh) counts = null;   // (drawn afresh: nothing to light up)
       since.textContent = 'Since ' + new Date(g.since).toLocaleTimeString('en-GB') + ' (the app\'s start, or Clear)';
       var now = JSON.stringify([g.nodes, (g.relationships || []).map(function (r) { return [r.from, r.to, r.route, r.count, r.errors]; })]);
@@ -302,6 +358,6 @@ var ApiMap = (function () {
     return read(true);
   }
 
-  var api = { mount: mount, linksOf: linksOf, graph: graph, collapse: collapse };
+  var api = { mount: mount, linksOf: linksOf, graph: graph, collapse: collapse, flow: flow };
   return api;
 })();

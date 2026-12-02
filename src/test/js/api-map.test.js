@@ -6,7 +6,7 @@ const { load, settle } = require('./load-scripts');
 /** The page with the map mounted (routes: the server's answers). */
 function page(routes, storage) {
   const w = load(['app.js', 'ui.js', 'api-map.js'], { html: '<div id="apiMap"></div>', routes,
-    storage: storage || { 'ui.apiMapEndpoints': '["nodes"]' } });   // (endpoints as nodes, as the tests below were written)
+    storage: storage || { 'ui.apiMapView': 'endpoints' } });   // (an endpoint each, as the tests below were written)
   w.ApiMap.mount(w.document.getElementById('apiMap'));
   return w;
 }
@@ -97,23 +97,23 @@ test('API Map: Refresh draws the new counts with every node where it was (dragge
   assert.ok(host(w).querySelectorAll('line').some(l => /Live refresh → GOAL API: 81 calls/.test(l.textContent)), 'the new counts');
 });
 
-test('API Map: by default one Backend node, each page\'s line to it labelled with the endpoints it asked', async () => {
-  const w = page({ '/api/debug/calls': GRAPH }, {});
+test('API Map: Simple: one Backend node, each page\'s line to it labelled with the endpoints it asked', async () => {
+  const w = page({ '/api/debug/calls': GRAPH }, { 'ui.apiMapView': 'simple' });
   await settle(); await settle();
   const ids = host(w).querySelectorAll('[data-node]').map(n => n.getAttribute('data-node')).sort();
   assert.deepEqual(ids, ['app:Backend', 'ext:GOAL API', 'job:Live refresh', 'page:/football/match/{id}']);
   const labels = host(w).querySelectorAll('.api-map-route').map(t => t.textContent);
   assert.ok(labels.some(t => /POST \/api\/football\/live\/game\/\{id\}\/lineups ×2/.test(t)), 'the endpoint on the page\'s line');
   assert.ok(labels.some(t => /\/fixtures\/\{id\}\/lineups ×2/.test(t)), 'the Backend\'s route to GOAL API');
-  // Endpoints as Nodes: an endpoint each again
-  host(w).querySelectorAll('input').find(i => /apiMapEndpoints/.test(i.id || '')).click();
+  // Endpoints: an endpoint each again
+  host(w).querySelectorAll('input').find(i => i.id === 'apiMapView-endpoints').dispatchEvent(new w.Event('change'));
   await settle(); await settle();
   assert.ok(host(w).querySelectorAll('[data-node]').some(n => n.getAttribute('data-node') === 'api:POST /api/football/live/game/{id}/lineups'));
 });
 
 test('API Map: on load the whole map, nothing lit; a request since lights up the route it took', async () => {
   let g = GRAPH;
-  const w = page({ '/api/debug/calls': () => g }, {});
+  const w = page({ '/api/debug/calls': () => g }, { 'ui.apiMapView': 'simple' });
   await settle(); await settle();
   assert.equal(host(w).querySelectorAll('.api-map-hot').length, 0, 'on load: nothing lit');
   g = Object.assign({}, GRAPH, { relationships: GRAPH.relationships.map(r => /lineups/.test(r.to + (r.route || '')) ? Object.assign({}, r, { count: r.count + 1 }) : r) });
@@ -128,4 +128,17 @@ test('API Map: on load the whole map, nothing lit; a request since lights up the
   assert.ok(hot.some(n => n.getAttribute && n.getAttribute('data-node') === 'app:Backend'), 'the Backend');
   assert.ok(hot.some(n => n.getAttribute && n.getAttribute('data-node') === 'ext:GOAL API'), 'GOAL API');
   assert.ok(!hot.some(n => n.getAttribute && n.getAttribute('data-node') === 'job:Live refresh'), 'not the job: it made no calls since');
+});
+
+test('API Map: Flow (the default): page → our URL → Backend → external URL → external API, jobs into the Backend', async () => {
+  const w = page({ '/api/debug/calls': GRAPH }, {});
+  await settle(); await settle();
+  const ids = host(w).querySelectorAll('[data-node]').map(n => n.getAttribute('data-node')).sort();
+  assert.deepEqual(ids, ['api:POST /api/football/live/game/{id}/lineups', 'app:Backend', 'ext:GOAL API', 'job:Live refresh',
+    'page:/football/match/{id}', 'xroute:ext:GOAL API|/fixtures/date/{date}', 'xroute:ext:GOAL API|/fixtures/{id}/lineups',
+    'xroute:ext:GOAL API|/fixtures/{id}/statistics']);
+  const lines = host(w).querySelectorAll('line').map(l => l.textContent);
+  assert.ok(lines.some(t => /^Backend → \/fixtures\/\{id\}\/statistics: 38 calls/.test(t)));
+  assert.ok(lines.some(t => /^\/fixtures\/date\/\{date\} → GOAL API: 41 calls/.test(t)));
+  assert.ok(lines.some(t => /^Live refresh → Backend/.test(t)), 'the job into the Backend');
 });
