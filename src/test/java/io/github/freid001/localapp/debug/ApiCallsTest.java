@@ -159,4 +159,12 @@ class ApiCallsTest {
         List<Map<String, Object>> rels = (List<Map<String, Object>>) ApiCalls.graph().get("relationships");
         assertThat(rels).extracting(r -> r.get("from") + " " + r.get("type") + " " + r.get("to")).containsExactly("page:/football READS db:settings");
     }
+
+    @Test
+    void aDatabaseStatementWithNobodyAskingIsntNoted() throws Exception {
+        Thread t = new Thread(() -> ApiCalls.db("SELECT * FROM settings", false), "http-nio-8517-exec-3");
+        t.start();
+        t.join();
+        assertThat(ApiCalls.graph().get("nodes")).asList().isEmpty();
+    }
 }

@@ -95,8 +95,11 @@ public final class ApiCalls {
             return;
         }
         String thread = Thread.currentThread().getName();
-        String from = SOURCE.get() != null ? SOURCE.get()
-                : "main".equals(thread) || "restartedMain".equals(thread) ? "job:App start" : "job:Thread " + thread;
+        boolean starting = "main".equals(thread) || "restartedMain".equals(thread);
+        if (SOURCE.get() == null && !starting) {
+            return;   // no page, URL or named job asking (a server thread between requests...): nothing worth a node
+        }
+        String from = SOURCE.get() != null ? SOURCE.get() : "job:App start";
         java.util.regex.Matcher m = TABLE.matcher(sql);
         java.util.Set<String> tables = new java.util.LinkedHashSet<>();
         while (m.find()) {
@@ -368,6 +371,9 @@ public final class ApiCalls {
     /** What was saved before the app last stopped, added to what's noted since (at the start: the map carries on). */
     public static void load(List<Saved> rows, Instant savedSince) {
         for (Saved r : rows) {
+            if (r.from().startsWith("job:Thread http")) {
+                continue;   // (saved before pages were named: a request's thread, not a job)
+            }
             node(r.from(), r.fromType());
             node(r.to(), r.toType());
             String route = r.route().isEmpty() ? null : r.route();
