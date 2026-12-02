@@ -41,7 +41,7 @@ public class ApiCallsController {
         return ApiCalls.graph(pages());
     }
 
-    /** The app's pages: GET routes whose controller method gives a page (a view), not JSON; {anything} as {id}. */
+    /** The app's pages: GET routes whose controller method gives a page (a view), not JSON, as Spring routes them. */
     List<String> pages() {
         if (!context.containsBean("requestMappingHandlerMapping")) {
             return List.of();
@@ -60,7 +60,7 @@ public class ApiCallsController {
             }
             for (String p : info.getPatternValues()) {
                 if (!p.startsWith("/api/") && !p.startsWith("/error") && !p.startsWith("/ui/")) {   // (not the template's own)
-                    out.add(ApiCalls.route(p.replaceAll("\\{[^}/]+}", "{id}")));
+                    out.add(p);   // as Spring routes it: /football/teams/{tournament}
                 }
             }
         }

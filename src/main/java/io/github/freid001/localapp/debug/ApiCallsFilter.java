@@ -21,8 +21,7 @@ public class ApiCallsFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String uri = request.getRequestURI();
-        return !uri.startsWith("/api/") || uri.startsWith("/api/debug/") || pageOf(request).startsWith("page:/ui/");   // (nor the template's own pages: the API Map, Templates...)
+        return !noted(request);   // (not the map's own, nor the template's own pages: the API Map, Templates...)
     }
 
     @Override
@@ -41,6 +40,10 @@ public class ApiCallsFilter extends OncePerRequestFilter {
                 io[0] = e;
             }
         });
+        Object pattern = request.getAttribute(org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        if (pattern != null) {   // as Spring routes it: /api/football/teams/{tournament}, not each tournament
+            endpoint = "api:" + request.getMethod() + " " + pattern;
+        }
         ApiCalls.request(pageOf(request), endpoint, se[0] != null || io[0] != null ? 500 : response.getStatus(),
                 (System.nanoTime() - t0) / 1_000_000);
         if (se[0] != null) {
@@ -49,6 +52,12 @@ public class ApiCallsFilter extends OncePerRequestFilter {
         if (io[0] != null) {
             throw io[0];
         }
+    }
+
+    /** Whether this request is noted (not the map's own, nor from the template's own pages). */
+    static boolean noted(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        return uri.startsWith("/api/") && !uri.startsWith("/api/debug/") && !pageOf(request).startsWith("page:/ui/");
     }
 
     /** "page:/football/match/{id}", from X-Page or the Referer's path; "page:(not a page)" without either. */

@@ -139,6 +139,11 @@ public final class ApiCalls {
         };
     }
 
+    /** The request being handled now is this endpoint (its Spring route, once known: ApiCallsInterceptor). */
+    static void rename(String source) {
+        SOURCE.set(source);
+    }
+
     static void during(String source, Runnable work) {
         String before = SOURCE.get();
         SOURCE.set(source);
@@ -229,7 +234,19 @@ public final class ApiCalls {
      * it hasn't been opened since the start (used: false), so the map shows the whole app, not just what's been used.
      */
     public static Map<String, Object> graph(List<String> pages) {
-        Map<String, String> types = new LinkedHashMap<>(NODE_TYPES);
+        // a page opened at /football/teams/epl is the app's page /football/teams/{tournament}: one node (as Spring routes it)
+        org.springframework.util.AntPathMatcher matcher = new org.springframework.util.AntPathMatcher();
+        java.util.function.UnaryOperator<String> asPage = id -> {
+            if (!id.startsWith("page:")) {
+                return id;
+            }
+            String path = id.substring(5);
+            return pages.stream().filter(p -> p.equals(path)).findFirst()
+                    .or(() -> pages.stream().filter(p -> p.contains("{") && matcher.match(p, path)).findFirst())
+                    .map(p -> "page:" + p).orElse(id);
+        };
+        Map<String, String> types = new LinkedHashMap<>();
+        NODE_TYPES.forEach((id, type) -> types.putIfAbsent(asPage.apply(id), type));
         Map<String, Boolean> used = new LinkedHashMap<>();
         types.keySet().forEach(id -> used.put(id, true));
         for (String page : pages) {
@@ -249,22 +266,34 @@ public final class ApiCalls {
             nodes.add(n);
         });
         nodes.sort(Comparator.comparing(n -> String.valueOf(n.get("id"))));
-        List<Map<String, Object>> rels = new ArrayList<>();
+        Map<String, Link> merged = new LinkedHashMap<>();   // (pages made one: their links added up)
         for (Link l : LINKS.values()) {
-            Map<String, Object> r = new LinkedHashMap<>();
             synchronized (l) {
-                r.put("from", l.from);
-                r.put("to", l.to);
-                r.put("type", l.type);
-                if (l.route != null) {
-                    r.put("route", l.route);
+                String from = asPage.apply(l.from), to = asPage.apply(l.to);
+                Link m = merged.computeIfAbsent(from + "|" + to + "|" + l.route, k -> new Link(from, to, l.type, l.route));
+                m.count += l.count;
+                m.errors += l.errors;
+                m.totalMs += l.totalMs;
+                if (m.lastAt == null || l.lastAt != null && l.lastAt.isAfter(m.lastAt)) {
+                    m.lastAt = l.lastAt;
+                    m.lastStatus = l.lastStatus;
                 }
-                r.put("count", l.count);
-                r.put("errors", l.errors);
-                r.put("avgMs", l.count == 0 ? 0 : l.totalMs / l.count);
-                r.put("lastAt", String.valueOf(l.lastAt));
-                r.put("lastStatus", l.lastStatus);
             }
+        }
+        List<Map<String, Object>> rels = new ArrayList<>();
+        for (Link l : merged.values()) {
+            Map<String, Object> r = new LinkedHashMap<>();
+            r.put("from", l.from);
+            r.put("to", l.to);
+            r.put("type", l.type);
+            if (l.route != null) {
+                r.put("route", l.route);
+            }
+            r.put("count", l.count);
+            r.put("errors", l.errors);
+            r.put("avgMs", l.count == 0 ? 0 : l.totalMs / l.count);
+            r.put("lastAt", String.valueOf(l.lastAt));
+            r.put("lastStatus", l.lastStatus);
             rels.add(r);
         }
         rels.sort(Comparator.comparing((Map<String, Object> r) -> (Long) r.get("count")).reversed());

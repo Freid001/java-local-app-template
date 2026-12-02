@@ -92,4 +92,36 @@ class ApiCallsTest {
         assertThat(nodes).filteredOn(n -> "page".equals(n.get("type"))).extracting(n -> n.get("id") + " " + n.get("used"))
                 .containsExactlyInAnyOrder("page:/football true", "page:/football/match/{id} false", "page:/settings false");
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void pagesOpenedAtDifferentAddressesAreOneNodeAsSpringRoutesThem() {
+        ApiCalls.request("page:/football/teams/epl", "api:GET /api/football/teams/{tournament}", 200, 5);
+        ApiCalls.request("page:/football/teams/english_league_1", "api:GET /api/football/teams/{tournament}", 200, 5);
+        Map<String, Object> g = ApiCalls.graph(List.of("/football", "/football/teams/{tournament}"));
+        assertThat((List<Map<String, Object>>) g.get("nodes")).extracting(n -> n.get("id"))
+                .contains("page:/football/teams/{tournament}").doesNotContain("page:/football/teams/epl");
+        assertThat((List<Map<String, Object>>) g.get("relationships")).singleElement()
+                .satisfies(r -> assertThat(r).containsEntry("from", "page:/football/teams/{tournament}").containsEntry("count", 2L));
+    }
+
+    @Test
+    void anEndpointIsNamedByItsSpringRouteOnceKnown() throws Exception {
+        ApiCallsFilter filter = new ApiCallsFilter();
+        MockHttpServletRequest req = new MockHttpServletRequest("GET", "/api/football/teams/english_league_1");
+        req.addHeader("Referer", "http://localhost/football");
+        filter.doFilter(req, new MockHttpServletResponse(), new MockFilterChain(new jakarta.servlet.http.HttpServlet() {
+            @Override
+            protected void service(jakarta.servlet.http.HttpServletRequest r, jakarta.servlet.http.HttpServletResponse s) throws java.io.IOException {
+                r.setAttribute(org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, "/api/football/teams/{tournament}");
+                new ApiCallsInterceptor().preHandle(r, s, null);   // as Spring does once it has the controller
+                ApiCalls.record("GOAL API", "/teams/123", 200, 10);
+            }
+        }));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> rels = (List<Map<String, Object>>) ApiCalls.graph().get("relationships");
+        assertThat(rels).extracting(r -> r.get("from") + " → " + r.get("to"))
+                .containsExactlyInAnyOrder("page:/football → api:GET /api/football/teams/{tournament}",
+                        "api:GET /api/football/teams/{tournament} → ext:GOAL API");
+    }
 }
