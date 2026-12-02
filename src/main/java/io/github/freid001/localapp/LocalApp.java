@@ -41,6 +41,7 @@ public final class LocalApp {
         props.putIfAbsent("server.address", "127.0.0.1");   // only this computer can open it
         props.putIfAbsent("server.port", AppInfo.DEFAULT_PORT);
         props.putIfAbsent("spring.main.banner-mode", "off");
+        props.putIfAbsent("management.endpoints.web.exposure.include", "health");   // actuator: only /actuator/health
         app.setDefaultProperties(props);
         try {
             ConfigurableApplicationContext context = app.run(args);

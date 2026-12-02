@@ -147,12 +147,13 @@ class PagesTest {
                 // General's two tabs: General (the rows) and Debugging (Template Overlay)
                 .contains("General</span><span class=\"me-auto\"></span>")   // its tabs on the right, as every card's
                 .contains("data-bs-target=\"#generalTab\">Preferences<").contains("data-bs-target=\"#debuggingTab\"")
-                // Debugging: the Request Overlay's On | Off (request-overlay.js, on every page)
-                .contains("id=\"requestOverlay\"")
                 // a declared setting: its General row, with its note
                 .contains("id=\"setting-autosave\"").contains(">Autosave<").contains("Saves notes as you type.");
         assertThat(get("/api/settings").body()).contains("\"appSettings\"").contains("\"key\":\"autosave\"");
-        assertThat(get("/api/debug/requests").body()).as("the Request Overlay: off by default").contains("\"on\":false");
+        // the trace (Tracing): a request's database and external calls in its Server-Timing header (DevTools)
+        assertThat(get("/api/settings").headers().firstValue("Server-Timing").orElse("")).contains("db-1;dur=");
+        assertThat(get("/actuator/health").statusCode()).as("actuator: only health").isEqualTo(200);
+        assertThat(get("/actuator/env").statusCode()).isEqualTo(404);
         assertThat(post("/api/settings/app/autosave?value=off", "").body()).contains("\"value\":false");
         assertThat(get("/api/settings").body()).contains("\"value\":false");
         assertThat(notes).contains("/core/js/inspect.js");
@@ -160,7 +161,6 @@ class PagesTest {
         assertThat(get("/ui/templates").body()).contains("id=\"templates\"").contains("/core/js/gallery.js");
         assertThat(get("/ui/components").body()).contains("id=\"components\"");
         assertThat(notes).doesNotContain("href=\"/ui/templates\"").doesNotContain("href=\"/ui/components\"");
-        assertThat(notes).contains("/core/js/request-overlay.js");
         // Mode: under Theme in Settings; every page starts light or dark before it draws
         assertThat(settings).contains("id=\"modes\"");
         assertThat(notes).contains("data-bs-theme").contains("window.applyMode(\"auto\")")

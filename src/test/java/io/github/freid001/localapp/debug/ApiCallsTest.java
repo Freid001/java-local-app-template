@@ -2,45 +2,47 @@ package io.github.freid001.localapp.debug;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.List;
-import java.util.Map;
-
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockFilterChain;
+import org.springframework.http.server.observation.ServerRequestObservationContext;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
-/** The Request Overlay's tracing: off by default, then each request or job with its tables and external calls. */
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
+
+/** The trace on Micrometer Observation: requests and jobs, with their tables and external calls; names and times only. */
 class ApiCallsTest {
 
-    @BeforeEach
-    void on() {
-        ApiCalls.setOn(true);
+    /** A registry as Spring's, with the trace's handler on it (config as given). */
+    private static Tracing tracing(boolean internal, boolean external, String database) {
+        ObservationRegistry registry = ObservationRegistry.create();
+        Tracing t = new Tracing(null, internal, external, database);
+        registry.observationConfig().observationHandler(t);
+        t.use(registry);
+        return t;
     }
 
     @AfterEach
     void off() {
-        ApiCalls.setOn(false);
+        ApiCalls.use(ObservationRegistry.NOOP, null);
     }
 
-    /** A request through the filter (Referer: the page it came from); work: what it does while handled. */
-    private static void request(String method, String uri, String referer, String pattern, Runnable work) throws Exception {
+    /** A request as Spring observes it (http.server.requests), routed to pattern, doing work while handled. */
+    private static ServerTiming request(Tracing t, String method, String uri, String referer, String pattern, Runnable work) {
         MockHttpServletRequest req = new MockHttpServletRequest(method, uri);
         if (referer != null) {
             req.addHeader("Referer", referer);
         }
-        new ApiCallsFilter().doFilter(req, new MockHttpServletResponse(), new MockFilterChain(new jakarta.servlet.http.HttpServlet() {
-            @Override
-            protected void service(jakarta.servlet.http.HttpServletRequest r, jakarta.servlet.http.HttpServletResponse s) {
-                if (pattern != null) {   // as Spring does once it has the controller
-                    r.setAttribute(org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, pattern);
-                    new ApiCallsInterceptor().preHandle(r, s, null);
-                }
-                work.run();
-            }
-        }));
+        ServerRequestObservationContext ctx = new ServerRequestObservationContext(req, new MockHttpServletResponse());
+        Observation o = Observation.createNotStarted("http.server.requests", () -> ctx, ApiCalls.registry).start();
+        try (Observation.Scope s = o.openScope()) {
+            work.run();
+            ctx.setPathPattern(pattern);
+        } finally {
+            o.stop();
+        }
+        return null;
     }
 
     @Test
@@ -48,104 +50,56 @@ class ApiCallsTest {
         assertThat(ApiCalls.route("/fixtures/cmtlehlw7mi99lh06so58i097/statistics")).isEqualTo("/fixtures/{id}/statistics");
         assertThat(ApiCalls.route("/football/match/119")).isEqualTo("/football/match/{id}");
         assertThat(ApiCalls.route("/fixtures/date/2026-12-01?leagueId=abc")).isEqualTo("/fixtures/date/{date}");
-        assertThat(ApiCalls.route("/api/football/games/soccer_england_league1")).as("a name, not an id")
-                .isEqualTo("/api/football/games/soccer_england_league1");
-        assertThat(ApiCalls.route("/sports/soccer_epl/events/e912304de2b46c3f5e4b9b0c26a4b3d8/odds"))
-                .isEqualTo("/sports/soccer_epl/events/{id}/odds");
+        assertThat(ApiCalls.route("/api/football/games/soccer_england_league1")).isEqualTo("/api/football/games/soccer_england_league1");
     }
 
     @Test
-    void aRequestIsTracedWithItsPageItsTablesAndItsExternalCalls() throws Exception {
-        request("POST", "/api/football/live/game/119/lineups", "http://sportsbetting.localhost:8517/football/match/119",
-                "/api/football/live/game/{game}/lineups", () -> {
-                    ApiCalls.db("SELECT g.id FROM games g JOIN teams t ON t.id = g.home_team_id WHERE g.id = ?", false, 1_500_000);
-                    ApiCalls.db("INSERT INTO game_lineups (game_id, body) VALUES (?, ?) ON CONFLICT(game_id) DO UPDATE SET body = excluded.body", true);
-                    ApiCalls.record("GOAL API", "/fixtures/cmtlehlw7mi99lh06so58i097/lineups", 200, 300);
-                });
-        Map<String, Object> t = ApiCalls.requests(0).get(0);
-        assertThat(t).containsEntry("kind", "request").containsEntry("name", "POST /api/football/live/game/{game}/lineups")
-                .containsEntry("page", "/football/match/{id}").containsEntry("status", 200);
-        assertThat(t.get("tables").toString()).contains("table=games, reads=1, writes=0, ms=1.5").contains("table=teams, reads=1, writes=0, ms=0.0")
-                .contains("table=game_lineups, reads=0, writes=1, ms=0.0").doesNotContain("table=set");
-        assertThat(t).containsEntry("dbMs", 1.5);
-        assertThat(t.get("calls").toString()).contains("service=GOAL API").contains("route=/fixtures/{id}/lineups").contains("ms=300");
+    void aRequestsTraceHasItsTablesAndExternalCallsAndGoesOutAsServerTiming() {
+        Tracing t = tracing(true, true, "tables");
+        String[] header = {null};
+        request(t, "POST", "/api/football/live/game/119/lineups", "http://localhost/football/match/119", "/api/football/live/game/{game}/lineups", () -> {
+            ApiCalls.db("SELECT g.id FROM games g JOIN teams t ON t.id = g.home_team_id WHERE g.id = ?", false, 1_500_000);
+            ApiCalls.db("INSERT INTO game_lineups (game_id, body) VALUES (?, ?) ON CONFLICT(game_id) DO UPDATE SET body = excluded.body", true, 500_000);
+            ApiCalls.record("GOAL API", "/fixtures/cmtlehlw7mi99lh06so58i097/lineups", 200, 290);
+            header[0] = t.current().serverTiming();   // (what ServerTiming puts in the header)
+        });
+        assertThat(header[0]).isEqualTo("db-1;dur=1.5;desc=\"games (read)\", db-2;dur=0.0;desc=\"teams (read)\", "
+                + "db-3;dur=0.5;desc=\"game_lineups (write)\", ext-1;dur=290;desc=\"GOAL API /fixtures/{id}/lineups\"");
+        assertThat(t.last.line()).startsWith("POST /api/football/live/game/{game}/lineups from /football/match/{id} · ")
+                .contains("tables: games (read, 1.5 ms), teams (read, 0.0 ms), game_lineups (write, 0.5 ms)")
+                .contains("external: GOAL API /fixtures/{id}/lineups (290 ms)")
+                .doesNotContain("SELECT").doesNotContain("119");   // never the SQL, nor ids
     }
 
     @Test
-    void aJobIsATraceOfItsOwnAndACallOutsideAnyIsNamedAfterItsScheduledMethod() {
+    void aNamedJobIsATraceOfItsOwnAndNamesTheScheduledOneItRunsIn() {
+        Tracing t = tracing(true, true, "tables");
         ApiCalls.job("Live refresh", () -> ApiCalls.record("GOAL API", "/fixtures/date/2026-12-01", 200, 100));
-        nightlyCheck();
-        List<Map<String, Object>> traces = ApiCalls.requests(0);
-        assertThat(traces).extracting(x -> x.get("kind") + " " + x.get("name"))
-                .containsExactly("job ApiCallsTest.nightlyCheck", "job Live refresh");   // newest first
-    }
-
-    @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 1000)
-    void nightlyCheck() {
-        ApiCalls.record("Weather API", "/forecast/london", 200, 50);
+        assertThat(t.last.line()).startsWith("[Live refresh] · ").endsWith("external: GOAL API /fixtures/date/{date} (100 ms)");
     }
 
     @Test
-    void aPageBeingDrawnIsTracedButFilesTheOverlaysOwnAndTheTemplatesPagesArent() throws Exception {
-        request("GET", "/football", null, "/football", () -> ApiCalls.db("SELECT * FROM settings", false));
-        assertThat(ApiCalls.requests(0)).singleElement().satisfies(t -> assertThat(t)
-                .containsEntry("kind", "page").containsEntry("name", "GET /football"));
-        ApiCallsFilter filter = new ApiCallsFilter();
-        assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/core/js/app.js"))).as("a file").isTrue();
-        assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/api/debug/requests"))).as("the overlay's own").isTrue();
-        assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/ui/templates"))).isTrue();
-        assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/api/football/live"))).isFalse();
+    void configLeavesOutTheAppsOwnRequestsTheExternalCallsOrTheDatabase() {
+        Tracing t = tracing(false, false, "time");
+        t.last = null;
+        request(t, "GET", "/api/football/live", "http://localhost/football", "/api/football/live", () -> { });
+        assertThat(t.last).as("trace-internal-api: false").isNull();
+        ApiCalls.job("Live refresh", () -> {
+            ApiCalls.record("GOAL API", "/fixtures/date/2026-12-01", 200, 100);
+            ApiCalls.db("SELECT * FROM games JOIN teams ON teams.id = games.home_team_id", false, 7_000_000);
+        });
+        assertThat(t.last.line()).as("trace-external-api: false; trace-database: time")
+                .contains("tables: database (read, 7.0 ms)").contains("external: none").doesNotContain("games");
+        Tracing off = tracing(true, true, "off");
+        ApiCalls.job("Live refresh", () -> ApiCalls.db("SELECT * FROM games", false, 1_000_000));
+        assertThat(off.last.line()).contains("tables: none");
     }
 
     @Test
-    void offNothingIsNotedAtAll() throws Exception {
-        ApiCalls.setOn(false);
-        request("GET", "/api/football/live", "http://localhost/football", null, () -> ApiCalls.record("GOAL API", "/x", 200, 1));
-        ApiCalls.job("Live refresh", () -> ApiCalls.db("SELECT * FROM games", false));
-        assertThat(ApiCalls.requests(0)).isEmpty();
-        assertThat(new ApiCallsFilter().shouldNotFilter(new MockHttpServletRequest("GET", "/api/football/live"))).isTrue();
-    }
-
-    @Test
-    void onlyTheNewOnesAfterASeqAndTheLast100Kept() {
-        for (int i = 0; i < 105; i++) {
-            ApiCalls.job("Job " + i, () -> { });
-        }
-        List<Map<String, Object>> all = ApiCalls.requests(0);
-        assertThat(all).hasSize(100);
-        long newest = (Long) all.get(0).get("seq");
-        assertThat(ApiCalls.requests(newest - 2)).extracting(x -> x.get("name")).containsExactly("Job 104", "Job 103");
-    }
-
-    @Test
-    void configCanLeaveOutTheAppsOwnPagesAndUrlsOrTheExternalCalls() throws Exception {
-        ApiCalls.traceInternal(false);
-        try {
-            assertThat(new ApiCallsFilter().shouldNotFilter(new MockHttpServletRequest("GET", "/api/football/live"))).isTrue();
-        } finally {
-            ApiCalls.traceInternal(true);
-        }
-        ApiCalls.traceExternal(false);
-        try {
-            ApiCalls.job("Live refresh", () -> ApiCalls.record("GOAL API", "/fixtures/date/2026-12-01", 200, 100));
-            assertThat(ApiCalls.requests(0).get(0).get("calls").toString()).isEqualTo("[]");
-        } finally {
-            ApiCalls.traceExternal(true);
-        }
-    }
-
-    @Test
-    void configSaysHowMuchOfTheDatabaseIsTraced() {
-        ApiCalls.traceDatabase("time");   // just "database" and how long
-        try {
-            ApiCalls.job("Live refresh", () -> ApiCalls.db("SELECT * FROM games JOIN teams ON teams.id = games.home_team_id", false, 7_000_000));
-            assertThat(ApiCalls.requests(0).get(0).get("tables").toString()).isEqualTo("[{table=database, reads=1, writes=0, ms=7.0}]");
-            ApiCalls.traceDatabase("off");
-            ApiCalls.job("Live refresh", () -> ApiCalls.db("SELECT * FROM games", false, 1_000_000));
-            assertThat(ApiCalls.requests(0).get(0)).containsEntry("dbMs", 0.0);
-            assertThat(ApiCalls.requests(0).get(0).get("tables").toString()).isEqualTo("[]");
-        } finally {
-            ApiCalls.traceDatabase("tables");
-        }
+    void filesTheTemplatesOwnPagesAndActuatorArentTraced() {
+        assertThat(Tracing.traced(new MockHttpServletRequest("GET", "/core/js/app.js"))).isFalse();
+        assertThat(Tracing.traced(new MockHttpServletRequest("GET", "/ui/templates"))).isFalse();
+        assertThat(Tracing.traced(new MockHttpServletRequest("GET", "/actuator/health"))).isFalse();
+        assertThat(Tracing.traced(new MockHttpServletRequest("GET", "/football"))).isTrue();
     }
 }

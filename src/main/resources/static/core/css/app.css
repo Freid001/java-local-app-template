@@ -358,22 +358,3 @@ html[data-bs-theme=dark][data-theme=black] { --theme:#e9ecef !important; --theme
 .modal-header { position:relative; }
 /* light in dark mode (notifications, blocks): their × dark too, as in light mode (Bootstrap's dark one goes white) */
 [data-bs-theme=light] .btn-close:not(.btn-close-white) { filter:none; }
-/* Request Overlay (Settings › Debugging, request-overlay.js): a button bottom right, its panel of the requests above it */
-.ui-req-pill { position:fixed; right:.75rem; bottom:.75rem; z-index:2001; border:0; border-radius:2rem; padding:.3rem .8rem;
-  font-size:.8rem; font-weight:700; color:#fff; background:#2f6fd6; box-shadow:0 2px 8px rgba(0,0,0,.25); }
-.ui-req-panel { position:fixed; right:.75rem; bottom:3rem; z-index:2001; width:min(34rem, calc(100vw - 1.5rem)); max-height:60vh;
-  overflow:auto; font-size:.8rem; background:var(--bs-body-bg); color:var(--bs-body-color); border:1px solid var(--bs-border-color);
-  border-radius:.5rem; box-shadow:0 6px 24px rgba(0,0,0,.25); }
-.ui-req-head { position:sticky; top:0; background:var(--bs-tertiary-bg); padding:.4rem .6rem; border-bottom:1px solid var(--bs-border-color); }
-.ui-req-row { padding:.35rem .6rem; border-bottom:1px solid var(--bs-border-color-translucent); cursor:pointer; }
-.ui-req-row:hover { background:var(--bs-tertiary-bg); }
-.ui-req-row.ui-req-new { background:rgba(224,83,61,.12); box-shadow:inset 3px 0 0 #e0533d; }   /* just come in: the live red */
-.ui-req-kind { display:inline-block; min-width:3.2rem; font-size:.7rem; text-transform:uppercase; color:var(--bs-secondary-color); }
-.ui-req-name { font-family:var(--bs-font-monospace); word-break:break-all; }
-.ui-req-sub { color:var(--bs-secondary-color); }
-.ui-req-ext { color:#d85a30; font-weight:600; }
-.ui-req-ours { color:#1d9e75; font-weight:600; } .ui-req-ms { color:var(--bs-secondary-color); }
-.ui-req-call { color:#d85a30; font-family:var(--bs-font-monospace); padding-left:3.2rem; word-break:break-all; } .ui-req-err { color:var(--bs-danger); font-weight:600; }
-.ui-req-detail { padding:.3rem .6rem .6rem 1.2rem; }
-.ui-req-bar { position:relative; height:.55rem; background:var(--bs-tertiary-bg); border-radius:.2rem; margin:.15rem 0 .35rem; }
-.ui-req-bar > span { position:absolute; top:0; bottom:0; border-radius:.2rem; background:#d85a30; min-width:2px; }

@@ -384,14 +384,6 @@ window.Settings = (function () {
   /** General's footer: an Info Zone with Reset Default Settings (asks first: the kit's Confirmation, then reloads). */
   // Template Overlay (Settings only): the overlay's On | Off, kept in this browser (inspect.js)
   if (window.Inspect) onOff('showTemplates', Inspect.isOn(), function (on) { Inspect.set(on); return Promise.resolve(); });
-  // Request Overlay (Settings only): On | Off, kept in this browser and told to the app (request-overlay.js)
-  if (window.RequestOverlay) onOff('requestOverlay', RequestOverlay.isOn(), function (on) { return RequestOverlay.set(on); });
-  // the app leaves its debug tools out (config local-app.debug.tools: false): no Request Overlay row
-  if ($('requestOverlay')) F.getJson('/api/debug/requests?after=' + Number.MAX_SAFE_INTEGER).catch(function () {
-    var r = $('requestOverlay').closest('tr');
-    if (r) r.remove();
-  });
-
   (function () {
     var foot = $('generalFooter');
     if (!foot) return;

@@ -331,7 +331,7 @@ public class Store implements AutoCloseable {
         } catch (SQLException e) {
             throw failed(e);
         } finally {
-            io.github.freid001.localapp.debug.ApiCalls.db(sql, true, System.nanoTime() - t0);   // the Request Overlay: which tables, how long (names only)
+            io.github.freid001.localapp.debug.ApiCalls.db(sql, true, System.nanoTime() - t0);   // the trace: which tables, how long (names only: Tracing)
         }
     }
 
@@ -346,7 +346,7 @@ public class Store implements AutoCloseable {
         } catch (SQLException e) {
             throw failed(e);
         } finally {
-            io.github.freid001.localapp.debug.ApiCalls.db(sql, false, System.nanoTime() - t0);   // the Request Overlay: which tables, how long (names only)
+            io.github.freid001.localapp.debug.ApiCalls.db(sql, false, System.nanoTime() - t0);   // the trace: which tables, how long (names only: Tracing)
         }
         return out;
     }

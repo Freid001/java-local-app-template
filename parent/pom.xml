@@ -59,6 +59,14 @@
       <artifactId>spring-boot-starter-thymeleaf</artifactId>
       <version>${spring.boot.version}</version>
     </dependency>
+    <!-- Spring's observability (Micrometer): times each request, external call and scheduled job, for the trace
+         (local-app.debug.*: a Server-Timing header for the browser's DevTools, a log line per job). Its /actuator
+         endpoints are closed but for health (LocalApp). -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+      <version>${spring.boot.version}</version>
+    </dependency>
     <dependency>
       <groupId>org.xerial</groupId>
       <artifactId>sqlite-jdbc</artifactId>
