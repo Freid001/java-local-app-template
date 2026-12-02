@@ -33,6 +33,15 @@ public interface AppSchema {
         return List.of();
     }
 
+    /**
+     * Whether a new database gets these tables. False once the app's tables are in Flyway files
+     * (db/migration/V1__tables.sql...): then this only brings a database from before that up to its last version,
+     * and Flyway carries on from there.
+     */
+    default boolean newDatabases() {
+        return true;
+    }
+
     /** What Clear Data keeps besides the template's settings, setting_values and api_usage (e.g. favourites). */
     default List<String> keptOnClear() {
         return List.of();

@@ -96,8 +96,8 @@ public class Store implements AutoCloseable {
         this(file, schema, APP_MIGRATIONS);
     }
 
-    /** Tests: the app's migrations from another place (e.g. "classpath:db/test-app"). */
-    Store(Path file, AppSchema schema, String appMigrations) {
+    /** Tests: the app's migrations from another place (e.g. "classpath:db/test-app"), or none (null: its AppSchema only). */
+    public Store(Path file, AppSchema schema, String appMigrations) {
         this.schema = schema;
         this.appMigrations = appMigrations;
         DataSourceTransactionManager tm = new DataSourceTransactionManager(dataSource);
@@ -183,8 +183,8 @@ public class Store implements AutoCloseable {
         // Flyway on this connection (the pool's only one: a database in memory has no other)
         SingleConnectionDataSource one = new SingleConnectionDataSource(db, true);
         Flyway template = flyway(one, TEMPLATE_MIGRATIONS, TEMPLATE_HISTORY);
-        Flyway app = flyway(one, appMigrations, APP_HISTORY);
-        int pending = template.info().pending().length + app.info().pending().length;
+        Flyway app = appMigrations == null ? null : flyway(one, appMigrations, APP_HISTORY);
+        int pending = template.info().pending().length + (app == null ? 0 : app.info().pending().length);
         boolean hadData;
         try (Statement s = db.createStatement()) {
             hadData = hasTable(s, "settings");
@@ -193,7 +193,9 @@ public class Store implements AutoCloseable {
             }
         }
         template.migrate();
-        app.migrate();
+        if (app != null) {
+            app.migrate();
+        }
     }
 
     static Flyway flyway(DataSource ds, String location, String history) {
@@ -215,6 +217,9 @@ public class Store implements AutoCloseable {
         List<AppSchema.Migration> migrations = schema.migrations();
         int version = version(s);
         boolean hadData = version >= 1 || hasTable(s, "settings");
+        if (version == 0 && (!hadData && !schema.newDatabases() || hasTable(s, APP_HISTORY))) {
+            return;   // made by Flyway (or new, with the app's tables in Flyway files): the old way doesn't apply
+        }
         if (hadData && file != null && version < 1 + migrations.size()) {
             backupBefore(s, file, "schema-" + (Math.max(version, 1) + 1));
         }
