@@ -110,3 +110,22 @@ test('API Map: by default one Backend node, each page\'s line to it labelled wit
   await settle(); await settle();
   assert.ok(host(w).querySelectorAll('[data-node]').some(n => n.getAttribute('data-node') === 'api:POST /api/football/live/game/{id}/lineups'));
 });
+
+test('API Map: on load the whole map, nothing lit; a request since lights up the route it took', async () => {
+  let g = GRAPH;
+  const w = page({ '/api/debug/calls': () => g }, {});
+  await settle(); await settle();
+  assert.equal(host(w).querySelectorAll('.api-map-hot').length, 0, 'on load: nothing lit');
+  g = Object.assign({}, GRAPH, { relationships: GRAPH.relationships.map(r => /lineups/.test(r.to + (r.route || '')) ? Object.assign({}, r, { count: r.count + 1 }) : r) });
+  host(w).querySelectorAll('button').find(b => b.textContent === 'Refresh').click();   // (Refresh draws afresh: nothing lit)
+  await settle(); await settle();
+  assert.equal(host(w).querySelectorAll('.api-map-hot').length, 0);
+  g = Object.assign({}, g, { relationships: g.relationships.map(r => /lineups/.test(r.to + (r.route || '')) ? Object.assign({}, r, { count: r.count + 1 }) : r) });
+  w.ApiMap._read();   // the Live read
+  await settle(); await settle();
+  const hot = host(w).querySelectorAll('.api-map-hot');
+  assert.ok(hot.some(n => n.getAttribute && n.getAttribute('data-node') === 'page:/football/match/{id}'), 'the page');
+  assert.ok(hot.some(n => n.getAttribute && n.getAttribute('data-node') === 'app:Backend'), 'the Backend');
+  assert.ok(hot.some(n => n.getAttribute && n.getAttribute('data-node') === 'ext:GOAL API'), 'GOAL API');
+  assert.ok(!hot.some(n => n.getAttribute && n.getAttribute('data-node') === 'job:Live refresh'), 'not the job: it made no calls since');
+});

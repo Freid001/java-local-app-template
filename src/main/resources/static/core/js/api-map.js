@@ -181,6 +181,18 @@ var ApiMap = (function () {
       nodes.forEach(function (n) { n.g.setAttribute('transform', 'translate(' + Math.round(n.x) + ',' + Math.round(n.y) + ')'); });
     }
     if (settled) { alpha = 0.05; draw(); } else { for (var k = 0; k < 150; k++) step(); }   // settled before it's shown
+    /** Lights up the lines (from→to) that have just been used, and their nodes, for a few seconds: the route taken. */
+    svg.flash = function (pairs) {
+      var lit = [];
+      links.forEach(function (l) {
+        if (!pairs[l.from + '→' + l.to]) return;
+        lit.push(l.line, by[l.from].g, by[l.to].g);
+        if (l.label) lit.push(l.label);
+      });
+      lit.forEach(function (n) { n.classList.add('api-map-hot'); });
+      setTimeout(function () { lit.forEach(function (n) { n.classList.remove('api-map-hot'); }); }, 4000);
+      return lit.length;
+    };
     svg.positions = function () {
       var out = {};
       nodes.forEach(function (n) { out[n.id] = { x: n.x, y: n.y }; });
@@ -233,7 +245,7 @@ var ApiMap = (function () {
    * Clear; the legend, the graph, the details of what's clicked. host: where it goes.
    */
   function mount(host) {
-    var svg = null, sig = null, picked = null;
+    var svg = null, sig = null, picked = null, counts = null;
     var legend = el('div', 'd-flex flex-wrap align-items-center gap-3 mb-2 api-map-legend');
     var since = el('span', 'text-muted small');
     var area = el('div'), below = el('div', 'mt-3 api-map-details');
@@ -253,6 +265,7 @@ var ApiMap = (function () {
     /** Draws the graph again if what it shows has changed (always: fresh), nodes kept where they were. */
     function show(g, fresh) {
       if (!epToggle.picked().length) g = collapse(g);
+      if (fresh) counts = null;   // (drawn afresh: nothing to light up)
       since.textContent = 'Since ' + new Date(g.since).toLocaleTimeString('en-GB') + ' (the app\'s start, or Clear)';
       var now = JSON.stringify([g.nodes, (g.relationships || []).map(function (r) { return [r.from, r.to, r.route, r.count, r.errors]; })]);
       if (!fresh && now === sig) return;
@@ -263,21 +276,32 @@ var ApiMap = (function () {
         return;
       }
       var kept = svg ? svg.positions() : {};   // nodes stay where they were (or were dragged to)
+      // what's been used since the last read (a count went up): lit up once drawn, so a request shows its route
+      var now2 = {}, used = {};
+      (g.relationships || []).forEach(function (r) {
+        var k = r.from + '→' + r.to;
+        now2[k + '|' + r.route] = r.count;
+        if (counts && (counts[k + '|' + r.route] || 0) < r.count) used[k] = true;
+      });
+      counts = now2;
       if (svg && svg.stop) svg.stop();
       svg = graph(g, function (pick) { picked = pick; below.replaceChildren(details(pick)); }, kept);
       area.replaceChildren(svg);
+      svg.flash(used);
       if (picked) below.replaceChildren(details(null));   // (what was picked was the old drawing's)
       picked = null;
     }
     function read(fresh) { return App.getJson('/api/debug/calls').then(function (g) { show(g, fresh); }); }
     var timer = null;
-    function schedule() {
+    function schedule() {   // Live: every 2 seconds (the app's own saved record: no API calls)
       clearInterval(timer);
-      timer = liveToggle.picked().length ? setInterval(function () { read(false); }, 5000) : null;
+      timer = liveToggle.picked().length ? setInterval(function () { read(false); }, 2000) : null;
     }
     schedule();
+    api._read = function () { return read(false); };   // (tests: a Live read now)
     return read(true);
   }
 
-  return { mount: mount, linksOf: linksOf, graph: graph, collapse: collapse };
+  var api = { mount: mount, linksOf: linksOf, graph: graph, collapse: collapse };
+  return api;
 })();

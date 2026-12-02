@@ -371,3 +371,6 @@ html[data-bs-theme=dark][data-theme=black] { --theme:#e9ecef !important; --theme
 .api-map-unused circle { fill:transparent !important; stroke:#7f77dd; stroke-dasharray:3 2; } .api-map-unused text { fill:var(--bs-secondary-color); }
 .api-map-route { font-size:11px; fill:#d85a30; paint-order:stroke; stroke:var(--bs-body-bg); stroke-width:3px; pointer-events:none; }
 .api-map-route-ours { fill:var(--bs-secondary-color); }
+/* the route a request just took: lit up for a few seconds */
+.api-map-link.api-map-hot { stroke:#f2a623; stroke-opacity:1; stroke-width:3; stroke-dasharray:none; }
+.api-map-node.api-map-hot circle { stroke:#f2a623; stroke-width:4; } .api-map-route.api-map-hot { fill:#f2a623; font-weight:600; }
