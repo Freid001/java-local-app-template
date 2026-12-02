@@ -11,7 +11,7 @@
 <div class="container pb-5">
     <h1 class="h3 mb-3" data-ui="Page Title">Settings</h1>
     <!-- General: the card template's shape (Card Inputs, a tab each: Preferences, its rows: the template's and the app's,
-         from the server; Debugging: for building an app, e.g. Template Overlay);
+         from the server; Debugging: for building an app: Template Overlay, Request Overlay);
          its footer, an Info Zone with Reset Default Settings (settings.js) -->
     <div class="card shadow-sm mb-3" data-ui="Card Inputs" id="generalCard">
         <div class="card-header py-2 d-flex align-items-center flex-wrap gap-2"><span class="fw-semibold ui-title">General</span><span class="me-auto"></span>
@@ -36,9 +36,9 @@
                             See them all: <a class="link-secondary" href="/ui/templates" target="_blank" rel="noopener">Templates</a> · <a class="link-secondary" href="/ui/components" target="_blank" rel="noopener">Components</a></div></td>
                 </tr>
                 <tr>
-                    <td class="text-nowrap fw-semibold">API Map</td>
-                    <td><a class="btn btn-sm btn-outline-theme" id="apiMapLink" href="/ui/api-map" target="_blank" rel="noopener">Open API Map</a>
-                        <div class="text-muted small mt-1">For building the app: a graph of which page asks which of the app's endpoints, and which external API each of them (or a background job) calls, by route, with counts. What the app has noted since it started: it makes no API calls of its own. Opens in a new tab: keep it open (Live) beside the app to watch the calls come in.</div></td>
+                    <td class="text-nowrap fw-semibold">Request Overlay</td>
+                    <td><div id="requestOverlay"></div>
+                        <div class="text-muted small mt-1">For building the app: a button bottom right lists each request as it happens (the page, and each of the app's URLs it asks), and each background job: how long it took, the database tables it read or wrote, and the external API endpoints it called. Each is written to the log as one line too. Only names and times: never the data, the SQL or any keys. Leave it off normally: off, nothing is noted.</div></td>
                 </tr>
             </tbody></table>
         </div>

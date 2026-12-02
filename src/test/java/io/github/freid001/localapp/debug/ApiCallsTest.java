@@ -5,18 +5,42 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Map;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
-/** The API Map's recording: routes with ids as {id}, pages to endpoints, endpoints and jobs to external APIs. */
+/** The Request Overlay's tracing: off by default, then each request or job with its tables and external calls. */
 class ApiCallsTest {
 
     @BeforeEach
-    void clear() {
-        ApiCalls.clear();
+    void on() {
+        ApiCalls.setOn(true);
+    }
+
+    @AfterEach
+    void off() {
+        ApiCalls.setOn(false);
+    }
+
+    /** A request through the filter (Referer: the page it came from); work: what it does while handled. */
+    private static void request(String method, String uri, String referer, String pattern, Runnable work) throws Exception {
+        MockHttpServletRequest req = new MockHttpServletRequest(method, uri);
+        if (referer != null) {
+            req.addHeader("Referer", referer);
+        }
+        new ApiCallsFilter().doFilter(req, new MockHttpServletResponse(), new MockFilterChain(new jakarta.servlet.http.HttpServlet() {
+            @Override
+            protected void service(jakarta.servlet.http.HttpServletRequest r, jakarta.servlet.http.HttpServletResponse s) {
+                if (pattern != null) {   // as Spring does once it has the controller
+                    r.setAttribute(org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, pattern);
+                    new ApiCallsInterceptor().preHandle(r, s, null);
+                }
+                work.run();
+            }
+        }));
     }
 
     @Test
@@ -31,42 +55,28 @@ class ApiCallsTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
-    void aPageAsksAnEndpointWhichCallsAnExternalApiAndAJobCallsOneToo() throws Exception {
-        ApiCallsFilter filter = new ApiCallsFilter();
-        MockHttpServletRequest req = new MockHttpServletRequest("POST", "/api/football/live/game/119/lineups");
-        req.addHeader("Referer", "http://sportsbetting.localhost:8517/football/match/119");
-        filter.doFilter(req, new MockHttpServletResponse(), new MockFilterChain(new jakarta.servlet.http.HttpServlet() {
-            @Override
-            protected void service(jakarta.servlet.http.HttpServletRequest r, jakarta.servlet.http.HttpServletResponse s) {
-                ApiCalls.record("GOAL API", "/fixtures/cmtlehlw7mi99lh06so58i097/lineups", 200, 300);   // during the request
-            }
-        }));
-        ApiCalls.job("Live refresh", () -> {
-            ApiCalls.record("GOAL API", "/fixtures/cmtlehlw7mi99lh06so58i097/statistics", 200, 200);
-            ApiCalls.record("GOAL API", "/fixtures/cmtlehlxsmiahlh06mw3qhe4z/statistics", 500, 100);
-        });
-
-        Map<String, Object> g = ApiCalls.graph();
-        List<Map<String, Object>> nodes = (List<Map<String, Object>>) g.get("nodes");
-        assertThat(nodes).extracting(n -> n.get("id")).containsExactlyInAnyOrder("page:/football/match/{id}",
-                "api:POST /api/football/live/game/{id}/lineups", "ext:GOAL API", "job:Live refresh");
-        List<Map<String, Object>> rels = (List<Map<String, Object>>) g.get("relationships");
-        assertThat(rels).anySatisfy(r -> assertThat(r).containsEntry("from", "page:/football/match/{id}")
-                .containsEntry("to", "api:POST /api/football/live/game/{id}/lineups").containsEntry("type", "REQUESTS").containsEntry("count", 1L));
-        assertThat(rels).anySatisfy(r -> assertThat(r).containsEntry("from", "api:POST /api/football/live/game/{id}/lineups")
-                .containsEntry("to", "ext:GOAL API").containsEntry("route", "/fixtures/{id}/lineups"));
-        assertThat(rels).anySatisfy(r -> assertThat(r).containsEntry("from", "job:Live refresh")
-                .containsEntry("route", "/fixtures/{id}/statistics").containsEntry("count", 2L).containsEntry("errors", 1L));
+    void aRequestIsTracedWithItsPageItsTablesAndItsExternalCalls() throws Exception {
+        request("POST", "/api/football/live/game/119/lineups", "http://sportsbetting.localhost:8517/football/match/119",
+                "/api/football/live/game/{game}/lineups", () -> {
+                    ApiCalls.db("SELECT g.id FROM games g JOIN teams t ON t.id = g.home_team_id WHERE g.id = ?", false);
+                    ApiCalls.db("INSERT INTO game_lineups (game_id, body) VALUES (?, ?) ON CONFLICT(game_id) DO UPDATE SET body = excluded.body", true);
+                    ApiCalls.record("GOAL API", "/fixtures/cmtlehlw7mi99lh06so58i097/lineups", 200, 300);
+                });
+        Map<String, Object> t = ApiCalls.requests(0).get(0);
+        assertThat(t).containsEntry("kind", "request").containsEntry("name", "POST /api/football/live/game/{game}/lineups")
+                .containsEntry("page", "/football/match/{id}").containsEntry("status", 200);
+        assertThat(t.get("tables").toString()).contains("table=games, reads=1, writes=0").contains("table=teams, reads=1, writes=0")
+                .contains("table=game_lineups, reads=0, writes=1").doesNotContain("table=set");
+        assertThat(t.get("calls").toString()).contains("service=GOAL API").contains("route=/fixtures/{id}/lineups").contains("ms=300");
     }
 
     @Test
-    void theMapsOwnEndpointFilesAndTheTemplatesOwnPagesArentNoted() {
-        ApiCallsFilter filter = new ApiCallsFilter();
-        assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/api/debug/calls"))).isTrue();
-        assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/core/js/app.js"))).as("a file").isTrue();
-        assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/ui/api-map"))).as("the map's own page").isTrue();
-        assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/api/football/live"))).isFalse();
+    void aJobIsATraceOfItsOwnAndACallOutsideAnyIsNamedAfterItsScheduledMethod() {
+        ApiCalls.job("Live refresh", () -> ApiCalls.record("GOAL API", "/fixtures/date/2026-12-01", 200, 100));
+        nightlyCheck();
+        List<Map<String, Object>> traces = ApiCalls.requests(0);
+        assertThat(traces).extracting(x -> x.get("kind") + " " + x.get("name"))
+                .containsExactly("job ApiCallsTest.nightlyCheck", "job Live refresh");   // newest first
     }
 
     @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 1000)
@@ -75,96 +85,34 @@ class ApiCallsTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
-    void aScheduledMethodsCallsAreNamedAfterItWithNoCodeOfItsOwnAndOtherThreadsByName() throws Exception {
-        nightlyCheck();   // as the scheduler would run it: no request, no named job
-        Thread t = new Thread(() -> ApiCalls.record("Weather API", "/forecast/paris", 200, 50), "backup");
-        t.start();
-        t.join();
-        List<Map<String, Object>> nodes = (List<Map<String, Object>>) ApiCalls.graph().get("nodes");
-        assertThat(nodes).extracting(n -> n.get("id")).contains("job:ApiCallsTest.nightlyCheck", "job:Thread backup", "ext:Weather API");
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void everyPageIsANodeOpenedOrNot() {
-        ApiCalls.request("page:/football", "api:GET /api/football/live", 200, 5);
-        List<Map<String, Object>> nodes = (List<Map<String, Object>>) ApiCalls.graph(List.of("/football", "/football/match/{id}", "/settings")).get("nodes");
-        assertThat(nodes).filteredOn(n -> "page".equals(n.get("type"))).extracting(n -> n.get("id") + " " + n.get("used"))
-                .containsExactlyInAnyOrder("page:/football true", "page:/football/match/{id} false", "page:/settings false");
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void pagesOpenedAtDifferentAddressesAreOneNodeAsSpringRoutesThem() {
-        ApiCalls.request("page:/football/teams/epl", "api:GET /api/football/teams/{tournament}", 200, 5);
-        ApiCalls.request("page:/football/teams/english_league_1", "api:GET /api/football/teams/{tournament}", 200, 5);
-        Map<String, Object> g = ApiCalls.graph(List.of("/football", "/football/teams/{tournament}"));
-        assertThat((List<Map<String, Object>>) g.get("nodes")).extracting(n -> n.get("id"))
-                .contains("page:/football/teams/{tournament}").doesNotContain("page:/football/teams/epl");
-        assertThat((List<Map<String, Object>>) g.get("relationships")).singleElement()
-                .satisfies(r -> assertThat(r).containsEntry("from", "page:/football/teams/{tournament}").containsEntry("count", 2L));
-    }
-
-    @Test
-    void anEndpointIsNamedByItsSpringRouteOnceKnown() throws Exception {
+    void aPageBeingDrawnIsTracedButFilesTheOverlaysOwnAndTheTemplatesPagesArent() throws Exception {
+        request("GET", "/football", null, "/football", () -> ApiCalls.db("SELECT * FROM settings", false));
+        assertThat(ApiCalls.requests(0)).singleElement().satisfies(t -> assertThat(t)
+                .containsEntry("kind", "page").containsEntry("name", "GET /football"));
         ApiCallsFilter filter = new ApiCallsFilter();
-        MockHttpServletRequest req = new MockHttpServletRequest("GET", "/api/football/teams/english_league_1");
-        req.addHeader("Referer", "http://localhost/football");
-        filter.doFilter(req, new MockHttpServletResponse(), new MockFilterChain(new jakarta.servlet.http.HttpServlet() {
-            @Override
-            protected void service(jakarta.servlet.http.HttpServletRequest r, jakarta.servlet.http.HttpServletResponse s) throws java.io.IOException {
-                r.setAttribute(org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, "/api/football/teams/{tournament}");
-                new ApiCallsInterceptor().preHandle(r, s, null);   // as Spring does once it has the controller
-                ApiCalls.record("GOAL API", "/teams/123", 200, 10);
-            }
-        }));
-        @SuppressWarnings("unchecked")
-        List<Map<String, Object>> rels = (List<Map<String, Object>>) ApiCalls.graph().get("relationships");
-        assertThat(rels).extracting(r -> r.get("from") + " → " + r.get("to"))
-                .containsExactlyInAnyOrder("page:/football → api:GET /api/football/teams/{tournament}",
-                        "api:GET /api/football/teams/{tournament} → ext:GOAL API");
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void databaseStatementsLinkWhoeverAsksToTheTablesTheyReadOrWrite() {
-        ApiCalls.job("Live refresh", () -> {
-            ApiCalls.db("SELECT g.id FROM games g JOIN teams t ON t.id = g.home_team_id WHERE g.id = ?", false);
-            ApiCalls.db("INSERT INTO refreshes (name, finished_at) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET finished_at = excluded.finished_at", true);
-            ApiCalls.db("DELETE FROM live_points WHERE game_id IN (SELECT id FROM games)", true);
-        });
-        ApiCalls.quietly(() -> ApiCalls.db("SELECT * FROM api_map_links", false));   // (the map saving itself: not noted)
-        List<Map<String, Object>> rels = (List<Map<String, Object>>) ApiCalls.graph().get("relationships");
-        assertThat(rels).extracting(r -> r.get("from") + " " + r.get("type") + " " + r.get("to"))
-                .containsExactlyInAnyOrder("job:Live refresh READS db:games", "job:Live refresh READS db:teams",
-                        "job:Live refresh WRITES db:refreshes", "job:Live refresh WRITES db:live_points");
-        assertThat((List<Map<String, Object>>) ApiCalls.graph().get("nodes")).extracting(n -> n.get("id") + " " + n.get("type"))
-                .contains("db:games table", "db:refreshes table").doesNotContain("db:set table", "db:api_map_links table");
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void aPageBeingDrawnReadsAsThatPageNotAsAServerThread() throws Exception {
-        ApiCallsFilter filter = new ApiCallsFilter();
-        MockHttpServletRequest req = new MockHttpServletRequest("GET", "/football");
-        assertThat(filter.shouldNotFilter(req)).isFalse();
         assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/core/js/app.js"))).as("a file").isTrue();
-        filter.doFilter(req, new MockHttpServletResponse(), new MockFilterChain(new jakarta.servlet.http.HttpServlet() {
-            @Override
-            protected void service(jakarta.servlet.http.HttpServletRequest r, jakarta.servlet.http.HttpServletResponse s) {
-                ApiCalls.db("SELECT * FROM settings", false);
-            }
-        }));
-        List<Map<String, Object>> rels = (List<Map<String, Object>>) ApiCalls.graph().get("relationships");
-        assertThat(rels).extracting(r -> r.get("from") + " " + r.get("type") + " " + r.get("to")).containsExactly("page:/football READS db:settings");
+        assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/api/debug/requests"))).as("the overlay's own").isTrue();
+        assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/ui/templates"))).isTrue();
+        assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/api/football/live"))).isFalse();
     }
 
     @Test
-    void aDatabaseStatementWithNobodyAskingIsntNoted() throws Exception {
-        Thread t = new Thread(() -> ApiCalls.db("SELECT * FROM settings", false), "http-nio-8517-exec-3");
-        t.start();
-        t.join();
-        assertThat(ApiCalls.graph().get("nodes")).asList().isEmpty();
+    void offNothingIsNotedAtAll() throws Exception {
+        ApiCalls.setOn(false);
+        request("GET", "/api/football/live", "http://localhost/football", null, () -> ApiCalls.record("GOAL API", "/x", 200, 1));
+        ApiCalls.job("Live refresh", () -> ApiCalls.db("SELECT * FROM games", false));
+        assertThat(ApiCalls.requests(0)).isEmpty();
+        assertThat(new ApiCallsFilter().shouldNotFilter(new MockHttpServletRequest("GET", "/api/football/live"))).isTrue();
+    }
+
+    @Test
+    void onlyTheNewOnesAfterASeqAndTheLast100Kept() {
+        for (int i = 0; i < 105; i++) {
+            ApiCalls.job("Job " + i, () -> { });
+        }
+        List<Map<String, Object>> all = ApiCalls.requests(0);
+        assertThat(all).hasSize(100);
+        long newest = (Long) all.get(0).get("seq");
+        assertThat(ApiCalls.requests(newest - 2)).extracting(x -> x.get("name")).containsExactly("Job 104", "Job 103");
     }
 }

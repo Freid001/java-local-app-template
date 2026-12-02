@@ -147,21 +147,20 @@ class PagesTest {
                 // General's two tabs: General (the rows) and Debugging (Template Overlay)
                 .contains("General</span><span class=\"me-auto\"></span>")   // its tabs on the right, as every card's
                 .contains("data-bs-target=\"#generalTab\">Preferences<").contains("data-bs-target=\"#debuggingTab\"")
-                // Debugging: the API Map's row (its button and pop-up: api-map.js)
-                .contains("id=\"apiMapLink\"").contains("href=\"/ui/api-map\"")
+                // Debugging: the Request Overlay's On | Off (request-overlay.js, on every page)
+                .contains("id=\"requestOverlay\"")
                 // a declared setting: its General row, with its note
                 .contains("id=\"setting-autosave\"").contains(">Autosave<").contains("Saves notes as you type.");
         assertThat(get("/api/settings").body()).contains("\"appSettings\"").contains("\"key\":\"autosave\"");
-        assertThat(get("/api/debug/calls").body()).as("the API Map's graph, with every page").contains("\"relationships\"")
-                .contains("\"id\":\"page:/settings\"");
+        assertThat(get("/api/debug/requests").body()).as("the Request Overlay: off by default").contains("\"on\":false");
         assertThat(post("/api/settings/app/autosave?value=off", "").body()).contains("\"value\":false");
         assertThat(get("/api/settings").body()).contains("\"value\":false");
         assertThat(notes).contains("/core/js/inspect.js");
         // the template's Templates and Components pages: in the app too, but not in its menu
         assertThat(get("/ui/templates").body()).contains("id=\"templates\"").contains("/core/js/gallery.js");
         assertThat(get("/ui/components").body()).contains("id=\"components\"");
-        assertThat(get("/ui/api-map").body()).contains("id=\"apiMap\"").contains("/core/js/api-map.js");
-        assertThat(notes).doesNotContain("href=\"/ui/templates\"").doesNotContain("href=\"/ui/components\"").doesNotContain("href=\"/ui/api-map\"");
+        assertThat(notes).doesNotContain("href=\"/ui/templates\"").doesNotContain("href=\"/ui/components\"");
+        assertThat(notes).contains("/core/js/request-overlay.js");
         // Mode: under Theme in Settings; every page starts light or dark before it draws
         assertThat(settings).contains("id=\"modes\"");
         assertThat(notes).contains("data-bs-theme").contains("window.applyMode(\"auto\")")

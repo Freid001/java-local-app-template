@@ -3,57 +3,182 @@ package io.github.freid001.localapp.debug;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.Deque;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.http.client.ClientHttpResponse;
 
 /**
- * The API Map (Settings › Debugging): which page asked which of our endpoints, and which external API each of them
- * (or a background job) called, by route, with counts, the last time, the average time and errors. Kept in memory
- * only (a restart starts it again) and never a key, a query or a body: only paths, with ids as {id}.
+ * The Request Overlay (Settings › Debugging): while it's on, each request to the app (a page, or one of its
+ * /api/... URLs) and each background job is traced: which page asked, how long it took, the database tables it read
+ * or wrote, and the external API endpoints it called (with their times). The last 100 are kept in memory for the
+ * overlay (GET /api/debug/requests) and each is logged as one line. Off (the default): nothing is noted at all.
+ *
+ * <p>Only names and times, never values: table names (not SQL or its values), paths with ids as {id} (no query, no
+ * body, no headers, no keys). The app only listens on this computer (127.0.0.1); a deployed app must not run this.
  *
  * <p>An app switches it on for its external APIs: a RestClient's {@code .requestInterceptor(ApiCalls.recording("GOAL
- * API"))}, or {@link #record} round another HTTP client; and names its background work: {@link #job}. Requests to
- * /api/... are noted by {@link ApiCallsFilter}.
+ * API"))} (or {@link #restClient}), or {@link #record} round another HTTP client; and may name its background work:
+ * {@link #job} (a {@code @Scheduled} method is named after itself without it).
  */
 public final class ApiCalls {
+
+    private static final Logger log = LoggerFactory.getLogger(ApiCalls.class);
+    private static final int KEPT = 100;
 
     private ApiCalls() {
     }
 
-    /** Who's calling now on this thread: "api:GET /api/x/{id}" while a request is handled, "job:Live refresh"... */
-    private static final ThreadLocal<String> SOURCE = new ThreadLocal<>();
+    private static volatile boolean on;
 
-    /** One relationship: from, to, its type (REQUESTS or CALLS) and route (CALLS), and what happened. */
-    static final class Link {
-        final String from, to, type, route;
-        long count, errors, totalMs;
-        Instant lastAt;
-        int lastStatus;
+    /** Whether requests are traced now (Settings › Debugging › Request Overlay). */
+    public static boolean on() {
+        return on;
+    }
 
-        Link(String from, String to, String type, String route) {
-            this.from = from;
-            this.to = to;
-            this.type = type;
-            this.route = route;
+    /** Turns tracing on or off; off forgets what was kept. */
+    public static void setOn(boolean value) {
+        on = value;
+        if (!value) {
+            clear();
         }
     }
 
-    private static final Map<String, Link> LINKS = new ConcurrentHashMap<>();
-    private static final Map<String, String> NODE_TYPES = new ConcurrentHashMap<>();
-    private static volatile Instant since = Instant.now();
+    // ---------------------------------------------------------------- a trace
 
-    // ---------------------------------------------------------------- recording
+    /** One request or job: what it was, the page that asked, its time and status, its tables and external calls. */
+    static final class Trace {
+        final String kind, page;   // kind: page (drawn), request (one of our URLs), job (background work)
+        String name;
+        final Instant at = Instant.now();
+        final long t0 = System.nanoTime();
+        long seq, ms;
+        int status;
+        final Map<String, int[]> tables = new LinkedHashMap<>();   // table → [reads, writes]
+        final List<Map<String, Object>> calls = new ArrayList<>();
 
-    /** For a RestClient: each call it makes is noted as from whoever's calling now to this service, by route. */
+        Trace(String kind, String name, String page) {
+            this.kind = kind;
+            this.name = name;
+            this.page = page;
+        }
+
+        synchronized void table(String table, boolean write) {
+            tables.computeIfAbsent(table, k -> new int[2])[write ? 1 : 0]++;
+        }
+
+        synchronized void call(String service, String route, int status, long ms) {
+            Map<String, Object> c = new LinkedHashMap<>();
+            c.put("service", service);
+            c.put("route", route);
+            c.put("status", status);
+            c.put("ms", ms);
+            c.put("startMs", Math.max(0, (System.nanoTime() - t0) / 1_000_000 - ms));   // when it started, in the trace
+            calls.add(c);
+        }
+
+        synchronized Map<String, Object> json() {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("seq", seq);
+            m.put("kind", kind);
+            m.put("name", name);
+            if (page != null) {
+                m.put("page", page);
+            }
+            m.put("at", at.toString());
+            m.put("ms", ms);
+            m.put("status", status);
+            List<Map<String, Object>> t = new ArrayList<>();
+            tables.forEach((table, rw) -> {
+                Map<String, Object> x = new LinkedHashMap<>();
+                x.put("table", table);
+                x.put("reads", rw[0]);
+                x.put("writes", rw[1]);
+                t.add(x);
+            });
+            m.put("tables", t);
+            m.put("calls", new ArrayList<>(calls));
+            return m;
+        }
+
+        /** "GET /api/football/live from /football · 4 ms · 200 · tables: live_fixtures (read) · external: none". */
+        synchronized String line() {
+            StringBuilder b = new StringBuilder(kind.equals("job") ? "[" + name + "]" : name);
+            if (page != null) {
+                b.append(" from ").append(page);
+            }
+            b.append(" · ").append(ms).append(" ms");
+            if (status > 0 && !kind.equals("job")) {
+                b.append(" · ").append(status);
+            }
+            List<String> t = new ArrayList<>();
+            tables.forEach((table, rw) -> t.add(table + " (" + (rw[1] > 0 ? "write" : "read") + ")"));
+            b.append(" · tables: ").append(t.isEmpty() ? "none" : String.join(", ", t));
+            List<String> c = new ArrayList<>();
+            calls.forEach(x -> c.add(x.get("service") + " " + x.get("route") + " (" + x.get("ms") + " ms)"));
+            b.append(" · external: ").append(c.isEmpty() ? "none" : String.join(", ", c));
+            return b.toString();
+        }
+    }
+
+    private static final ThreadLocal<Trace> CURRENT = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> QUIET = new ThreadLocal<>();
+    private static final Deque<Trace> DONE = new ArrayDeque<>();
+    private static final AtomicLong SEQ = new AtomicLong();
+
+    /** Starts a trace on this thread (the filter, a job). Null when tracing is off. */
+    static Trace start(String kind, String name, String page) {
+        if (!on) {
+            return null;
+        }
+        Trace t = new Trace(kind, name, page);
+        CURRENT.set(t);
+        return t;
+    }
+
+    /** Ends it: kept for the overlay (the last 100) and logged as one line. */
+    static void finish(Trace t, int status) {
+        CURRENT.remove();
+        if (t == null || !on) {
+            return;
+        }
+        t.ms = (System.nanoTime() - t.t0) / 1_000_000;
+        t.status = status;
+        t.seq = SEQ.incrementAndGet();
+        synchronized (DONE) {
+            DONE.addFirst(t);
+            while (DONE.size() > KEPT) {
+                DONE.removeLast();
+            }
+        }
+        log.info("Request trace: {}", t.line());
+    }
+
+    /** The request being handled now is this (its Spring route, once known: ApiCallsInterceptor). */
+    static void rename(String name) {
+        Trace t = CURRENT.get();
+        if (t != null) {
+            t.name = name;
+        }
+    }
+
+    // ---------------------------------------------------------------- external calls
+
+    /** For a RestClient: each call it makes is added to whoever's trace is running (by route). */
     public static ClientHttpRequestInterceptor recording(String service) {
         return (request, body, execution) -> {
             long t0 = System.nanoTime();
@@ -74,51 +199,56 @@ public final class ApiCalls {
     }
 
     public static void record(String service, String path, int status, long ms) {
-        String from = SOURCE.get() != null ? SOURCE.get() : unnamedJob();
-        String to = "ext:" + service;
-        node(from, from.startsWith("job:") ? "job" : from.startsWith("page:") ? "page" : "endpoint");
-        node(to, "external");
-        add(from, to, "CALLS", route(path), status, ms);
+        if (!on) {
+            return;
+        }
+        Trace t = CURRENT.get();
+        if (t != null) {
+            t.call(service, route(path), status, ms);
+            return;
+        }
+        // made outside any request or named job: a trace of its own, under the @Scheduled method (or thread) making it
+        Trace own = new Trace("job", unnamedJob(), null);
+        own.call(service, route(path), status, ms);
+        finish(own, status);
+    }
+
+    /** A RestClient for an external API with every call it makes traced, under {@code service} (or its host). */
+    public static org.springframework.web.client.RestClient restClient(String baseUrl, String service) {
+        String name = service != null ? service : URI.create(baseUrl).getHost();
+        return org.springframework.web.client.RestClient.builder().baseUrl(baseUrl).requestInterceptor(recording(name)).build();
     }
 
     // ---------------------------------------------------------------- the database
 
     private static final Pattern TABLE = Pattern.compile("(?i)\\b(?:FROM|JOIN|INTO|UPDATE)\\s+([A-Za-z_][A-Za-z0-9_]*)");
-    private static final ThreadLocal<Boolean> QUIET = new ThreadLocal<>();
+    private static final Set<String> NOT_TABLES = Set.of("select", "set", "values", "where");
 
     /**
-     * A statement on the app's database (Store): each table it reads (SELECT) or writes (INSERT, UPDATE, DELETE),
-     * linked to whoever's asking now, as "db:table". Only table names: never the data.
+     * A statement on the app's database (Store): each table it reads (SELECT) or writes (INSERT, UPDATE, DELETE), added
+     * to whoever's trace is running. Only table names: never the SQL or its values.
      */
     public static void db(String sql, boolean write) {
-        if (Boolean.TRUE.equals(QUIET.get()) || sql == null) {
+        Trace t = CURRENT.get();
+        if (!on || t == null || sql == null || Boolean.TRUE.equals(QUIET.get())) {
             return;
         }
-        String thread = Thread.currentThread().getName();
-        boolean starting = "main".equals(thread) || "restartedMain".equals(thread);
-        if (SOURCE.get() == null && !starting) {
-            return;   // no page, URL or named job asking (a server thread between requests...): nothing worth a node
-        }
-        String from = SOURCE.get() != null ? SOURCE.get() : "job:App start";
-        java.util.regex.Matcher m = TABLE.matcher(sql);
-        java.util.Set<String> tables = new java.util.LinkedHashSet<>();
+        Matcher m = TABLE.matcher(sql);
+        Set<String> tables = new LinkedHashSet<>();
         while (m.find()) {
-            String t = m.group(1).toLowerCase(java.util.Locale.ROOT);
-            if (!t.startsWith("sqlite_") && !java.util.Set.of("select", "set", "values", "where").contains(t)) {   // (ON CONFLICT ... DO UPDATE SET)
-                tables.add(t);
+            String name = m.group(1).toLowerCase(Locale.ROOT);
+            if (!name.startsWith("sqlite_") && !NOT_TABLES.contains(name)) {
+                tables.add(name);
             }
         }
         boolean first = true;
-        for (String t : tables) {
-            node(from, from.startsWith("job:") ? "job" : from.startsWith("page:") ? "page" : "endpoint");
-            node("db:" + t, "table");
-            // the statement's own table is written; any it reads from (INSERT ... SELECT FROM x) are read
-            add(from, "db:" + t, write && first ? "WRITES" : "READS", null, 200, 0);
+        for (String name : tables) {
+            t.table(name, write && first);   // the statement's own table is written; any it reads from (INSERT ... SELECT) are read
             first = false;
         }
     }
 
-    /** Work whose database use isn't noted (the map saving itself). */
+    /** Work whose database use isn't traced. */
     static void quietly(Runnable work) {
         QUIET.set(true);
         try {
@@ -128,33 +258,9 @@ public final class ApiCalls {
         }
     }
 
-    /** A page asking one of our endpoints (ApiCallsFilter). */
-    static void request(String page, String endpoint, int status, long ms) {
-        node(page, "page");
-        node(endpoint, "endpoint");
-        add(page, endpoint, "REQUESTS", null, status, ms);
-    }
+    // ---------------------------------------------------------------- background work
 
-    private static void node(String id, String type) {
-        NODE_TYPES.putIfAbsent(id, type);
-    }
-
-    private static void add(String from, String to, String type, String route, int status, long ms) {
-        Link l = LINKS.computeIfAbsent(from + "|" + to + "|" + route + "|" + type, k -> new Link(from, to, type, route));
-        synchronized (l) {
-            l.count++;
-            l.totalMs += ms;
-            l.lastAt = Instant.now();
-            l.lastStatus = status;
-            if (status == 0 || status >= 400) {
-                l.errors++;
-            }
-        }
-    }
-
-    // ---------------------------------------------------------------- who's calling
-
-    /** Runs a background job under its name: the external calls it makes are linked to it. */
+    /** Runs a background job as a trace of its own, under its name. */
     public static void job(String name, Runnable work) {
         job(name, () -> {
             work.run();
@@ -163,56 +269,47 @@ public final class ApiCalls {
     }
 
     public static <T> T job(String name, Supplier<T> work) {
-        String before = SOURCE.get();
-        SOURCE.set("job:" + name);
+        Trace before = CURRENT.get();
+        Trace t = start("job", name, null);
+        int status = 200;
         try {
             return work.get();
+        } catch (RuntimeException e) {
+            status = 500;
+            throw e;
         } finally {
-            restore(before);
+            if (t != null) {
+                finish(t, status);
+            }
+            if (before != null) {
+                CURRENT.set(before);
+            }
         }
     }
 
-    /** Work handed to another thread keeps whoever started it (a request, a job) as the caller. */
+    /** Work handed to another thread is part of the same trace (a request's, a job's). */
     public static Runnable carry(Runnable work) {
-        String source = SOURCE.get();
+        Trace t = CURRENT.get();
         return () -> {
-            String before = SOURCE.get();
-            SOURCE.set(source);
+            Trace before = CURRENT.get();
+            if (t != null) {
+                CURRENT.set(t);
+            }
             try {
                 work.run();
             } finally {
-                restore(before);
+                if (before == null) {
+                    CURRENT.remove();
+                } else {
+                    CURRENT.set(before);
+                }
             }
         };
     }
 
-    /** The request being handled now is this endpoint (its Spring route, once known: ApiCallsInterceptor). */
-    static void rename(String source) {
-        SOURCE.set(source);
-    }
-
-    static void during(String source, Runnable work) {
-        String before = SOURCE.get();
-        SOURCE.set(source);
-        try {
-            work.run();
-        } finally {
-            restore(before);
-        }
-    }
-
-    private static void restore(String before) {
-        if (before == null) {
-            SOURCE.remove();
-        } else {
-            SOURCE.set(before);
-        }
-    }
-
     /**
-     * A call made outside any request or named job: the @Scheduled method it's running in, by name
-     * ("job:LiveService.tick"), found on the stack, so a new scheduled job shows with no code of its own; else the
-     * thread ("job:Thread stats-refresh"). (Named jobs, ApiCalls.job, read better.)
+     * The @Scheduled method a call outside any request or job is made in, by name ("LiveService.tick"), found on the
+     * stack, so a new scheduled job shows with no code of its own; else the thread ("Thread stats-refresh").
      */
     static String unnamedJob() {
         String found = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(frames -> frames
@@ -221,7 +318,7 @@ public final class ApiCalls {
                 .filter(f -> scheduled(f.getDeclaringClass(), f.getMethodName()))
                 .map(f -> f.getDeclaringClass().getSimpleName() + "." + f.getMethodName())
                 .findFirst().orElse(null));
-        return "job:" + (found != null ? found : "Thread " + Thread.currentThread().getName());
+        return found != null ? found : "Thread " + Thread.currentThread().getName();
     }
 
     private static boolean scheduled(Class<?> type, String method) {
@@ -237,22 +334,13 @@ public final class ApiCalls {
         return false;
     }
 
-    /**
-     * A RestClient for an external API with every call it makes noted (the API Map), under {@code service}
-     * ("GOAL API"), or its host if null: use it in place of RestClient.create(baseUrl).
-     */
-    public static org.springframework.web.client.RestClient restClient(String baseUrl, String service) {
-        String name = service != null ? service : URI.create(baseUrl).getHost();
-        return org.springframework.web.client.RestClient.builder().baseUrl(baseUrl).requestInterceptor(recording(name)).build();
-    }
-
     // ---------------------------------------------------------------- paths
 
     private static final Pattern DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
     /** An id: all digits, a long letters-and-digits key (GOAL API's "cmtlehlw7mi99lh06so58i097"), or a hex id / UUID. */
     private static final Pattern ID = Pattern.compile("\\d+|(?=[A-Za-z]*\\d)[A-Za-z0-9]{16,}|[0-9a-fA-F-]{32,36}");
 
-    /** A path with its ids as {id} and dates as {date} (one line per route, not one per game), no query. */
+    /** A path with its ids as {id} and dates as {date}, no query. */
     public static String route(String path) {
         if (path == null || path.isEmpty()) {
             return "/";
@@ -271,137 +359,24 @@ public final class ApiCalls {
 
     // ---------------------------------------------------------------- reading
 
-    /** The graph: {since, nodes: [{id, type, label, used}], relationships: [{from, to, type, route, count...}]}. */
-    public static Map<String, Object> graph() {
-        return graph(List.of());
-    }
-
-    /**
-     * The graph, with every page the app has (pages: their routes, e.g. "/football/match/{id}") as a node even if
-     * it hasn't been opened since the start (used: false), so the map shows the whole app, not just what's been used.
-     */
-    public static Map<String, Object> graph(List<String> pages) {
-        // a page opened at /football/teams/epl is the app's page /football/teams/{tournament}: one node (as Spring routes it)
-        org.springframework.util.AntPathMatcher matcher = new org.springframework.util.AntPathMatcher();
-        java.util.function.UnaryOperator<String> asPage = id -> {
-            if (!id.startsWith("page:")) {
-                return id;
-            }
-            String path = id.substring(5);
-            return pages.stream().filter(p -> p.equals(path)).findFirst()
-                    .or(() -> pages.stream().filter(p -> p.contains("{") && matcher.match(p, path)).findFirst())
-                    .map(p -> "page:" + p).orElse(id);
-        };
-        Map<String, String> types = new LinkedHashMap<>();
-        NODE_TYPES.forEach((id, type) -> types.putIfAbsent(asPage.apply(id), type));
-        Map<String, Boolean> used = new LinkedHashMap<>();
-        types.keySet().forEach(id -> used.put(id, true));
-        for (String page : pages) {
-            String id = "page:" + page;
-            if (!types.containsKey(id)) {
-                types.put(id, "page");
-                used.put(id, false);
-            }
-        }
-        List<Map<String, Object>> nodes = new ArrayList<>();
-        types.forEach((id, type) -> {
-            Map<String, Object> n = new LinkedHashMap<>();
-            n.put("id", id);
-            n.put("type", type);
-            n.put("label", id.substring(id.indexOf(':') + 1));
-            n.put("used", used.get(id));
-            nodes.add(n);
-        });
-        nodes.sort(Comparator.comparing(n -> String.valueOf(n.get("id"))));
-        Map<String, Link> merged = new LinkedHashMap<>();   // (pages made one: their links added up)
-        for (Link l : LINKS.values()) {
-            synchronized (l) {
-                String from = asPage.apply(l.from), to = asPage.apply(l.to);
-                Link m = merged.computeIfAbsent(from + "|" + to + "|" + l.route + "|" + l.type, k -> new Link(from, to, l.type, l.route));
-                m.count += l.count;
-                m.errors += l.errors;
-                m.totalMs += l.totalMs;
-                if (m.lastAt == null || l.lastAt != null && l.lastAt.isAfter(m.lastAt)) {
-                    m.lastAt = l.lastAt;
-                    m.lastStatus = l.lastStatus;
+    /** The traces after {@code after} (a seq), newest first: what the overlay hasn't shown yet. */
+    public static List<Map<String, Object>> requests(long after) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        synchronized (DONE) {
+            for (Trace t : DONE) {
+                if (t.seq <= after) {
+                    break;
                 }
-            }
-        }
-        List<Map<String, Object>> rels = new ArrayList<>();
-        for (Link l : merged.values()) {
-            Map<String, Object> r = new LinkedHashMap<>();
-            r.put("from", l.from);
-            r.put("to", l.to);
-            r.put("type", l.type);
-            if (l.route != null) {
-                r.put("route", l.route);
-            }
-            r.put("count", l.count);
-            r.put("errors", l.errors);
-            r.put("avgMs", l.count == 0 ? 0 : l.totalMs / l.count);
-            r.put("lastAt", String.valueOf(l.lastAt));
-            r.put("lastStatus", l.lastStatus);
-            rels.add(r);
-        }
-        rels.sort(Comparator.comparing((Map<String, Object> r) -> (Long) r.get("count")).reversed());
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("since", since.toString());
-        out.put("nodes", nodes);
-        out.put("relationships", rels);
-        return out;
-    }
-
-    /** One relationship as saved (ApiCallsSaver): its nodes' types too. */
-    public record Saved(String from, String to, String route, String type, String fromType, String toType,
-                        long count, long errors, long totalMs, String lastAt, int lastStatus) {
-    }
-
-    /** Everything noted, to save. */
-    public static List<Saved> saved() {
-        List<Saved> out = new ArrayList<>();
-        for (Link l : LINKS.values()) {
-            synchronized (l) {
-                out.add(new Saved(l.from, l.to, l.route == null ? "" : l.route, l.type, NODE_TYPES.getOrDefault(l.from, "endpoint"),
-                        NODE_TYPES.getOrDefault(l.to, "external"), l.count, l.errors, l.totalMs, String.valueOf(l.lastAt), l.lastStatus));
+                out.add(t.json());
             }
         }
         return out;
     }
 
-    /** What was saved before the app last stopped, added to what's noted since (at the start: the map carries on). */
-    public static void load(List<Saved> rows, Instant savedSince) {
-        for (Saved r : rows) {
-            if (r.from().startsWith("job:Thread http")) {
-                continue;   // (saved before pages were named: a request's thread, not a job)
-            }
-            node(r.from(), r.fromType());
-            node(r.to(), r.toType());
-            String route = r.route().isEmpty() ? null : r.route();
-            Link l = LINKS.computeIfAbsent(r.from() + "|" + r.to() + "|" + route + "|" + r.type(), k -> new Link(r.from(), r.to(), r.type(), route));
-            synchronized (l) {
-                l.count += r.count();
-                l.errors += r.errors();
-                l.totalMs += r.totalMs();
-                Instant at = r.lastAt() == null || "null".equals(r.lastAt()) ? null : Instant.parse(r.lastAt());
-                if (l.lastAt == null || at != null && at.isAfter(l.lastAt)) {
-                    l.lastAt = at;
-                    l.lastStatus = r.lastStatus();
-                }
-            }
-        }
-        if (savedSince != null && savedSince.isBefore(since)) {
-            since = savedSince;
-        }
-    }
-
-    public static Instant since() {
-        return since;
-    }
-
-    /** Starts the map again (its Clear button). */
+    /** Forgets the traces kept (the overlay's Clear). */
     public static void clear() {
-        LINKS.clear();
-        NODE_TYPES.clear();
-        since = Instant.now();
+        synchronized (DONE) {
+            DONE.clear();
+        }
     }
 }
