@@ -95,7 +95,18 @@ public final class ApiCalls {
         }
     }
 
+    /** Inside a repository call on this thread: its statements count as the call (by its name), not as tables too. */
+    private static final ThreadLocal<int[]> inRepository = ThreadLocal.withInitial(() -> new int[1]);
+
+    /** RepositorySupport: a repository call starts (true) or ends (false) on this thread. */
+    public static void inRepository(boolean starting) {
+        inRepository.get()[0] += starting ? 1 : -1;
+    }
+
     public static void db(String sql, boolean write, long nanos) {
+        if (inRepository.get()[0] > 0) {
+            return;   // (counted as the repository call it's part of)
+        }
         Tracing t = tracing;
         if (t != null) {
             t.database(sql, write, nanos);

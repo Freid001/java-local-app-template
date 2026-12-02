@@ -79,6 +79,10 @@ class ApiCallsTest {
             ApiCalls.repository("SettingsRepository.value", 200_000);
             ApiCalls.repository("SettingsRepository.value", 300_000);
             ApiCalls.repository("GameRepository.upcoming", 400_000);
+            // a repository's own statements count as the call, not as tables too
+            ApiCalls.inRepository(true);
+            ApiCalls.db("SELECT * FROM games", false, 9_000_000);
+            ApiCalls.inRepository(false);
             header[0] = t.current().serverTiming();
         });
         assertThat(header[0]).isEqualTo("db-1;dur=0.5;desc=\"SettingsRepository.value ×2\", db-2;dur=0.4;desc=\"GameRepository.upcoming\"");

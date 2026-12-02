@@ -58,6 +58,7 @@ public class RepositorySupport implements BeanPostProcessor {
             int[] d = depth.get();
             long t0 = System.nanoTime();
             d[0]++;
+            ApiCalls.inRepository(true);
             try {
                 Store s = store.getIfAvailable();
                 if (s == null) {
@@ -79,6 +80,7 @@ public class RepositorySupport implements BeanPostProcessor {
                 }
                 return out;
             } finally {
+                ApiCalls.inRepository(false);
                 if (--d[0] == 0) {   // the outermost call only (one that calls another counts once)
                     ApiCalls.repository(repository + "." + call.getMethod().getName(), System.nanoTime() - t0);
                 }
