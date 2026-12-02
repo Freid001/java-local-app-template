@@ -33,6 +33,7 @@
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <spring.boot.version>4.0.0</spring.boot.version>
+    <springdoc.version>3.0.0</springdoc.version>
     <local-app.version>0.1.0-SNAPSHOT</local-app.version>
     <!-- the app's own (its pom.xml can change any of these) -->
     <app.version>1.0.0</app.version>
@@ -66,6 +67,13 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-actuator</artifactId>
       <version>${spring.boot.version}</version>
+    </dependency>
+    <!-- API docs (OpenAPI): /swagger-ui.html lists the app's /api/... URLs and tries them. A debug tool: off with
+         local-app.debug.tools: false. springdoc is a community project (not Spring's own): agreed as the exception -->
+    <dependency>
+      <groupId>org.springdoc</groupId>
+      <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+      <version>${springdoc.version}</version>
     </dependency>
     <dependency>
       <groupId>org.xerial</groupId>

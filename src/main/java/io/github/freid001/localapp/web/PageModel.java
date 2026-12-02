@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
 import io.github.freid001.localapp.AppInfo;
+import io.github.freid001.localapp.debug.DebugProperties;
 import io.github.freid001.localapp.settings.ApiKeys;
 import io.github.freid001.localapp.settings.Settings;
 import io.github.freid001.localapp.settings.SetupState;
@@ -29,10 +30,13 @@ public class PageModel {
     private final SetupState setup;
     private final ApiKeys keys;
     private final List<NavItem> nav;
+    private final boolean debugTools;
     private final Map<String, Object> texts = new LinkedHashMap<>();
 
-    public PageModel(AppInfo app, Settings settings, SetupState setup, ApiKeys keys, ObjectProvider<NavItem> nav, Environment env) {
+    public PageModel(AppInfo app, Settings settings, SetupState setup, ApiKeys keys, ObjectProvider<NavItem> nav, Environment env,
+                     ObjectProvider<DebugProperties> debug) {
         this.app = app;
+        this.debugTools = debug.getIfAvailable(DebugProperties::defaults).tools();
         this.settings = settings;
         this.setup = setup;
         this.keys = keys;
@@ -66,6 +70,12 @@ public class PageModel {
     }
 
     /** Set up: the menu shows the app's pages (a new user only gets Setup). */
+    /** The debug tools are on (local-app.debug.tools): Settings' Debugging tab links the API docs. */
+    @ModelAttribute("debugTools")
+    public boolean debugTools() {
+        return debugTools;
+    }
+
     @ModelAttribute("ready")
     public boolean ready() {
         return setup.ready();

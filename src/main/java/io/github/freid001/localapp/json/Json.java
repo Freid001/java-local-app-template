@@ -181,8 +181,11 @@ public final class Json {
         return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(json);
     }
 
-    /** {"message": "..."} with the given status. */
+    /** An error as a ProblemDetail (as ApiErrors): {"title": "Not Found", "status": 404, "detail": "..."}. */
     public static ResponseEntity<String> message(int status, String message) {
-        return response(HttpStatusCode.valueOf(status), "{\"message\":" + quote(message) + "}");
+        org.springframework.http.HttpStatus s = org.springframework.http.HttpStatus.resolve(status);
+        String title = s == null ? "Error" : s.getReasonPhrase();
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body("{\"title\":" + quote(title) + ",\"status\":" + status + ",\"detail\":" + quote(message) + "}");
     }
 }

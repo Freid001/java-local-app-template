@@ -92,6 +92,13 @@ class PagesTest {
             String notes() {
                 return "testpage";
             }
+
+            /** Bad input: ApiErrors answers it with a ProblemDetail. */
+            @GetMapping("/api/notes/bad")
+            @org.springframework.web.bind.annotation.ResponseBody
+            String bad() {
+                throw new IllegalArgumentException("Invalid id: ../x");
+            }
         }
     }
 
@@ -154,6 +161,16 @@ class PagesTest {
         assertThat(get("/api/settings").headers().firstValue("Server-Timing").orElse("")).contains("db-1;dur=");
         assertThat(get("/actuator/health").statusCode()).as("actuator: only health").isEqualTo(200);
         assertThat(get("/actuator/env").statusCode()).isEqualTo(404);
+        // errors are ProblemDetails (ApiErrors)
+        var bad = get("/api/notes/bad");
+        assertThat(bad.statusCode()).isEqualTo(400);
+        assertThat(bad.headers().firstValue("Content-Type").orElse("")).startsWith("application/problem+json");
+        assertThat(bad.body()).contains("\"detail\":\"Invalid id: ../x\"").contains("\"title\":\"Bad Request\"");
+        // the API docs (springdoc, a debug tool): the /api/... URLs only, and Swagger UI; linked from Debugging
+        String docs = get("/v3/api-docs").body();
+        assertThat(docs).contains("Notes App API").contains("\"/api/settings\"").doesNotContain("\"/notes\"");
+        assertThat(get("/swagger-ui/index.html").statusCode()).isEqualTo(200);
+        assertThat(settings).contains("id=\"apiDocs\"").contains("href=\"/swagger-ui.html\"");
         assertThat(post("/api/settings/app/autosave?value=off", "").body()).contains("\"value\":false");
         assertThat(get("/api/settings").body()).contains("\"value\":false");
         assertThat(notes).contains("/core/js/inspect.js");

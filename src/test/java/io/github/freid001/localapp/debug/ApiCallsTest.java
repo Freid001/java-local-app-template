@@ -100,6 +100,8 @@ class ApiCallsTest {
         assertThat(Tracing.traced(new MockHttpServletRequest("GET", "/core/js/app.js"))).isFalse();
         assertThat(Tracing.traced(new MockHttpServletRequest("GET", "/ui/templates"))).isFalse();
         assertThat(Tracing.traced(new MockHttpServletRequest("GET", "/actuator/health"))).isFalse();
+        assertThat(Tracing.traced(new MockHttpServletRequest("GET", "/v3/api-docs"))).as("the API docs").isFalse();
+        assertThat(Tracing.traced(new MockHttpServletRequest("GET", "/swagger-ui/index.html"))).isFalse();
         assertThat(Tracing.traced(new MockHttpServletRequest("GET", "/football"))).isTrue();
     }
 }

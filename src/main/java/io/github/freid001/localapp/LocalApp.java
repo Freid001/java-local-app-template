@@ -37,12 +37,7 @@ public final class LocalApp {
         }
         SpringApplication app = new SpringApplication(appClass);
         app.setHeadless(!desktop);   // the icon by the clock needs the screen
-        java.util.Map<String, Object> props = new java.util.LinkedHashMap<>(defaults);
-        props.putIfAbsent("server.address", "127.0.0.1");   // only this computer can open it
-        props.putIfAbsent("server.port", AppInfo.DEFAULT_PORT);
-        props.putIfAbsent("spring.main.banner-mode", "off");
-        props.putIfAbsent("management.endpoints.web.exposure.include", "health");   // actuator: only /actuator/health
-        app.setDefaultProperties(props);
+        app.setDefaultProperties(springDefaults(defaults));
         try {
             ConfigurableApplicationContext context = app.run(args);
             if (desktop) {
@@ -56,5 +51,18 @@ public final class LocalApp {
             DesktopMode.failed(info, e, port);
             return null;
         }
+    }
+
+    /** Spring's settings for a local app, under the app's own (its application.yaml or command line win). */
+    static Map<String, Object> springDefaults(Map<String, Object> defaults) {
+        Map<String, Object> props = new java.util.LinkedHashMap<>(defaults);
+        props.putIfAbsent("server.address", "127.0.0.1");   // only this computer can open it
+        props.putIfAbsent("server.port", AppInfo.DEFAULT_PORT);
+        props.putIfAbsent("spring.main.banner-mode", "off");
+        props.putIfAbsent("management.endpoints.web.exposure.include", "health");   // actuator: only /actuator/health
+        // the API docs (springdoc) are a debug tool: gone altogether with local-app.debug.tools: false
+        props.putIfAbsent("springdoc.api-docs.enabled", "${local-app.debug.tools:true}");
+        props.putIfAbsent("springdoc.swagger-ui.enabled", "${local-app.debug.tools:true}");
+        return props;
     }
 }

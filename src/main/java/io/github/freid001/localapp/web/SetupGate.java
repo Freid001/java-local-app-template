@@ -27,7 +27,8 @@ public class SetupGate implements WebMvcConfigurer, HandlerInterceptor {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(this).addPathPatterns("/**")
-                .excludePathPatterns("/", "/setup", "/settings", "/api/**", "/error", "/core/**");
+                .excludePathPatterns("/", "/setup", "/settings", "/api/**", "/error", "/core/**",
+                        "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html");
     }
 
     @Override

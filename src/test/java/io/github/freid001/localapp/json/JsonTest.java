@@ -75,14 +75,19 @@ class JsonTest {
         assertThat(ok.getHeaders().getContentType().toString()).isEqualTo("application/json");
         var msg = Json.message(404, "Not \"here\"");
         assertThat(msg.getStatusCode().value()).isEqualTo(404);
-        assertThat(msg.getBody()).isEqualTo("{\"message\":\"Not \\\"here\\\"\"}");
+        assertThat(msg.getBody()).isEqualTo("{\"title\":\"Not Found\",\"status\":404,\"detail\":\"Not \\\"here\\\"\"}");
+        assertThat(msg.getHeaders().getContentType().toString()).isEqualTo("application/problem+json");
     }
 
     @Test
     void badInputAnywhereIsA400WithTheMessage() {
         var res = new ApiErrors().badRequest(new IllegalArgumentException("Invalid id: ../x"));
-        assertThat(res.getStatusCode().value()).isEqualTo(400);
-        assertThat(res.getBody()).isEqualTo("{\"message\":\"Invalid id: ../x\"}");
+        assertThat(res.getStatus()).isEqualTo(400);
+        assertThat(res.getTitle()).isEqualTo("Bad Request");
+        assertThat(res.getDetail()).isEqualTo("Invalid id: ../x");
+        var down = new ApiErrors().unavailable(new IllegalStateException("The Odds API answered 422"));
+        assertThat(down.getStatus()).isEqualTo(503);
+        assertThat(down.getDetail()).isEqualTo("The Odds API answered 422");
     }
 
     @Test

@@ -7,6 +7,9 @@ test('App.getJson: the server\'s message on an error, a restart note for a route
   const w = load(['app.js'], { routes: { '/api/ok': { a: 1 }, '/api/bad': { status: 400, body: { message: 'Nope' } } } });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(await w.App.getJson('/api/ok'))), { a: 1 });
   await assert.rejects(w.App.getJson('/api/bad'), e => e.message === 'Nope' && e.status === 400);
+  // a ProblemDetail (the API's errors): its detail
+  const p = load(['app.js'], { routes: { '/api/gone': { status: 503, body: { title: 'Service Unavailable', status: 503, detail: 'GOAL API is down' } } } });
+  await assert.rejects(p.App.getJson('/api/gone'), e => e.message === 'GOAL API is down' && e.status === 503);
   await assert.rejects(w.App.getJson('/api/missing'), /restart/);
   await w.App.sendJson('/api/ok', { x: 1 });
   const c = w.calls[w.calls.length - 1];

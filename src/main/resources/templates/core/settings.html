@@ -35,6 +35,11 @@
                             Green: a template · Blue: a component · Red: in app (made by the app itself). On the Templates and Components pages it shows what each template's built from too. Its button, bottom left, shows or hides each kind.
                             See them all: <a class="link-secondary" href="/ui/templates" target="_blank" rel="noopener">Templates</a> · <a class="link-secondary" href="/ui/components" target="_blank" rel="noopener">Components</a></div></td>
                 </tr>
+                <tr th:if="${debugTools}">
+                    <td class="text-nowrap fw-semibold">API Docs</td>
+                    <td><a class="btn btn-sm btn-outline-theme" id="apiDocs" href="/swagger-ui.html" target="_blank" rel="noopener">Open API Docs</a>
+                        <div class="text-muted small mt-1">For building the app: every /api/... URL the pages get their data from, what it takes and answers, and a button to try each one (Swagger UI).</div></td>
+                </tr>
             </tbody></table>
         </div>
         </div>

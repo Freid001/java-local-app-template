@@ -26,7 +26,7 @@ window.App = (function () {
     var p = fetch(url, opts).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) {
         if (!r.ok) {
-          var e = new Error(body.message || (r.status === 404 ? 'the app needs a restart to load this' : 'HTTP ' + r.status));
+          var e = new Error(body.detail || body.message || (r.status === 404 ? 'the app needs a restart to load this' : 'HTTP ' + r.status));
           e.status = r.status;
           throw e;
         }

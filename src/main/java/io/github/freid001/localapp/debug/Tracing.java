@@ -13,7 +13,6 @@ import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.server.observation.ServerRequestObservationContext;
 import org.springframework.scheduling.support.ScheduledTaskObservationContext;
@@ -59,10 +58,13 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
     private volatile ObservationRegistry registry = ObservationRegistry.NOOP;
     private final boolean internal, external, database, tableNames;
 
-    public Tracing(org.springframework.beans.factory.ObjectProvider<ObservationRegistry> registries,
-                   @Value("${local-app.debug.trace-internal-api:true}") boolean internal,
-                   @Value("${local-app.debug.trace-external-api:true}") boolean external,
-                   @Value("${local-app.debug.trace-database:tables}") String database) {
+    @org.springframework.beans.factory.annotation.Autowired
+    public Tracing(org.springframework.beans.factory.ObjectProvider<ObservationRegistry> registries, DebugProperties debug) {
+        this(registries, debug.traceInternalApi(), debug.traceExternalApi(), debug.traceDatabase());
+    }
+
+    Tracing(org.springframework.beans.factory.ObjectProvider<ObservationRegistry> registries,
+            boolean internal, boolean external, String database) {
         this.registries = registries;
         this.internal = internal;
         this.external = external;
@@ -252,11 +254,12 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
 
     // ---------------------------------------------------------------- requests
 
-    /** Traced: a page or one of the app's URLs; not files, the template's own pages, errors or /actuator. */
+    /** Traced: a page or one of the app's URLs; not files, the template's own pages, errors, /actuator or the API docs. */
     static boolean traced(HttpServletRequest r) {
         String uri = r.getRequestURI();
         String last = uri.substring(uri.lastIndexOf('/') + 1);
         return !uri.startsWith("/core/") && !uri.startsWith("/ui/") && !uri.startsWith("/error") && !uri.startsWith("/actuator")
+                && !uri.startsWith("/v3/api-docs") && !uri.startsWith("/swagger-ui")
                 && !last.contains(".") && !String.valueOf(pageOf(r)).startsWith("/ui/");
     }
 
