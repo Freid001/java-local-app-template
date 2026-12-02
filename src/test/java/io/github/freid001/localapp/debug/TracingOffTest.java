@@ -18,7 +18,7 @@ class TracingOffTest {
 
     @Test
     void withTracingOffAJobLeavesNoTrace() {
-        DebugProperties debug = new DebugProperties(true, false, true, true, "tables");
+        DebugProperties debug = new DebugProperties(true, false);
         Tracing t = new Tracing(null, debug);
         ObservationRegistry registry = ObservationRegistry.create();
         registry.observationConfig().observationHandler(t);

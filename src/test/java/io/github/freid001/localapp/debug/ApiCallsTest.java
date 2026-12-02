@@ -14,10 +14,10 @@ import io.micrometer.observation.ObservationRegistry;
 /** The trace on Micrometer Observation: requests and jobs, with their tables and external calls; names and times only. */
 class ApiCallsTest {
 
-    /** A registry as Spring's, with the trace's handler on it (config as given). */
-    private static Tracing tracing(boolean internal, boolean external, String database) {
+    /** A registry as Spring's, with the trace's handler on it. */
+    private static Tracing tracing() {
         ObservationRegistry registry = ObservationRegistry.create();
-        Tracing t = new Tracing(null, internal, external, database);
+        Tracing t = new Tracing(null, true);
         registry.observationConfig().observationHandler(t);
         t.use(registry);
         return t;
@@ -55,7 +55,7 @@ class ApiCallsTest {
 
     @Test
     void aRequestsTraceHasItsTablesAndExternalCallsAndGoesOutAsServerTiming() {
-        Tracing t = tracing(true, true, "tables");
+        Tracing t = tracing();
         String[] header = {null};
         request(t, "POST", "/api/football/live/game/119/lineups", "http://localhost/football/match/119", "/api/football/live/game/{game}/lineups", () -> {
             ApiCalls.db("SELECT g.id FROM games g JOIN teams t ON t.id = g.home_team_id WHERE g.id = ?", false, 1_500_000);
@@ -73,7 +73,7 @@ class ApiCallsTest {
 
     @Test
     void aRepositoryCallIsInTheTraceByItsNameNeverItsSql() {
-        Tracing t = tracing(true, true, "tables");
+        Tracing t = tracing();
         String[] header = {null};
         request(t, "GET", "/api/settings", null, "/api/settings", () -> {
             ApiCalls.repository("SettingsRepository.value", 200_000);
@@ -83,34 +83,13 @@ class ApiCallsTest {
         });
         assertThat(header[0]).isEqualTo("db-1;dur=0.5;desc=\"SettingsRepository.value ×2\", db-2;dur=0.4;desc=\"GameRepository.upcoming\"");
         assertThat(t.last.line()).contains("tables: SettingsRepository.value ×2 (0.5 ms), GameRepository.upcoming (0.4 ms)");
-        // trace-database: time: just "database"
-        Tracing time = tracing(true, true, "time");
-        request(time, "GET", "/api/settings", null, "/api/settings", () -> ApiCalls.repository("GameRepository.upcoming", 400_000));
-        assertThat(time.last.line()).contains("database (read, 0.4 ms)").doesNotContain("GameRepository");
     }
 
     @Test
     void aNamedJobIsATraceOfItsOwnAndNamesTheScheduledOneItRunsIn() {
-        Tracing t = tracing(true, true, "tables");
+        Tracing t = tracing();
         ApiCalls.job("Live refresh", () -> ApiCalls.record("GOAL API", "/fixtures/date/2026-12-01", 200, 100));
         assertThat(t.last.line()).startsWith("[Live refresh] · ").endsWith("external: GOAL API /fixtures/date/{date} (100 ms)");
-    }
-
-    @Test
-    void configLeavesOutTheAppsOwnRequestsTheExternalCallsOrTheDatabase() {
-        Tracing t = tracing(false, false, "time");
-        t.last = null;
-        request(t, "GET", "/api/football/live", "http://localhost/football", "/api/football/live", () -> { });
-        assertThat(t.last).as("trace-internal-api: false").isNull();
-        ApiCalls.job("Live refresh", () -> {
-            ApiCalls.record("GOAL API", "/fixtures/date/2026-12-01", 200, 100);
-            ApiCalls.db("SELECT * FROM games JOIN teams ON teams.id = games.home_team_id", false, 7_000_000);
-        });
-        assertThat(t.last.line()).as("trace-external-api: false; trace-database: time")
-                .contains("tables: database (read, 7.0 ms)").contains("external: none").doesNotContain("games");
-        Tracing off = tracing(true, true, "off");
-        ApiCalls.job("Live refresh", () -> ApiCalls.db("SELECT * FROM games", false, 1_000_000));
-        assertThat(off.last.line()).contains("tables: none");
     }
 
     @Test

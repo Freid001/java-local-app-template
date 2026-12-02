@@ -34,15 +34,9 @@ import jakarta.servlet.http.HttpServletRequest;
  * standard Server-Timing header (ServerTiming: the browser's DevTools show it under Network → a request → Timing),
  * and a job's as one log line (nobody's browser sees it).
  *
- * <p>Only names and times, never values: table names (not the SQL or its values), paths with ids as {id} (no query,
- * body, headers or keys). Config, all on unless set:
- * <ul>
- *   <li>local-app.debug.tools: false (e.g. a deployed app) leaves the trace out altogether;</li>
- *   <li>local-app.debug.trace-internal-api: false leaves the app's own pages and URLs out (jobs only);</li>
- *   <li>local-app.debug.trace-external-api: false leaves the external API calls out;</li>
- *   <li>local-app.debug.trace-database: tables (the default: the tables read or written, with their times), time
- *       (just "database" and how long) or off.</li>
- * </ul>
+ * <p>Only names and times, never values: repository and table names (not the SQL or its values), paths with ids
+ * as {id} (no query, body, headers or keys). Config: local-app.debug.tracing: false traces nothing;
+ * local-app.debug.tools: false (e.g. a deployed app) leaves the trace out altogether.
  */
 @Component("localAppTracing")
 @ConditionalOnProperty(name = "local-app.debug.tools", havingValue = "true", matchIfMissing = true)
@@ -56,29 +50,20 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
     // registry while it's being made would go round in a circle)
     private final org.springframework.beans.factory.ObjectProvider<ObservationRegistry> registries;
     private volatile ObservationRegistry registry = ObservationRegistry.NOOP;
-    private final boolean internal, external, database, tableNames;
+    private final boolean on;   // local-app.debug.tracing: off, nothing's traced
 
     @org.springframework.beans.factory.annotation.Autowired
     public Tracing(org.springframework.beans.factory.ObjectProvider<ObservationRegistry> registries, DebugProperties debug) {
-        this(registries, debug.traceInternalApi(), debug.traceExternalApi(), debug.traceDatabase());
-        this.on = debug.tracing();
+        this(registries, debug.tracing());
     }
 
-    /** local-app.debug.tracing (tests: on). Off: nothing's traced. */
-    private boolean on = true;
+    Tracing(org.springframework.beans.factory.ObjectProvider<ObservationRegistry> registries, boolean on) {
+        this.registries = registries;
+        this.on = on;
+    }
 
     boolean on() {
         return on;
-    }
-
-    Tracing(org.springframework.beans.factory.ObjectProvider<ObservationRegistry> registries,
-            boolean internal, boolean external, String database) {
-        this.registries = registries;
-        this.internal = internal;
-        this.external = external;
-        String db = database == null ? "tables" : database.trim().toLowerCase(Locale.ROOT);
-        this.database = !db.equals("off") && !db.equals("false");
-        this.tableNames = !db.equals("time");
     }
 
     @Override
@@ -171,7 +156,7 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
         }
         if (context instanceof ServerRequestObservationContext s) {   // a request: a page drawn, or one of our URLs
             HttpServletRequest r = s.getCarrier();
-            if (internal && r != null && traced(r)) {
+            if (r != null && traced(r)) {
                 boolean api = r.getRequestURI().startsWith("/api/");
                 context.put(Trace.class, new Trace(api ? "request" : "page",
                         r.getMethod() + " " + ApiCalls.route(r.getRequestURI()), api ? pageOf(r) : null));
@@ -232,7 +217,7 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
 
     void external(String service, String route, int status, long ms) {
         Trace t = current();
-        if (external && t != null) {
+        if (t != null) {
             t.call(service, route, status, ms);
         }
     }
@@ -240,13 +225,13 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
     private static final Pattern TABLE = Pattern.compile("(?i)\\b(?:FROM|JOIN|INTO|UPDATE)\\s+([A-Za-z_][A-Za-z0-9_]*)");
     private static final Set<String> NOT_TABLES = Set.of("select", "set", "values", "where");
 
-    /** A repository call by its name ("GameRepository.upcoming"; "database" with trace-database: time); never its SQL. */
+    /** A repository call by its name ("GameRepository.upcoming"); never its SQL. */
     void repository(String name, long nanos) {
         Trace t = current();
-        if (!database || t == null || name == null) {
+        if (t == null || name == null) {
             return;
         }
-        t.table(tableNames ? name : "database", false, nanos);
+        t.table(name, false, nanos);
     }
 
     /** What an entry is called: a table with (read) or (write); a repository call with how many times, if more than once. */
@@ -257,10 +242,10 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
         return name + (rw[1] > 0 ? " (write)" : " (read)");
     }
 
-    /** A statement's tables (the one it writes, or reads, gets its time) or just "database"; never the SQL itself. */
+    /** A statement's tables (the one it writes, or reads, gets its time); never the SQL itself. */
     void database(String sql, boolean write, long nanos) {
         Trace t = current();
-        if (!database || t == null || sql == null) {
+        if (t == null || sql == null) {
             return;
         }
         Matcher m = TABLE.matcher(sql);
@@ -270,9 +255,6 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
             if (!name.startsWith("sqlite_") && !NOT_TABLES.contains(name)) {
                 tables.add(name);
             }
-        }
-        if (!tableNames && !tables.isEmpty()) {
-            tables = Set.of("database");
         }
         boolean first = true;
         for (String name : tables) {
