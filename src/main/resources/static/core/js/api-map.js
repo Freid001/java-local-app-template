@@ -90,11 +90,17 @@ var ApiMap = (function () {
     (g.relationships || []).forEach(function (r) {
       var from = types[r.from] || {}, to = types[r.to] || {};
       if (r.type === 'READS' || r.type === 'WRITES') {   // Backend → the table → the database
-        node(r.from, from.type === 'job' ? 'job' : 'endpoint', from.label || r.from, 0.28);
+        node(r.from, from.type || 'endpoint', from.label || r.from, from.type === 'page' ? 0.06 : 0.28);
         node(BACKEND, 'server', 'Backend', 0.5);
+        if (r.to === 'db:Database') {   // (tables off: straight to the database)
+          node(r.to, 'database', 'Database', 0.94);
+          if (from.type === 'job' || from.type === 'page') link(r.from, BACKEND, 'REQUESTS', r);
+          link(BACKEND, r.to, r.type, r);
+          return;
+        }
         node(r.to, 'table', to.label || r.to, 0.72);
         node('db:Database', 'database', 'Database', 0.94);
-        if (from.type === 'job') link(r.from, BACKEND, 'REQUESTS', r);   // (an endpoint's line to it: its requests)
+        if (from.type === 'job' || from.type === 'page') link(r.from, BACKEND, 'REQUESTS', r);   // (an endpoint's line to it: its requests)
         link(BACKEND, r.to, r.type, r);
         link(r.to, 'db:Database', r.type, r);
       } else if (r.type === 'REQUESTS') {
@@ -115,6 +121,38 @@ var ApiMap = (function () {
       }
     });
     return { since: g.since, nodes: nodes, relationships: Object.keys(by).map(function (k) { return by[k]; }) };
+  }
+
+  /**
+   * Only what one page (or job) uses: the page, the endpoints it asks, and what they (and it) read, write and call.
+   * focus: a node's id, or '' for everything.
+   */
+  function only(g, focus) {
+    if (!focus) return g;
+    var from = {};
+    from[focus] = true;
+    (g.relationships || []).forEach(function (r) { if (r.from === focus && r.type === 'REQUESTS') from[r.to] = true; });
+    var rels = (g.relationships || []).filter(function (r) { return from[r.from]; });
+    var keep = {};
+    Object.keys(from).forEach(function (k) { keep[k] = true; });
+    rels.forEach(function (r) { keep[r.to] = true; });
+    return { since: g.since, nodes: (g.nodes || []).filter(function (n) { return keep[n.id]; }), relationships: rels };
+  }
+
+  /** Tables off: the tables as one Database node (the lines to it added up), so the map stays readable. */
+  function noTables(g) {
+    var DB = 'db:Database', any = false, by = {};
+    var nodes = (g.nodes || []).filter(function (n) { if (n.type === 'table') { any = true; return false; } return true; });
+    if (any) nodes.push({ id: DB, type: 'database', label: 'Database', used: true });
+    var rels = [];
+    (g.relationships || []).forEach(function (r) {
+      if (r.type !== 'READS' && r.type !== 'WRITES') { rels.push(r); return; }
+      var k = r.from + '|' + r.type;
+      var x = by[k] || (by[k] = { from: r.from, to: DB, type: r.type, count: 0, errors: 0, avgMs: 0, lastAt: null });
+      x.count += r.count;
+      if (!x.lastAt || (r.lastAt && r.lastAt > x.lastAt)) x.lastAt = r.lastAt;
+    });
+    return { since: g.since, nodes: nodes, relationships: rels.concat(Object.keys(by).map(function (k) { return by[k]; })) };
   }
 
   /** How many external calls a link stands for (a REQUESTS link: none of its own). */
@@ -312,6 +350,34 @@ var ApiMap = (function () {
     var since = el('span', 'text-muted small');
     var area = el('div'), below = el('div', 'mt-3 api-map-details');
     var liveToggle = UI.multiToggle('apiMapLive', [['live', 'Live']], ['live'], function () { schedule(); });
+    // Tables: each table (off: one Database node); Show: everything, or one page or job and what it uses
+    var tablesToggle = UI.multiToggle('apiMapTables', [['tables', 'Tables']], [], function () { svg = null; read(true); });
+    var focus = '';
+    try { focus = localStorage.getItem('ui.apiMapFocus') || ''; } catch (e) { /* everything */ }
+    var focusSelect = el('select', 'form-select form-select-sm w-auto');
+    focusSelect.setAttribute('aria-label', 'Show');
+    focusSelect.addEventListener('change', function () {
+      focus = focusSelect.value;
+      try { localStorage.setItem('ui.apiMapFocus', focus); } catch (e) { /* this time only */ }
+      svg = null;
+      read(true);
+    });
+    function focusOptions(g) {   // everything, each page opened, each background job
+      var opts = [['', 'Show: Everything']];
+      (g.nodes || []).forEach(function (n) {
+        if ((n.type === 'page' && n.used !== false) || n.type === 'job') opts.push([n.id, (n.type === 'page' ? 'Page ' : 'Job ') + n.label]);
+      });
+      opts = [opts[0]].concat(opts.slice(1).sort(function (a, b) { return a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0; })
+        .sort(function (a, b) { return (a[1].indexOf('Page') === 0 ? 0 : 1) - (b[1].indexOf('Page') === 0 ? 0 : 1); }));   // pages, then jobs
+      if (focus && !opts.some(function (o) { return o[0] === focus; })) focus = '';
+      focusSelect.replaceChildren();
+      opts.forEach(function (o) {
+        var op = el('option', null, o[1]);
+        op.value = o[0];
+        op.selected = o[0] === focus;
+        focusSelect.appendChild(op);
+      });
+    }
     // the view (remembered): Flow (page → our URL → Backend → external URL → external API), Simple (one Backend node,
     // endpoints and external routes written on the lines) or Endpoints (an endpoint each, straight to the external API)
     var view = 'flow';
@@ -328,12 +394,15 @@ var ApiMap = (function () {
     } });
     ['page', 'job', 'endpoint', 'server', 'xroute', 'external', 'table', 'database'].forEach(function (t) { legend.appendChild(el('span', 'api-map-key api-map-' + t, NAMES[t])); });
     legend.appendChild(el('span', 'text-muted small', 'orange: external calls · blue: database (solid: writes, dashed: reads) · grey dashed: requests to us · hollow: a page not opened yet'));
-    var bar = el('div', 'd-flex flex-wrap align-items-center gap-2 mb-2', [since, el('span', 'me-auto'), viewToggle, liveToggle, refresh, clear]);
+    var bar = el('div', 'd-flex flex-wrap align-items-center gap-2 mb-2', [since, el('span', 'me-auto'), focusSelect, tablesToggle, viewToggle, liveToggle, refresh, clear]);
     host.replaceChildren(bar, legend, area, below);
     below.appendChild(details(null));
 
     /** Draws the graph again if what it shows has changed (always: fresh), nodes kept where they were. */
     function show(g, fresh) {
+      focusOptions(g);
+      g = only(g, focus);
+      if (!tablesToggle.picked().length) g = noTables(g);
       g = view === 'simple' ? collapse(g) : view === 'flow' ? flow(g) : g;
       if (fresh) counts = null;   // (drawn afresh: nothing to light up)
       since.textContent = 'Since ' + new Date(g.since).toLocaleTimeString('en-GB') + ' (the app\'s start, or Clear)';
@@ -372,6 +441,6 @@ var ApiMap = (function () {
     return read(true);
   }
 
-  var api = { mount: mount, linksOf: linksOf, graph: graph, collapse: collapse, flow: flow };
+  var api = { mount: mount, linksOf: linksOf, graph: graph, collapse: collapse, flow: flow, only: only, noTables: noTables };
   return api;
 })();

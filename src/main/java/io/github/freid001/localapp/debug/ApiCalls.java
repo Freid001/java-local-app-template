@@ -76,7 +76,7 @@ public final class ApiCalls {
     public static void record(String service, String path, int status, long ms) {
         String from = SOURCE.get() != null ? SOURCE.get() : unnamedJob();
         String to = "ext:" + service;
-        node(from, from.startsWith("job:") ? "job" : "endpoint");
+        node(from, from.startsWith("job:") ? "job" : from.startsWith("page:") ? "page" : "endpoint");
         node(to, "external");
         add(from, to, "CALLS", route(path), status, ms);
     }
@@ -94,7 +94,9 @@ public final class ApiCalls {
         if (Boolean.TRUE.equals(QUIET.get()) || sql == null) {
             return;
         }
-        String from = SOURCE.get() != null ? SOURCE.get() : "job:Thread " + Thread.currentThread().getName();
+        String thread = Thread.currentThread().getName();
+        String from = SOURCE.get() != null ? SOURCE.get()
+                : "main".equals(thread) || "restartedMain".equals(thread) ? "job:App start" : "job:Thread " + thread;
         java.util.regex.Matcher m = TABLE.matcher(sql);
         java.util.Set<String> tables = new java.util.LinkedHashSet<>();
         while (m.find()) {
@@ -105,7 +107,7 @@ public final class ApiCalls {
         }
         boolean first = true;
         for (String t : tables) {
-            node(from, from.startsWith("job:") ? "job" : "endpoint");
+            node(from, from.startsWith("job:") ? "job" : from.startsWith("page:") ? "page" : "endpoint");
             node("db:" + t, "table");
             // the statement's own table is written; any it reads from (INSERT ... SELECT FROM x) are read
             add(from, "db:" + t, write && first ? "WRITES" : "READS", null, 200, 0);

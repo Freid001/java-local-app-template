@@ -19,7 +19,7 @@ public class ApiCallsInterceptor implements WebMvcConfigurer, HandlerInterceptor
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(this).addPathPatterns("/api/**").excludePathPatterns("/api/debug/**");
+        registry.addInterceptor(this).addPathPatterns("/**").excludePathPatterns("/api/debug/**", "/ui/**", "/core/**");
     }
 
     @Override
@@ -27,6 +27,8 @@ public class ApiCallsInterceptor implements WebMvcConfigurer, HandlerInterceptor
         Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
         if (pattern != null && ApiCallsFilter.noted(request)) {
             ApiCalls.rename("api:" + request.getMethod() + " " + pattern);
+        } else if (pattern != null && ApiCallsFilter.isPage(request)) {
+            ApiCalls.rename("page:" + pattern);   // a page being drawn, as Spring routes it
         }
         return true;
     }

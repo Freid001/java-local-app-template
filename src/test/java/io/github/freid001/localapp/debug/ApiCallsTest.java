@@ -141,4 +141,21 @@ class ApiCallsTest {
         assertThat((List<Map<String, Object>>) ApiCalls.graph().get("nodes")).extracting(n -> n.get("id") + " " + n.get("type"))
                 .contains("db:games table", "db:refreshes table").doesNotContain("db:set table", "db:api_map_links table");
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aPageBeingDrawnReadsAsThatPageNotAsAServerThread() throws Exception {
+        ApiCallsFilter filter = new ApiCallsFilter();
+        MockHttpServletRequest req = new MockHttpServletRequest("GET", "/football");
+        assertThat(filter.shouldNotFilter(req)).isFalse();
+        assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/core/js/app.js"))).as("a file").isTrue();
+        filter.doFilter(req, new MockHttpServletResponse(), new MockFilterChain(new jakarta.servlet.http.HttpServlet() {
+            @Override
+            protected void service(jakarta.servlet.http.HttpServletRequest r, jakarta.servlet.http.HttpServletResponse s) {
+                ApiCalls.db("SELECT * FROM settings", false);
+            }
+        }));
+        List<Map<String, Object>> rels = (List<Map<String, Object>>) ApiCalls.graph().get("relationships");
+        assertThat(rels).extracting(r -> r.get("from") + " " + r.get("type") + " " + r.get("to")).containsExactly("page:/football READS db:settings");
+    }
 }

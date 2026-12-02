@@ -149,7 +149,13 @@ test('API Map: the database: who reads or writes which table (Flow: Backend → 
     relationships: GRAPH.relationships.concat([
       { from: 'job:Live refresh', to: 'db:live_fixtures', type: 'WRITES', count: 40, errors: 0, avgMs: 0, lastAt: null },
       { from: 'api:POST /api/football/live/game/{id}/lineups', to: 'db:live_fixtures', type: 'READS', count: 3, errors: 0, avgMs: 0, lastAt: null }]) });
-  const w = page({ '/api/debug/calls': g }, {});
+  // Tables off (the default): the tables as one Database node
+  const off = page({ '/api/debug/calls': g }, {});
+  await settle(); await settle();
+  const offIds = host(off).querySelectorAll('[data-node]').map(n => n.getAttribute('data-node'));
+  assert.ok(offIds.includes('db:Database') && !offIds.includes('db:live_fixtures'));
+  assert.ok(host(off).querySelectorAll('line').some(l => /^Backend → Database: 43 database statements \(writes\)/.test(l.textContent)));
+  const w = page({ '/api/debug/calls': g }, { 'ui.apiMapTables': '["tables"]' });
   await settle(); await settle();
   const ids = host(w).querySelectorAll('[data-node]').map(n => n.getAttribute('data-node'));
   assert.ok(ids.includes('db:live_fixtures') && ids.includes('db:Database'));
@@ -157,8 +163,20 @@ test('API Map: the database: who reads or writes which table (Flow: Backend → 
   assert.match(line.textContent, /43 database statements \(writes\)/);
   assert.ok(/api-map-writes/.test(line.getAttribute('class')));
   // Endpoints view: straight from who asked
-  const e = page({ '/api/debug/calls': g });
+  const e = page({ '/api/debug/calls': g }, { 'ui.apiMapView': 'endpoints', 'ui.apiMapTables': '["tables"]' });
   await settle(); await settle();
   const reads = host(e).querySelectorAll('line').find(l => /lineups → live_fixtures/.test(l.textContent));
   assert.ok(/api-map-reads/.test(reads.getAttribute('class')), 'reads: dashed');
+});
+
+test('API Map: Show one page: only it, the endpoints it asks and what they use (no jobs, nothing else)', async () => {
+  const g = Object.assign({}, GRAPH, {
+    nodes: GRAPH.nodes.concat([{ id: 'page:/bets', type: 'page', label: '/bets', used: true }, { id: 'api:GET /api/bets', type: 'endpoint', label: 'GET /api/bets' }]),
+    relationships: GRAPH.relationships.concat([{ from: 'page:/bets', to: 'api:GET /api/bets', type: 'REQUESTS', count: 4, errors: 0, avgMs: 5, lastAt: null }]) });
+  const w = page({ '/api/debug/calls': g }, { 'ui.apiMapView': 'endpoints', 'ui.apiMapFocus': 'page:/football/match/{id}' });
+  await settle(); await settle();
+  const ids = host(w).querySelectorAll('[data-node]').map(n => n.getAttribute('data-node')).sort();
+  assert.deepEqual(ids, ['api:POST /api/football/live/game/{id}/lineups', 'ext:GOAL API', 'page:/football/match/{id}']);
+  const opts = host(w).querySelectorAll('option').map(o => o.textContent);
+  assert.deepEqual(opts, ['Show: Everything', 'Page /bets', 'Page /football/match/{id}', 'Job Live refresh'], 'pages, then jobs');
 });

@@ -21,12 +21,40 @@ public class ApiCallsFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !noted(request);   // (not the map's own, nor the template's own pages: the API Map, Templates...)
+        return !noted(request) && !isPage(request);   // (not the map's own, nor the template's own pages: the API Map, Templates...)
+    }
+
+    /** A page being drawn (GET, not a file, an /api/... request or the template's own): what it reads is that page's. */
+    static boolean isPage(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        String last = uri.substring(uri.lastIndexOf('/') + 1);
+        return "GET".equals(request.getMethod()) && !uri.startsWith("/api/") && !uri.startsWith("/ui/") && !uri.startsWith("/core/")
+                && !uri.startsWith("/error") && !last.contains(".");
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        if (!noted(request)) {   // a page being drawn: its database reads are the page's (named as Spring routes it, once known)
+            ServletException[] se = {null};
+            IOException[] io = {null};
+            ApiCalls.during("page:" + ApiCalls.route(request.getRequestURI()), () -> {
+                try {
+                    chain.doFilter(request, response);
+                } catch (ServletException e) {
+                    se[0] = e;
+                } catch (IOException e) {
+                    io[0] = e;
+                }
+            });
+            if (se[0] != null) {
+                throw se[0];
+            }
+            if (io[0] != null) {
+                throw io[0];
+            }
+            return;
+        }
         String endpoint = "api:" + request.getMethod() + " " + ApiCalls.route(request.getRequestURI());
         long t0 = System.nanoTime();
         ServletException[] se = {null};
