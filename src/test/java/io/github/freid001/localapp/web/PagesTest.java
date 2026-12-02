@@ -163,7 +163,9 @@ class PagesTest {
         assertThat(settings).contains("id=\"setting-request-tracing\"").contains("Server Timing").contains("app.log");
         assertThat(get("/api/settings").body()).contains("\"key\":\"request-tracing\"");
         assertThat(post("/api/settings/app/request-tracing?value=on", "").body()).contains("\"value\":true");
-        assertThat(get("/api/settings").headers().firstValue("Server-Timing").orElse("")).contains("db-1;dur=");
+        assertThat(get("/api/settings").headers().firstValue("Server-Timing").orElse("")).contains("db-1;dur=")
+                .as("a repository's calls by name (RepositorySupport), never SQL").contains("SettingsRepository.")
+                .doesNotContain("SELECT");
         assertThat(post("/api/settings/app/request-tracing?value=off", "").body()).contains("\"value\":false");
         assertThat(get("/api/settings").headers().firstValue("Server-Timing")).as("off again").isEmpty();
         assertThat(get("/actuator/health").statusCode()).as("actuator: only health").isEqualTo(200);

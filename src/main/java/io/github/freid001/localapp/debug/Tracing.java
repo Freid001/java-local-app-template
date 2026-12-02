@@ -165,7 +165,8 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
             }
             b.append(" · ").append(ms).append(" ms");
             List<String> t = new ArrayList<>();
-            tables.forEach((table, rw) -> t.add(table + " (" + (rw[1] > 0 ? "write" : "read") + ", " + ms(rw[2]) + " ms)"));
+            tables.forEach((table, rw) -> t.add(table.indexOf('.') > 0 ? label(table, rw) + " (" + ms(rw[2]) + " ms)"
+                    : table + " (" + (rw[1] > 0 ? "write" : "read") + ", " + ms(rw[2]) + " ms)"));
             b.append(" · tables: ").append(t.isEmpty() ? "none" : String.join(", ", t));
             List<String> c = new ArrayList<>();
             calls.forEach(x -> c.add(x[0] + " " + x[1] + " (" + x[3] + " ms" + ((Integer) x[2] == 0 || (Integer) x[2] >= 400 ? ", failed " + x[2] : "") + ")"));
@@ -178,7 +179,7 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
             List<String> parts = new ArrayList<>();
             int[] n = {0};
             tables.forEach((table, rw) -> parts.add("db-" + (++n[0]) + ";dur=" + ms(rw[2]) + ";desc=\""
-                    + quote(table + (rw[1] > 0 ? " (write)" : " (read)")) + "\""));
+                    + quote(label(table, rw)) + "\""));
             n[0] = 0;
             calls.forEach(x -> parts.add("ext-" + (++n[0]) + ";dur=" + x[3] + ";desc=\"" + quote(x[0] + " " + x[1]) + "\""));
             return String.join(", ", parts);
@@ -271,6 +272,23 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
 
     private static final Pattern TABLE = Pattern.compile("(?i)\\b(?:FROM|JOIN|INTO|UPDATE)\\s+([A-Za-z_][A-Za-z0-9_]*)");
     private static final Set<String> NOT_TABLES = Set.of("select", "set", "values", "where");
+
+    /** A repository call by its name ("GameRepository.upcoming"; "database" with trace-database: time); never its SQL. */
+    void repository(String name, long nanos) {
+        Trace t = current();
+        if (!database || t == null || name == null) {
+            return;
+        }
+        t.table(tableNames ? name : "database", false, nanos);
+    }
+
+    /** What an entry is called: a table with (read) or (write); a repository call with how many times, if more than once. */
+    static String label(String name, long[] rw) {
+        if (name.indexOf('.') > 0) {
+            return name + (rw[0] > 1 ? " ×" + rw[0] : "");
+        }
+        return name + (rw[1] > 0 ? " (write)" : " (read)");
+    }
 
     /** A statement's tables (the one it writes, or reads, gets its time) or just "database"; never the SQL itself. */
     void database(String sql, boolean write, long nanos) {

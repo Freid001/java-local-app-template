@@ -72,6 +72,24 @@ class ApiCallsTest {
     }
 
     @Test
+    void aRepositoryCallIsInTheTraceByItsNameNeverItsSql() {
+        Tracing t = tracing(true, true, "tables");
+        String[] header = {null};
+        request(t, "GET", "/api/settings", null, "/api/settings", () -> {
+            ApiCalls.repository("SettingsRepository.value", 200_000);
+            ApiCalls.repository("SettingsRepository.value", 300_000);
+            ApiCalls.repository("GameRepository.upcoming", 400_000);
+            header[0] = t.current().serverTiming();
+        });
+        assertThat(header[0]).isEqualTo("db-1;dur=0.5;desc=\"SettingsRepository.value ×2\", db-2;dur=0.4;desc=\"GameRepository.upcoming\"");
+        assertThat(t.last.line()).contains("tables: SettingsRepository.value ×2 (0.5 ms), GameRepository.upcoming (0.4 ms)");
+        // trace-database: time: just "database"
+        Tracing time = tracing(true, true, "time");
+        request(time, "GET", "/api/settings", null, "/api/settings", () -> ApiCalls.repository("GameRepository.upcoming", 400_000));
+        assertThat(time.last.line()).contains("database (read, 0.4 ms)").doesNotContain("GameRepository");
+    }
+
+    @Test
     void aNamedJobIsATraceOfItsOwnAndNamesTheScheduledOneItRunsIn() {
         Tracing t = tracing(true, true, "tables");
         ApiCalls.job("Live refresh", () -> ApiCalls.record("GOAL API", "/fixtures/date/2026-12-01", 200, 100));

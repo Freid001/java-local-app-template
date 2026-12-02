@@ -50,7 +50,9 @@ class StoreTest {
             assertThat(s.currentVersion()).isEqualTo(1);
         }
         try (Store s = new Store(tmp.resolve("b.db"))) {   // an app with no tables of its own
-            assertThat(tables(s)).containsExactlyInAnyOrder("settings", "setting_values", "refreshes", "api_usage");
+            assertThat(tables(s)).filteredOn(n -> !n.startsWith("flyway_"))
+                    .containsExactlyInAnyOrder("settings", "setting_values", "refreshes", "api_usage");
+            assertThat(tables(s)).as("the template's migrations' history").contains("flyway_local_app_history");
         }
     }
 
@@ -120,7 +122,8 @@ class StoreTest {
             assertThat(s.first("SELECT value FROM settings WHERE name = 'theme'", rs -> rs.getString(1))).contains("green");
             assertThat(s.usage("some-api")).isPresent();
             assertThat(seen).contains("notes", "tags");
-            assertThat(s.keptOnClear()).containsExactly("settings", "setting_values", "api_usage", "tags");
+            assertThat(s.keptOnClear()).containsExactly("settings", "setting_values", "api_usage",
+                    "flyway_local_app_history", "flyway_app_history", "tags");
         }
     }
 
@@ -183,6 +186,78 @@ class StoreTest {
             assertThat(loc.saved()).isNull();
         } finally {
             root.removeNode();
+        }
+    }
+
+    // ---------------------------------------------------------------- Flyway (the app's migrations: numbered SQL files)
+
+    @Test
+    void anAppsFlywayMigrationsRunOnceEachThenTheNewOnesWithABackupFirst() {
+        Path db = tmp.resolve("f.db");
+        try (Store s = new Store(db, AppSchema.NONE, "classpath:db/test-app-v1")) {
+            assertThat(tables(s)).contains("settings", "notes", "flyway_local_app_history", "flyway_app_history");
+            s.update("INSERT INTO notes (text) VALUES (?)", "kept");
+            assertThat(s.query("SELECT version FROM flyway_app_history WHERE success = 1 AND type = 'SQL' ORDER BY installed_rank",
+                    rs -> rs.getString(1))).containsExactly("1");
+        }
+        assertThat(Files.exists(tmp.resolve("f.before-update.db"))).as("nothing to copy: it was new").isFalse();
+        try (Store s = new Store(db, AppSchema.NONE, "classpath:db/test-app-v1")) {   // nothing new: nothing runs
+            assertThat(s.query("SELECT text FROM notes", rs -> rs.getString(1))).containsExactly("kept");
+        }
+        assertThat(Files.exists(tmp.resolve("f.before-update.db"))).isFalse();
+        try (Store s = new Store(db, AppSchema.NONE, "classpath:db/test-app-v2")) {   // V2 added: runs, after a copy
+            assertThat(s.query("SELECT text, done FROM notes", rs -> rs.getString(1) + ":" + rs.getInt(2))).containsExactly("kept:0");
+        }
+        assertThat(Files.exists(tmp.resolve("f.before-update.db"))).as("a copy before it changed").isTrue();
+    }
+
+    @Test
+    void aDatabaseFromBeforeFlywayCarriesOnWithItsDataAfterACopy() throws Exception {
+        Path db = tmp.resolve("old.db");
+        // as the template made them before Flyway: the tables there, no migration history
+        try (var c = java.sql.DriverManager.getConnection("jdbc:sqlite:" + db); var st = c.createStatement()) {
+            st.execute("CREATE TABLE settings (name TEXT PRIMARY KEY, value TEXT)");
+            st.execute("CREATE TABLE setting_values (setting TEXT NOT NULL, position INTEGER NOT NULL, value TEXT NOT NULL, PRIMARY KEY (setting, value))");
+            st.execute("INSERT INTO settings (name, value) VALUES ('theme', 'red')");
+        }
+        try (Store s = new Store(db)) {
+            assertThat(s.first("SELECT value FROM settings WHERE name = 'theme'", rs -> rs.getString(1))).contains("red");
+            assertThat(tables(s)).contains("refreshes", "api_usage", "flyway_local_app_history");   // the rest made
+        }
+        assertThat(Files.exists(tmp.resolve("old.before-update.db"))).as("a copy before it changed").isTrue();
+    }
+
+    @Test
+    void theAppsJdbcClientSeesTheSameDatabaseAndFollowsItToAnotherFile() {
+        try (Store s = new Store((Path) null)) {
+            var jdbc = org.springframework.jdbc.core.simple.JdbcClient.create(s.dataSource());
+            jdbc.sql("INSERT INTO settings (name, value) VALUES ('a', '1')").update();
+            assertThat(s.first("SELECT value FROM settings WHERE name = 'a'", rs -> rs.getString(1))).contains("1");
+            Path to = tmp.resolve("moved.db");
+            s.copyTo(to);
+            s.switchTo(to);
+            assertThat(jdbc.sql("SELECT value FROM settings WHERE name = 'a'").query(String.class).single()).isEqualTo("1");
+            jdbc.sql("INSERT INTO settings (name, value) VALUES ('b', '2')").update();
+            assertThat(s.first("SELECT value FROM settings WHERE name = 'b'", rs -> rs.getString(1))).contains("2");
+        }
+    }
+
+    @Test
+    void aTransactionIncludesTheAppsJdbcClientAndARepositoryCallInsideOneDoesntWaitOnItself() {
+        try (Store s = new Store((Path) null)) {
+            var jdbc = org.springframework.jdbc.core.simple.JdbcClient.create(s.dataSource());
+            try {
+                s.transaction(() -> {
+                    jdbc.sql("INSERT INTO settings (name, value) VALUES ('t', '1')").update();
+                    // (one connection: a second call inside must use the same one, not wait for it)
+                    assertThat(s.connected(() -> jdbc.sql("SELECT value FROM settings WHERE name = 't'").query(String.class).single()))
+                            .isEqualTo("1");
+                    throw new IllegalStateException("undo");
+                });
+            } catch (IllegalStateException expected) {
+                // rolled back
+            }
+            assertThat(s.first("SELECT value FROM settings WHERE name = 't'", rs -> rs.getString(1))).isEmpty();
         }
     }
 }

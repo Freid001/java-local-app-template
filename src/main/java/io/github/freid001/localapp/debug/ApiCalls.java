@@ -87,6 +87,14 @@ public final class ApiCalls {
     // ---------------------------------------------------------------- the database
 
     /** A statement on the app's database (Store): its tables and time, added to the trace running now. Never the SQL. */
+    /** A repository call (e.g. "GameRepository.upcoming") and how long it took: in the trace by name (RepositorySupport). */
+    public static void repository(String name, long nanos) {
+        Tracing t = tracing;
+        if (t != null) {
+            t.repository(name, nanos);
+        }
+    }
+
     public static void db(String sql, boolean write, long nanos) {
         Tracing t = tracing;
         if (t != null) {

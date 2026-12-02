@@ -43,6 +43,19 @@
     <app.upgradeUuid />
   </properties>
 
+  <!-- Spring Boot's versions for everything it manages (Flyway, HikariCP...): dependencies it knows need no version -->
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-dependencies</artifactId>
+        <version>${spring.boot.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
   <dependencies>
     <!-- the template: Setup, Settings, Storage, the theme, the UI kit, the desktop start -->
     <dependency>

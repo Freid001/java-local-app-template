@@ -5,7 +5,8 @@ import java.sql.SQLException;
 import java.util.List;
 
 /**
- * An app's own tables (a bean of the app's): made when a database is opened, then brought up to date by its
+ * The older way (before Flyway): new tables and changes go in Flyway files instead (src/main/resources/db/migration:
+ * V1__tables.sql, V2__..., see Store). An app's own tables (a bean of the app's): made when a database is opened, then brought up to date by its
  * migrations. The template's tables (settings, setting_values, refreshes, api_usage) are made after the app's, so an
  * app's migrations can make or change them too.
  * <p>

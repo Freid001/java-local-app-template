@@ -26,19 +26,25 @@ import io.github.freid001.localapp.store.Store;
 public class Settings {
 
     private final Store store;
+    private final SettingsRepository repository;
     private final Map<String, String> defaults = new LinkedHashMap<>();
     private final Map<String, List<String>> defaultLists = new LinkedHashMap<>();
     private final List<SettingsDefaults> apps;
     private volatile Theme theme;   // read on every page, so kept in memory
 
     @org.springframework.beans.factory.annotation.Autowired
-    public Settings(Store store, ObjectProvider<SettingsDefaults> apps, Environment env) {
-        this(store, apps.orderedStream().toList(), env);
+    public Settings(Store store, SettingsRepository repository, ObjectProvider<SettingsDefaults> apps, Environment env) {
+        this(store, repository, apps.orderedStream().toList(), env);
     }
 
-    /** {@code env}: application.yaml's settings.defaults (null: the built-in defaults). */
+    /** {@code env}: application.yaml's settings.defaults (null: the built-in defaults). Tests: on this Store. */
     public Settings(Store store, List<SettingsDefaults> apps, Environment env) {
+        this(store, new SettingsRepository(org.springframework.jdbc.core.simple.JdbcClient.create(store.dataSource())), apps, env);
+    }
+
+    private Settings(Store store, SettingsRepository repository, List<SettingsDefaults> apps, Environment env) {
         this.store = store;
+        this.repository = repository;
         this.apps = apps;
         defaults.put("theme", "black");
         defaults.put("mode", "auto");   // light, dark, or auto: as the computer is set
@@ -65,7 +71,7 @@ public class Settings {
 
     /** A setting's saved value (blank counts as none). */
     public Optional<String> saved(String name) {
-        return store.first("SELECT value FROM settings WHERE name = ?", rs -> rs.getString(1), name).filter(v -> !v.isBlank());
+        return repository.value(name);
     }
 
     /** A setting's value: saved, else its default (null if it has none). */
@@ -75,7 +81,7 @@ public class Settings {
 
     /** Saves one setting (replacing what was there). */
     public void save(String name, String value) {
-        store.update("INSERT OR REPLACE INTO settings (name, value) VALUES (?, ?)", name, value);
+        repository.save(name, value);
     }
 
     /** Runs {@code work} as one transaction: all of its settings are saved, or none (e.g. a few that go together). */
@@ -85,7 +91,7 @@ public class Settings {
 
     /** Removes a saved setting (its default applies again). */
     public void remove(String name) {
-        store.update("DELETE FROM settings WHERE name = ?", name);
+        repository.remove(name);
     }
 
     /** An On | Off setting: on unless it's been switched off (or its default is "off"). */
@@ -99,22 +105,16 @@ public class Settings {
 
     /** A list setting's values in order (its defaults are saved into a new database, so they're there too). */
     public List<String> values(String setting) {
-        return store.query("SELECT value FROM setting_values WHERE setting = ? ORDER BY position", rs -> rs.getString(1), setting);
+        return repository.values(setting);
     }
 
     /** Saves a list setting. */
     public void saveValues(String setting, List<String> values) {
-        store.transaction(() -> {
-            store.update("DELETE FROM setting_values WHERE setting = ?", setting);
-            int i = 0;
-            for (String v : new LinkedHashSet<>(values)) {
-                store.update("INSERT INTO setting_values (setting, position, value) VALUES (?, ?, ?)", setting, i++, v);
-            }
-        });
+        store.transaction(() -> repository.saveValues(setting, List.copyOf(new LinkedHashSet<>(values))));
     }
 
     private boolean hasValues(String setting) {
-        return store.first("SELECT 1 FROM setting_values WHERE setting = ? LIMIT 1", rs -> 1, setting).isPresent();
+        return repository.hasValues(setting);
     }
 
     // ---------------------------------------------------------------- defaults
@@ -167,8 +167,7 @@ public class Settings {
      */
     public void resetToDefaults() {
         store.transaction(() -> {
-            store.update("DELETE FROM settings WHERE name NOT LIKE 'key/%'");
-            store.update("DELETE FROM setting_values");
+            repository.removeAllButKeys();
             defaults.forEach(this::save);
             defaultLists.forEach(this::saveValues);
             apps.forEach(a -> a.afterSaved(this));
