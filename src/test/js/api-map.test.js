@@ -5,7 +5,7 @@ const { load, settle } = require('./load-scripts');
 
 /** The page with the map mounted (routes: the server's answers). */
 function page(routes, storage) {
-  const w = load(['app.js', 'ui.js', 'api-map.js'], { html: '<div id="apiMap"></div>', routes,
+  const w = load(['app.js', 'ui.js', 'api-map-views.js', 'api-map.js'], { html: '<div id="apiMap"></div>', routes,
     storage: storage || { 'ui.apiMapView': 'endpoints' } });   // (an endpoint each, as the tests below were written)
   w.ApiMap.mount(w.document.getElementById('apiMap'));
   return w;
@@ -181,14 +181,14 @@ test('API Map: Show one page: only it, the endpoints it asks and what they use (
   assert.deepEqual(opts, ['Show: Everything', 'Page /bets', 'Page /football/match/{id}', 'Job Live refresh'], 'pages, then jobs');
 });
 
-test('API Map: Overview (the default): hubs UI → Server → Database / GOAL API, details round them; a page lights up its way', async () => {
+test('API Map: Overview: hubs UI → Server → Database / GOAL API, details round them; a page lights up its way', async () => {
   const g = Object.assign({}, GRAPH, {
     nodes: GRAPH.nodes.concat([{ id: 'db:live_fixtures', type: 'table', label: 'live_fixtures' }, { id: 'db:bets', type: 'table', label: 'bets' },
       { id: 'page:/bets', type: 'page', label: '/bets', used: true }]),
     relationships: GRAPH.relationships.concat([
       { from: 'api:POST /api/football/live/game/{id}/lineups', to: 'db:live_fixtures', type: 'READS', count: 3, errors: 0, avgMs: 0, lastAt: null },
       { from: 'page:/bets', to: 'db:bets', type: 'READS', count: 2, errors: 0, avgMs: 0, lastAt: null }]) });
-  const w = page({ '/api/debug/calls': g }, {});
+  const w = page({ '/api/debug/calls': g }, { 'ui.apiMapView': 'overview' });
   await settle(); await settle();
   const ids = host(w).querySelectorAll('[data-node]').map(n => n.getAttribute('data-node'));
   ['hub:UI', 'hub:Server', 'db:Database', 'ext:GOAL API', 'page:/football/match/{id}', 'db:live_fixtures', 'xroute:ext:GOAL API|/fixtures/{id}/lineups']
@@ -211,7 +211,7 @@ test('API Map: Overview (the default): hubs UI → Server → Database / GOAL AP
 
 test('API Map: Overview: Live lights up the details a request used (its URL, the external endpoint), not just the hubs', async () => {
   let g = GRAPH;
-  const w = page({ '/api/debug/calls': () => g }, {});
+  const w = page({ '/api/debug/calls': () => g }, { 'ui.apiMapView': 'overview' });
   await settle(); await settle();
   g = Object.assign({}, GRAPH, { relationships: GRAPH.relationships.map(r => /lineups/.test(r.to + (r.route || '')) ? Object.assign({}, r, { count: r.count + 1 }) : r) });
   w.ApiMap._read();
@@ -221,4 +221,20 @@ test('API Map: Overview: Live lights up the details a request used (its URL, the
     .forEach(id => assert.ok(hot.includes(id), id));
   assert.ok(!hot.includes('xroute:ext:GOAL API|/fixtures/{id}/statistics'), 'not the endpoints it didn\'t use');
   assert.ok(!hot.includes('job:Live refresh'));
+});
+
+test('API Map: Paths (the default): no grouping nodes: page → our URL → its tables and external endpoints', async () => {
+  const g = Object.assign({}, GRAPH, {
+    nodes: GRAPH.nodes.concat([{ id: 'db:live_fixtures', type: 'table', label: 'live_fixtures' }]),
+    relationships: GRAPH.relationships.concat([
+      { from: 'api:POST /api/football/live/game/{id}/lineups', to: 'db:live_fixtures', type: 'READS', count: 3, errors: 0, avgMs: 0, lastAt: null }]) });
+  const w = page({ '/api/debug/calls': g }, {});
+  await settle(); await settle();
+  const ids = host(w).querySelectorAll('[data-node]').map(n => n.getAttribute('data-node')).sort();
+  assert.deepEqual(ids, ['api:POST /api/football/live/game/{id}/lineups', 'db:live_fixtures', 'job:Live refresh', 'page:/football/match/{id}',
+    'xroute:ext:GOAL API|/fixtures/date/{date}', 'xroute:ext:GOAL API|/fixtures/{id}/lineups', 'xroute:ext:GOAL API|/fixtures/{id}/statistics']);
+  const lines = host(w).querySelectorAll('line.api-map-link').map(l => l.textContent);
+  assert.ok(lines.some(t => /^POST \/api\/football\/live\/game\/\{id\}\/lineups → live_fixtures: 3 database statements \(reads\)/.test(t)));
+  assert.ok(lines.some(t => /→ GOAL API \/fixtures\/\{id\}\/lineups: 2 calls/.test(t)));
+  assert.ok(!ids.some(id => /^hub:|^app:|^db:Database$|^ext:/.test(id)), 'no grouping nodes');
 });
