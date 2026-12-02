@@ -1,5 +1,8 @@
 package io.github.freid001.localapp.settings;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -24,6 +27,7 @@ import io.github.freid001.localapp.json.Json;
  * {@code POST /api/settings/app/{key}?value=...} (MANY: comma-separated, or empty for none) to change one.
  * The page templates list the General card's with {@code @appSettings.general()}.
  */
+@Tag(name = "Settings")
 @Controller("appSettings")
 public class AppSettings implements SettingsValues {
 
@@ -137,6 +141,7 @@ public class AppSettings implements SettingsValues {
         }
     }
 
+    @Operation(summary = "Change one of the app's own settings", description = "A setting the app declares (listed in GET /api/settings appSettings). Answers {key, value}.", parameters = {@Parameter(name = "key", description = "The setting's key", example = "live-refresh"), @Parameter(name = "value", description = "on / off, or one of its options (several: comma-separated)", example = "2")})
     @PostMapping("/api/settings/app/{key}")
     @ResponseBody
     public ResponseEntity<String> change(@PathVariable String key, @RequestParam(defaultValue = "") String value) {

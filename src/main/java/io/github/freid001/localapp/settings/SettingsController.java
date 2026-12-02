@@ -1,5 +1,8 @@
 package io.github.freid001.localapp.settings;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,6 +39,7 @@ import io.github.freid001.localapp.json.Json;
  * POST /api/settings/storage/folders?dir=&amp;name=   New Folder
  * </pre>
  */
+@Tag(name = "Settings", description = "Setup and Settings: API keys, theme and mode, where the data is kept, and the app's own settings.")
 @Controller("localAppSettingsController")
 public class SettingsController {
 
@@ -68,6 +72,7 @@ public class SettingsController {
         return setup.ready() ? "redirect:/settings" : "core/setup";
     }
 
+    @Operation(summary = "Everything Settings shows", description = "The API keys (set or not: never the keys themselves), whether the app is set up, the theme and mode, the themes to pick from, and the app's own settings (appSettings).")
     @GetMapping("/api/settings")
     @ResponseBody
     public ResponseEntity<String> get() {
@@ -86,6 +91,7 @@ public class SettingsController {
         return Json.ok(out);
     }
 
+    @Operation(summary = "Save or remove an API key", description = "The key is tried first: one that doesn't work isn't saved (422 with the reason). A blank key removes it.", parameters = {@Parameter(name = "name", description = "The API, as listed in GET /api/settings keys", example = "goal-api")}, requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "The key (blank: remove it)", content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "application/json", examples = @io.swagger.v3.oas.annotations.media.ExampleObject(value = "{\"key\": \"your-api-key\"}"))))
     @PostMapping("/api/settings/keys/{name}")
     @ResponseBody
     public ResponseEntity<String> saveKey(@PathVariable String name, @RequestBody String body) {
@@ -103,6 +109,7 @@ public class SettingsController {
         return Json.ok(out);
     }
 
+    @Operation(summary = "Check a saved API key works", description = "One cheap call to the API with the saved key: whether it works, why not, and the calls or credits left if the API says.", parameters = {@Parameter(name = "name", description = "The API", example = "odds-api")})
     @PostMapping("/api/settings/keys/{name}/check")
     @ResponseBody
     public ResponseEntity<String> checkKey(@PathVariable String name) {
@@ -114,6 +121,7 @@ public class SettingsController {
         return Json.ok(out);
     }
 
+    @Operation(summary = "Pick the theme", description = "The colour every page uses.", parameters = {@Parameter(name = "key", description = "A theme's key, from GET /api/settings themes", example = "black")})
     @PostMapping("/api/settings/theme")
     @ResponseBody
     public ResponseEntity<String> theme(@RequestParam String key) {
@@ -122,6 +130,7 @@ public class SettingsController {
     }
 
     /** Light, dark or auto (as the computer is set): every page. */
+    @Operation(summary = "Pick light, dark or auto", description = "Auto follows the computer's setting.", parameters = {@Parameter(name = "key", description = "light, dark or auto", example = "auto")})
     @PostMapping("/api/settings/mode")
     @ResponseBody
     public ResponseEntity<String> mode(@RequestParam String key) {
@@ -130,6 +139,7 @@ public class SettingsController {
     }
 
     /** Reset Default Settings: every setting back to its default (the API keys and data stay). */
+    @Operation(summary = "Reset Default Settings", description = "Every setting back to its default. The API keys and data stay.")
     @PostMapping("/api/settings/reset")
     @ResponseBody
     public ResponseEntity<String> reset() {
@@ -144,6 +154,7 @@ public class SettingsController {
 
     // ---------------------------------------------------------------- Storage
 
+    @Operation(summary = "Where the data is kept", description = "The database file in use, whether it exists, its size, and the suggested place for a new one.")
     @GetMapping("/api/settings/storage")
     @ResponseBody
     public ResponseEntity<String> storage() {
@@ -151,6 +162,7 @@ public class SettingsController {
     }
 
     /** Keep everything in this .db file ({"path": "..."}): a new one gets a copy of the data and is used now. */
+    @Operation(summary = "Keep the data in this file", description = "A .db file: a new one gets a copy of the data and is used from now on.", requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "The file's full path", content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "application/json", examples = @io.swagger.v3.oas.annotations.media.ExampleObject(value = "{\"path\": \"C:\\\\Users\\\\me\\\\Documents\\\\My App\\\\my-app.db\"}"))))
     @PostMapping("/api/settings/storage")
     @ResponseBody
     public ResponseEntity<String> moveStorage(@RequestBody String body) {
@@ -165,6 +177,7 @@ public class SettingsController {
     }
 
     /** Clear Data: empties the data now, but not the settings, keys or what the app keeps. */
+    @Operation(summary = "Clear Data", description = "Empties the data now. Settings, API keys and what the app keeps (e.g. favourites) stay.")
     @PostMapping("/api/settings/storage/clear")
     @ResponseBody
     public ResponseEntity<String> clearData() {
@@ -172,6 +185,7 @@ public class SettingsController {
     }
 
     /** Delete Local Storage: everything goes (the page asks first); Setup again. */
+    @Operation(summary = "Delete Local Storage", description = "Everything goes, settings and API keys too, and Setup starts again. The page asks first.")
     @PostMapping("/api/settings/storage/delete")
     @ResponseBody
     public ResponseEntity<String> deleteStorage() {
@@ -183,6 +197,7 @@ public class SettingsController {
     }
 
     /** Setup's quick places: Documents (recommended) and OneDrive (if this computer has it). */
+    @Operation(summary = "Quick places for the data", description = "Setup's suggestions: Documents (recommended) and OneDrive if this computer has it.")
     @GetMapping("/api/settings/storage/places")
     @ResponseBody
     public ResponseEntity<String> storagePlaces() {
@@ -190,6 +205,7 @@ public class SettingsController {
     }
 
     /** The in-app folder browser: a folder's subfolders and .db files ({@code dir} blank: home). */
+    @Operation(summary = "Browse folders", description = "A folder's subfolders and .db files, for the in-app folder browser.", parameters = {@Parameter(name = "dir", description = "The folder (blank: your home folder)")})
     @GetMapping("/api/settings/storage/folders")
     @ResponseBody
     public ResponseEntity<String> storageFolders(@RequestParam(defaultValue = "") String dir) {
@@ -197,6 +213,7 @@ public class SettingsController {
     }
 
     /** The folder browser's New Folder. */
+    @Operation(summary = "Make a new folder", description = "The folder browser's New Folder.")
     @PostMapping("/api/settings/storage/folders")
     @ResponseBody
     public ResponseEntity<String> newStorageFolder(@RequestParam String dir, @RequestParam String name) {

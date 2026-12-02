@@ -169,6 +169,8 @@ class PagesTest {
         // the API docs (springdoc, a debug tool): the /api/... URLs only, and Swagger UI; linked from Debugging
         String docs = get("/v3/api-docs").body();
         assertThat(docs).contains("Notes App API").contains("\"/api/settings\"").doesNotContain("\"/notes\"");
+        assertThat(docs).as("grouped and described, with examples").contains("\"Settings\"").contains("Everything Settings shows")
+                .contains("Save or remove an API key").contains("your-api-key");
         assertThat(get("/swagger-ui/index.html").statusCode()).isEqualTo(200);
         assertThat(settings).contains("id=\"apiDocs\"").contains("href=\"/swagger-ui.html\"");
         assertThat(post("/api/settings/app/autosave?value=off", "").body()).contains("\"value\":false");

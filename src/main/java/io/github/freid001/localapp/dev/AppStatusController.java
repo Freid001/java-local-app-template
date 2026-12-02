@@ -1,5 +1,7 @@
 package io.github.freid001.localapp.dev;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,6 +21,7 @@ import io.github.freid001.localapp.json.Json;
  * "Restart needed". Pages and scripts (templates, static) reload on their own and don't count;
  * Java code, application.yaml and pom.xml need a restart.
  */
+@Tag(name = "Debugging", description = "For building the app: whether its files changed since it started.")
 @RestController("localAppAppStatusController")
 public class AppStatusController {
 
@@ -39,6 +42,7 @@ public class AppStatusController {
     private volatile Instant checkedAt = Instant.EPOCH;
     private volatile List<String> changed = List.of();
 
+    @Operation(summary = "Has the app changed since it started?", description = "When it started and whether a restart is needed to pick up changed files (checked at most every 10 seconds). Answers e.g. {\"startedAt\": \"2026-12-02T19:00:00Z\", \"restartNeeded\": false}.")
     @GetMapping("/api/app/status")
     public ResponseEntity<String> status() {
         if (checkedAt.isBefore(Instant.now().minusSeconds(10))) {   // scan at most every 10 seconds
