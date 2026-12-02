@@ -44,11 +44,25 @@ public final class ApiCalls {
     }
 
     private static volatile boolean on;
-    private static volatile boolean tableNames = true;
+    private static volatile boolean tableNames = true, internal = true, external = true;
 
     /** Whether traces name the tables (config local-app.debug.trace-tables; false: all as "database"). */
     static void traceTables(boolean value) {
         tableNames = value;
+    }
+
+    /** Whether the app's own pages and URLs are traced (config local-app.debug.trace-internal-api; false: jobs only). */
+    static void traceInternal(boolean value) {
+        internal = value;
+    }
+
+    static boolean tracesInternal() {
+        return internal;
+    }
+
+    /** Whether external API calls are traced (config local-app.debug.trace-external-api; false: left out). */
+    static void traceExternal(boolean value) {
+        external = value;
     }
 
     /** Whether requests are traced now (Settings › Debugging › Request Overlay). */
@@ -216,7 +230,7 @@ public final class ApiCalls {
     }
 
     public static void record(String service, String path, int status, long ms) {
-        if (!on) {
+        if (!on || !external) {
             return;
         }
         Trace t = CURRENT.get();

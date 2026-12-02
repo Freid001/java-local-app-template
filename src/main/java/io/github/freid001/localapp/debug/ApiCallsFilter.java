@@ -23,7 +23,7 @@ public class ApiCallsFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !ApiCalls.on() || (!isApi(request) && !isPage(request));
+        return !ApiCalls.on() || !ApiCalls.tracesInternal() || (!isApi(request) && !isPage(request));
     }
 
     /** A request to one of the app's own URLs (not the overlay's, nor from the template's own pages). */

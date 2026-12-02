@@ -128,4 +128,21 @@ class ApiCallsTest {
             ApiCalls.traceTables(true);
         }
     }
+
+    @Test
+    void configCanLeaveOutTheAppsOwnPagesAndUrlsOrTheExternalCalls() throws Exception {
+        ApiCalls.traceInternal(false);
+        try {
+            assertThat(new ApiCallsFilter().shouldNotFilter(new MockHttpServletRequest("GET", "/api/football/live"))).isTrue();
+        } finally {
+            ApiCalls.traceInternal(true);
+        }
+        ApiCalls.traceExternal(false);
+        try {
+            ApiCalls.job("Live refresh", () -> ApiCalls.record("GOAL API", "/fixtures/date/2026-12-01", 200, 100));
+            assertThat(ApiCalls.requests(0).get(0).get("calls").toString()).isEqualTo("[]");
+        } finally {
+            ApiCalls.traceExternal(true);
+        }
+    }
 }
