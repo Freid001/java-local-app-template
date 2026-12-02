@@ -157,17 +157,13 @@ class PagesTest {
                 // a declared setting: its General row, with its note
                 .contains("id=\"setting-autosave\"").contains(">Autosave<").contains("Saves notes as you type.");
         assertThat(get("/api/settings").body()).contains("\"appSettings\"").contains("\"key\":\"autosave\"");
-        // the trace (Tracing): off until switched on in Settings → Debugging; then a request's database and external
-        // calls are in its Server-Timing header (DevTools: Network → a request → Timing)
-        assertThat(get("/api/settings").headers().firstValue("Server-Timing")).as("Request Tracing off").isEmpty();
-        assertThat(settings).contains("id=\"setting-request-tracing\"").contains("Server Timing").contains("app.log");
-        assertThat(get("/api/settings").body()).contains("\"key\":\"request-tracing\"");
-        assertThat(post("/api/settings/app/request-tracing?value=on", "").body()).contains("\"value\":true");
+        // the trace (Tracing, on with local-app.debug.tracing): a request's database work (repositories by name) and
+        // external calls in its Server-Timing header (DevTools: Network → a request → Timing)
         assertThat(get("/api/settings").headers().firstValue("Server-Timing").orElse("")).contains("db-1;dur=")
                 .as("a repository's calls by name (RepositorySupport), never SQL").contains("SettingsRepository.")
                 .doesNotContain("SELECT");
-        assertThat(post("/api/settings/app/request-tracing?value=off", "").body()).contains("\"value\":false");
-        assertThat(get("/api/settings").headers().firstValue("Server-Timing")).as("off again").isEmpty();
+        assertThat(settings).contains("id=\"tracingState\"").contains("local-app.debug.tracing").contains("Server Timing")
+                .contains("app.log").doesNotContain("setting-request-tracing");
         assertThat(get("/actuator/health").statusCode()).as("actuator: only health").isEqualTo(200);
         assertThat(get("/actuator/env").statusCode()).isEqualTo(404);
         // errors are ProblemDetails (ApiErrors)

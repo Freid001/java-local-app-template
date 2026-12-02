@@ -37,8 +37,10 @@
                 </tr>
                 <tr th:if="${debugTools}">
                     <td class="text-nowrap fw-semibold">Request Tracing</td>
-                    <td><div id="setting-request-tracing"></div>
-                        <div class="text-muted small mt-1">For building the app: how long each request spends in the database and outside APIs. Leave it off normally.
+                    <td><span class="badge" th:classappend="${tracing} ? 'text-bg-success' : 'text-bg-secondary'" id="tracingState"
+                              th:text="${tracing} ? 'On' : 'Off'">On</span>
+                        <span class="text-muted small ms-1">Set in the app's application.yaml: <code>local-app.debug.tracing: true | false</code></span>
+                        <div class="text-muted small mt-1">For building the app: how long each request spends in the database and outside APIs.
                             Names and times only, never the SQL, values or keys.
                             <br>Pages and their requests: in the browser, press <kbd>F12</kbd> → Network → click a request → Timing → Server Timing.
                             <br>Background work (live refreshes, Refresh Matches...): no browser request, so in the app's log as "Trace:" lines

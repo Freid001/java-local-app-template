@@ -31,12 +31,14 @@ public class PageModel {
     private final ApiKeys keys;
     private final List<NavItem> nav;
     private final boolean debugTools;
+    private final boolean tracing;
     private final Map<String, Object> texts = new LinkedHashMap<>();
 
     public PageModel(AppInfo app, Settings settings, SetupState setup, ApiKeys keys, ObjectProvider<NavItem> nav, Environment env,
                      ObjectProvider<DebugProperties> debug) {
         this.app = app;
         this.debugTools = debug.getIfAvailable(DebugProperties::defaults).tools();
+        this.tracing = debugTools && debug.getIfAvailable(DebugProperties::defaults).tracing();
         this.settings = settings;
         this.setup = setup;
         this.keys = keys;
@@ -80,6 +82,12 @@ public class PageModel {
     @ModelAttribute("debugTools")
     public boolean debugTools() {
         return debugTools;
+    }
+
+    /** Request tracing on (local-app.debug.tracing): Settings' Debugging tab says so. */
+    @ModelAttribute("tracing")
+    public boolean tracing() {
+        return tracing;
     }
 
     @ModelAttribute("ready")
