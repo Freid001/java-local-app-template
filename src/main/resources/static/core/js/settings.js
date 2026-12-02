@@ -384,6 +384,12 @@ window.Settings = (function () {
   /** General's footer: an Info Zone with Reset Default Settings (asks first: the kit's Confirmation, then reloads). */
   // Template Overlay (Settings only): the overlay's On | Off, kept in this browser (inspect.js)
   if (window.Inspect) onOff('showTemplates', Inspect.isOn(), function (on) { Inspect.set(on); return Promise.resolve(); });
+  // API Map (Settings › Debugging): a button opening its pop-up (api-map.js)
+  if (window.ApiMap && $('apiMap')) {
+    var mapBtn = UI.button('Show API Map', { kind: 'outline', size: 'sm', onClick: function () { ApiMap.open(); } });
+    mapBtn.id = 'apiMapBtn';
+    $('apiMap').replaceChildren(mapBtn);
+  }
 
   (function () {
     var foot = $('generalFooter');

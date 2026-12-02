@@ -147,9 +147,12 @@ class PagesTest {
                 // General's two tabs: General (the rows) and Debugging (Template Overlay)
                 .contains("General</span><span class=\"me-auto\"></span>")   // its tabs on the right, as every card's
                 .contains("data-bs-target=\"#generalTab\"").contains("data-bs-target=\"#debuggingTab\"")
+                // Debugging: the API Map's row (its button and pop-up: api-map.js)
+                .contains("id=\"apiMap\"").contains("/core/js/api-map.js")
                 // a declared setting: its General row, with its note
                 .contains("id=\"setting-autosave\"").contains(">Autosave<").contains("Saves notes as you type.");
         assertThat(get("/api/settings").body()).contains("\"appSettings\"").contains("\"key\":\"autosave\"");
+        assertThat(get("/api/debug/calls").body()).as("the API Map's graph").contains("\"nodes\"").contains("\"relationships\"");
         assertThat(post("/api/settings/app/autosave?value=off", "").body()).contains("\"value\":false");
         assertThat(get("/api/settings").body()).contains("\"value\":false");
         assertThat(notes).contains("/core/js/inspect.js");
