@@ -61,10 +61,11 @@ class ApiCallsTest {
     }
 
     @Test
-    void theMapsOwnEndpointAndPagesArentNoted() {
+    void theMapsOwnEndpointFilesAndTheTemplatesOwnPagesArentNoted() {
         ApiCallsFilter filter = new ApiCallsFilter();
         assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/api/debug/calls"))).isTrue();
-        assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/football"))).isTrue();
+        assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/core/js/app.js"))).as("a file").isTrue();
+        assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/ui/api-map"))).as("the map's own page").isTrue();
         assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/api/football/live"))).isFalse();
     }
 
