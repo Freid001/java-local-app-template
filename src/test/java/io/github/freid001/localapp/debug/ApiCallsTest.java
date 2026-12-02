@@ -67,4 +67,29 @@ class ApiCallsTest {
         assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/football"))).isTrue();
         assertThat(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/api/football/live"))).isFalse();
     }
+
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 1000)
+    void nightlyCheck() {
+        ApiCalls.record("Weather API", "/forecast/london", 200, 50);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aScheduledMethodsCallsAreNamedAfterItWithNoCodeOfItsOwnAndOtherThreadsByName() throws Exception {
+        nightlyCheck();   // as the scheduler would run it: no request, no named job
+        Thread t = new Thread(() -> ApiCalls.record("Weather API", "/forecast/paris", 200, 50), "backup");
+        t.start();
+        t.join();
+        List<Map<String, Object>> nodes = (List<Map<String, Object>>) ApiCalls.graph().get("nodes");
+        assertThat(nodes).extracting(n -> n.get("id")).contains("job:ApiCallsTest.nightlyCheck", "job:Thread backup", "ext:Weather API");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void everyPageIsANodeOpenedOrNot() {
+        ApiCalls.request("page:/football", "api:GET /api/football/live", 200, 5);
+        List<Map<String, Object>> nodes = (List<Map<String, Object>>) ApiCalls.graph(List.of("/football", "/football/match/{id}", "/settings")).get("nodes");
+        assertThat(nodes).filteredOn(n -> "page".equals(n.get("type"))).extracting(n -> n.get("id") + " " + n.get("used"))
+                .containsExactlyInAnyOrder("page:/football true", "page:/football/match/{id} false", "page:/settings false");
+    }
 }

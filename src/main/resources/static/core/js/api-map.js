@@ -50,7 +50,7 @@ var ApiMap = (function () {
     var edgeLayer = svgEl('g'), nodeLayer = svgEl('g');
     svg.append(edgeLayer, nodeLayer);
     var nodes = (g.nodes || []).map(function (n, i) {
-      return { id: n.id, type: n.type, label: n.label, x: W * (COLUMN[n.type] || 0.5) + (i % 3 - 1) * 20,
+      return { id: n.id, type: n.type, label: n.label, used: n.used !== false, x: W * (COLUMN[n.type] || 0.5) + (i % 3 - 1) * 20,
         y: 40 + (i * 67) % (H - 80), vx: 0, vy: 0 };
     });
     var by = {};
@@ -81,8 +81,9 @@ var ApiMap = (function () {
     }
     var drag = null, alpha = 1, moved = false;
     nodes.forEach(function (n) {
-      n.g = svgEl('g', { 'class': 'api-map-node api-map-' + n.type });
+      n.g = svgEl('g', { 'class': 'api-map-node api-map-' + n.type + (n.used ? '' : ' api-map-unused') });
       n.g.setAttribute('data-node', n.id);
+      if (!n.used) n.g.appendChild(svgEl('title')).textContent = n.label + ': not opened since the app started';
       n.g.appendChild(svgEl('circle', { r: n.type === 'external' ? '13' : '9' }));
       var t = svgEl('text', { y: n.type === 'external' ? '28' : '23', 'text-anchor': 'middle' });
       t.textContent = n.label;
@@ -100,6 +101,7 @@ var ApiMap = (function () {
       if (!drag) return;
       var p = point(e);
       drag.x = p.x; drag.y = p.y; moved = true; alpha = Math.max(alpha, 0.3);
+      step();   // moves with the pointer at once (the loop then lets the others settle round it)
     });
     svg.addEventListener('pointerup', function () { if (drag) { drag.fixed = false; drag = null; } });
     function step() {
@@ -134,10 +136,14 @@ var ApiMap = (function () {
       nodes.forEach(function (n) { n.g.setAttribute('transform', 'translate(' + Math.round(n.x) + ',' + Math.round(n.y) + ')'); });
     }
     for (var k = 0; k < 150; k++) step();   // settled before it's shown
-    var running = true;
+    // keeps settling while it's on the page: it isn't yet when drawn (the pop-up puts it in after), so it waits for
+    // that rather than stopping (it stopped at once, so dragging did nothing); stops once the pop-up has gone
+    var running = true, shown = false;
     (function loop() {
-      if (!running || !svg.isConnected) return;
-      if (alpha > 0.05 || drag) step();
+      if (!running) return;
+      if (svg.isConnected) shown = true;
+      else if (shown) return;
+      if (shown && (alpha > 0.05 || drag)) step();
       if (window.requestAnimationFrame) requestAnimationFrame(loop);
     })();
     svg.stop = function () { running = false; };
@@ -181,7 +187,7 @@ var ApiMap = (function () {
         legend.appendChild(el('span', 'api-map-key api-map-' + t, NAMES[t]));
       });
       legend.appendChild(el('span', 'text-muted ms-auto', 'Since ' + new Date(g.since).toLocaleTimeString('en-GB') +
-        ' · thick orange: external calls (count); dashed: our own data only'));
+        ' · thick orange: external calls (count); dashed: our own data only; hollow: a page not opened yet'));
       var below = el('div', 'mt-2 api-map-details');
       below.appendChild(details(null));
       if (!(g.nodes || []).length) {

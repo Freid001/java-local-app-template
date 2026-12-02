@@ -74,7 +74,7 @@ public final class ApiCalls {
     }
 
     public static void record(String service, String path, int status, long ms) {
-        String from = SOURCE.get() != null ? SOURCE.get() : "job:Other (no page or job)";
+        String from = SOURCE.get() != null ? SOURCE.get() : unnamedJob();
         String to = "ext:" + service;
         node(from, from.startsWith("job:") ? "job" : "endpoint");
         node(to, "external");
@@ -157,6 +157,43 @@ public final class ApiCalls {
         }
     }
 
+    /**
+     * A call made outside any request or named job: the @Scheduled method it's running in, by name
+     * ("job:LiveService.tick"), found on the stack, so a new scheduled job shows with no code of its own; else the
+     * thread ("job:Thread stats-refresh"). (Named jobs, ApiCalls.job, read better.)
+     */
+    static String unnamedJob() {
+        String found = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(frames -> frames
+                .filter(f -> !f.getClassName().startsWith("java.") && !f.getClassName().startsWith("jdk.")
+                        && !f.getClassName().startsWith("org.springframework.") && f.getDeclaringClass() != ApiCalls.class)
+                .filter(f -> scheduled(f.getDeclaringClass(), f.getMethodName()))
+                .map(f -> f.getDeclaringClass().getSimpleName() + "." + f.getMethodName())
+                .findFirst().orElse(null));
+        return "job:" + (found != null ? found : "Thread " + Thread.currentThread().getName());
+    }
+
+    private static boolean scheduled(Class<?> type, String method) {
+        for (java.lang.reflect.Method m : type.getDeclaredMethods()) {
+            if (m.getName().equals(method)) {
+                for (java.lang.annotation.Annotation a : m.getAnnotations()) {
+                    if (a.annotationType().getName().equals("org.springframework.scheduling.annotation.Scheduled")) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * A RestClient for an external API with every call it makes noted (the API Map), under {@code service}
+     * ("GOAL API"), or its host if null: use it in place of RestClient.create(baseUrl).
+     */
+    public static org.springframework.web.client.RestClient restClient(String baseUrl, String service) {
+        String name = service != null ? service : URI.create(baseUrl).getHost();
+        return org.springframework.web.client.RestClient.builder().baseUrl(baseUrl).requestInterceptor(recording(name)).build();
+    }
+
     // ---------------------------------------------------------------- paths
 
     private static final Pattern DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
@@ -182,14 +219,33 @@ public final class ApiCalls {
 
     // ---------------------------------------------------------------- reading
 
-    /** The graph: {since, nodes: [{id, type, label}], relationships: [{from, to, type, route, count...}]}. */
+    /** The graph: {since, nodes: [{id, type, label, used}], relationships: [{from, to, type, route, count...}]}. */
     public static Map<String, Object> graph() {
+        return graph(List.of());
+    }
+
+    /**
+     * The graph, with every page the app has (pages: their routes, e.g. "/football/match/{id}") as a node even if
+     * it hasn't been opened since the start (used: false), so the map shows the whole app, not just what's been used.
+     */
+    public static Map<String, Object> graph(List<String> pages) {
+        Map<String, String> types = new LinkedHashMap<>(NODE_TYPES);
+        Map<String, Boolean> used = new LinkedHashMap<>();
+        types.keySet().forEach(id -> used.put(id, true));
+        for (String page : pages) {
+            String id = "page:" + page;
+            if (!types.containsKey(id)) {
+                types.put(id, "page");
+                used.put(id, false);
+            }
+        }
         List<Map<String, Object>> nodes = new ArrayList<>();
-        NODE_TYPES.forEach((id, type) -> {
+        types.forEach((id, type) -> {
             Map<String, Object> n = new LinkedHashMap<>();
             n.put("id", id);
             n.put("type", type);
             n.put("label", id.substring(id.indexOf(':') + 1));
+            n.put("used", used.get(id));
             nodes.add(n);
         });
         nodes.sort(Comparator.comparing(n -> String.valueOf(n.get("id"))));

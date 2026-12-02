@@ -368,3 +368,4 @@ html[data-bs-theme=dark][data-theme=black] { --theme:#e9ecef !important; --theme
 .api-map-key::before { content:""; display:inline-block; width:.7rem; height:.7rem; border-radius:50%; margin-right:.35rem; vertical-align:-1px; }
 .api-map-key.api-map-page::before { background:#7f77dd; } .api-map-key.api-map-job::before { background:#888780; }
 .api-map-key.api-map-endpoint::before { background:#1d9e75; } .api-map-key.api-map-external::before { background:#d85a30; }
+.api-map-unused circle { fill:transparent !important; stroke:#7f77dd; stroke-dasharray:3 2; } .api-map-unused text { fill:var(--bs-secondary-color); }

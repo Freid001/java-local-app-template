@@ -152,7 +152,8 @@ class PagesTest {
                 // a declared setting: its General row, with its note
                 .contains("id=\"setting-autosave\"").contains(">Autosave<").contains("Saves notes as you type.");
         assertThat(get("/api/settings").body()).contains("\"appSettings\"").contains("\"key\":\"autosave\"");
-        assertThat(get("/api/debug/calls").body()).as("the API Map's graph").contains("\"nodes\"").contains("\"relationships\"");
+        assertThat(get("/api/debug/calls").body()).as("the API Map's graph, with every page").contains("\"relationships\"")
+                .contains("\"id\":\"page:/settings\"");
         assertThat(post("/api/settings/app/autosave?value=off", "").body()).contains("\"value\":false");
         assertThat(get("/api/settings").body()).contains("\"value\":false");
         assertThat(notes).contains("/core/js/inspect.js");

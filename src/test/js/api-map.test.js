@@ -49,3 +49,29 @@ test('API Map: nothing recorded yet says how to fill it; Clear starts it again',
   assert.match(popUp(w).querySelector('.modal-body').textContent, /Nothing Recorded Yet/);
   assert.ok(w.calls.some(c => c.method === 'POST' && c.url === '/api/debug/calls/clear'));
 });
+
+test('API Map: a node follows the pointer when dragged (it didn\'t move at all)', async () => {
+  const w = load(['app.js', 'ui.js', 'api-map.js'], { routes: { '/api/debug/calls': GRAPH } });
+  w.ApiMap.open();
+  await settle(); await settle();
+  const m = popUp(w);
+  const svg = m.querySelector('svg');
+  const node = m.querySelectorAll('[data-node]').find(n => n.getAttribute('data-node') === 'ext:GOAL API');
+  const where = () => node.getAttribute('transform');
+  const before = where();
+  node.dispatchEvent(Object.assign(new w.Event('pointerdown'), { pointerId: 1 }));
+  svg.dispatchEvent(Object.assign(new w.Event('pointermove'), { clientX: 480, clientY: 260 }));
+  assert.notEqual(where(), before, 'moved with the pointer');
+  assert.equal(where(), 'translate(480,260)', 'to where the pointer is');
+  svg.dispatchEvent(new w.Event('pointerup'));
+});
+
+test('API Map: a page not opened yet shows too, hollow, saying so', async () => {
+  const g = Object.assign({}, GRAPH, { nodes: GRAPH.nodes.concat([{ id: 'page:/bets', type: 'page', label: '/bets', used: false }]) });
+  const w = load(['app.js', 'ui.js', 'api-map.js'], { routes: { '/api/debug/calls': g } });
+  w.ApiMap.open();
+  await settle(); await settle();
+  const bets = popUp(w).querySelectorAll('[data-node]').find(n => n.getAttribute('data-node') === 'page:/bets');
+  assert.ok(/api-map-unused/.test(bets.getAttribute('class')));
+  assert.match(bets.textContent, /not opened since the app started/);
+});
