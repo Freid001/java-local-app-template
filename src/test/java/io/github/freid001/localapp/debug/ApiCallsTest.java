@@ -118,18 +118,6 @@ class ApiCallsTest {
     }
 
     @Test
-    void configCanKeepTableNamesOutOfTheTraces() {
-        ApiCalls.traceTables(false);
-        try {
-            ApiCalls.job("Live refresh", () -> ApiCalls.db("SELECT * FROM games JOIN teams ON teams.id = games.home_team_id", false, 2_000_000));
-            assertThat(ApiCalls.requests(0).get(0).get("tables").toString()).contains("table=database, reads=1, writes=0, ms=2.0")
-                    .doesNotContain("games").doesNotContain("teams");
-        } finally {
-            ApiCalls.traceTables(true);
-        }
-    }
-
-    @Test
     void configCanLeaveOutTheAppsOwnPagesAndUrlsOrTheExternalCalls() throws Exception {
         ApiCalls.traceInternal(false);
         try {

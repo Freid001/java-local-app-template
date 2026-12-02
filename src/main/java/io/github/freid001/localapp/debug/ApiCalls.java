@@ -44,16 +44,14 @@ public final class ApiCalls {
     }
 
     private static volatile boolean on;
-    private static volatile boolean tableNames = true, internal = true, external = true, database = true;
+    private static volatile boolean internal = true, external = true, database = true;
 
-    /** Whether the database's work is traced at all (config local-app.debug.trace-database; false: left out). */
+    /**
+     * Whether the database is traced: the tables read or written and their times, never more (config
+     * local-app.debug.trace-database-tables; false: left out).
+     */
     static void traceDatabase(boolean value) {
         database = value;
-    }
-
-    /** Whether traces name the tables (config local-app.debug.trace-tables; false: all as "database"). */
-    static void traceTables(boolean value) {
-        tableNames = value;
     }
 
     /** Whether the app's own pages and URLs are traced (config local-app.debug.trace-internal-api; false: jobs only). */
@@ -281,9 +279,6 @@ public final class ApiCalls {
             if (!name.startsWith("sqlite_") && !NOT_TABLES.contains(name)) {
                 tables.add(name);
             }
-        }
-        if (!tableNames && !tables.isEmpty()) {   // (config: no table names, just that it used the database)
-            tables = Set.of("database");
         }
         boolean first = true;
         for (String name : tables) {
