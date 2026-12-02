@@ -370,3 +370,4 @@ html[data-bs-theme=dark][data-theme=black] { --theme:#e9ecef !important; --theme
 .api-map-key.api-map-endpoint::before { background:#1d9e75; } .api-map-key.api-map-external::before { background:#d85a30; }
 .api-map-unused circle { fill:transparent !important; stroke:#7f77dd; stroke-dasharray:3 2; } .api-map-unused text { fill:var(--bs-secondary-color); }
 .api-map-route { font-size:11px; fill:#d85a30; paint-order:stroke; stroke:var(--bs-body-bg); stroke-width:3px; pointer-events:none; }
+.api-map-route-ours { fill:var(--bs-secondary-color); }

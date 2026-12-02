@@ -34,6 +34,31 @@ var ApiMap = (function () {
     return Object.keys(by).map(function (k) { return by[k]; });
   }
 
+  /**
+   * The simple view: our endpoints as one Backend node, each page's line to it labelled with the endpoints it asked
+   * ("GET /api/football/live ×12"), the Backend's lines to each external API with their routes. (Endpoints as nodes:
+   * the graph as it is.)
+   */
+  function collapse(g) {
+    var BACKEND = 'app:Backend', ep = {};
+    (g.nodes || []).forEach(function (n) { if (n.type === 'endpoint') ep[n.id] = n; });
+    var nodes = (g.nodes || []).filter(function (n) { return !ep[n.id]; });
+    if (Object.keys(ep).length) nodes.push({ id: BACKEND, type: 'endpoint', label: 'Backend', used: true });
+    var by = {};
+    (g.relationships || []).forEach(function (r) {
+      var from = ep[r.from] ? BACKEND : r.from, to = ep[r.to] ? BACKEND : r.to;
+      var route = r.type === 'REQUESTS' && ep[r.to] ? ep[r.to].label : r.route;
+      var k = from + '|' + to + '|' + route;
+      var x = by[k] || (by[k] = { from: from, to: to, type: r.type, route: route, count: 0, errors: 0, avgMs: 0, lastAt: null, ms: 0 });
+      x.ms += (r.avgMs || 0) * r.count;
+      x.count += r.count;
+      x.errors += r.errors;
+      x.avgMs = x.count ? Math.round(x.ms / x.count) : 0;
+      if (!x.lastAt || (r.lastAt && r.lastAt > x.lastAt)) x.lastAt = r.lastAt;
+    });
+    return { since: g.since, nodes: nodes, relationships: Object.keys(by).map(function (k) { return by[k]; }) };
+  }
+
   /** How many external calls a link stands for (a REQUESTS link: none of its own). */
   function costly(l) { return l.type === 'CALLS'; }
 
@@ -66,9 +91,9 @@ var ApiMap = (function () {
         (costly(l) ? ' call' + (l.count === 1 ? '' : 's') : ' request' + (l.count === 1 ? '' : 's') + ' (no external call of its own)');
       l.line.addEventListener('click', function (e) { e.stopPropagation(); focus(null); onPick({ link: l, by: by }); });
       edgeLayer.appendChild(l.line);
-      // an external call's routes written along its line ("/fixtures/{id}/statistics ×38"), one under another
-      if (costly(l)) {
-        l.label = svgEl('text', { 'class': 'api-map-route', 'text-anchor': 'middle' });
+      // its routes written along the line ("/fixtures/{id}/statistics ×38", "GET /api/football/live ×12"), one under another
+      if (l.routes.some(function (r) { return r.route; })) {
+        l.label = svgEl('text', { 'class': 'api-map-route' + (costly(l) ? '' : ' api-map-route-ours'), 'text-anchor': 'middle' });
         l.routes.forEach(function (r, i) {
           var t = svgEl('tspan', { dy: i ? '1.2em' : '0' });
           t.textContent = (r.route || '') + ' ×' + r.count;
@@ -213,18 +238,21 @@ var ApiMap = (function () {
     var since = el('span', 'text-muted small');
     var area = el('div'), below = el('div', 'mt-3 api-map-details');
     var liveToggle = UI.multiToggle('apiMapLive', [['live', 'Live']], ['live'], function () { schedule(); });
+    // off (the default): one Backend node, the endpoints on the lines to it; on: an endpoint each
+    var epToggle = UI.multiToggle('apiMapEndpoints', [['nodes', 'Endpoints as Nodes']], [], function () { svg = null; read(true); });
     var refresh = UI.button('Refresh', { kind: 'outline', size: 'sm', onClick: function () { read(true); } });
     var clear = UI.button('Clear', { kind: 'outline', size: 'sm', onClick: function () {
       App.getJson('/api/debug/calls/clear', { method: 'POST' }).then(function (g) { show(g, true); });
     } });
     ['page', 'job', 'endpoint', 'external'].forEach(function (t) { legend.appendChild(el('span', 'api-map-key api-map-' + t, NAMES[t])); });
-    legend.appendChild(el('span', 'text-muted small', 'orange: external calls (their routes on the line) · dashed: our own data only · hollow: a page not opened yet'));
-    var bar = el('div', 'd-flex flex-wrap align-items-center gap-2 mb-2', [since, el('span', 'me-auto'), liveToggle, refresh, clear]);
+    legend.appendChild(el('span', 'text-muted small', 'orange: external calls · dashed: our own data only · routes and endpoints on the lines · hollow: a page not opened yet'));
+    var bar = el('div', 'd-flex flex-wrap align-items-center gap-2 mb-2', [since, el('span', 'me-auto'), epToggle, liveToggle, refresh, clear]);
     host.replaceChildren(bar, legend, area, below);
     below.appendChild(details(null));
 
     /** Draws the graph again if what it shows has changed (always: fresh), nodes kept where they were. */
     function show(g, fresh) {
+      if (!epToggle.picked().length) g = collapse(g);
       since.textContent = 'Since ' + new Date(g.since).toLocaleTimeString('en-GB') + ' (the app\'s start, or Clear)';
       var now = JSON.stringify([g.nodes, (g.relationships || []).map(function (r) { return [r.from, r.to, r.route, r.count, r.errors]; })]);
       if (!fresh && now === sig) return;
@@ -251,5 +279,5 @@ var ApiMap = (function () {
     return read(true);
   }
 
-  return { mount: mount, linksOf: linksOf, graph: graph };
+  return { mount: mount, linksOf: linksOf, graph: graph, collapse: collapse };
 })();

@@ -4,8 +4,9 @@ const assert = require('node:assert');
 const { load, settle } = require('./load-scripts');
 
 /** The page with the map mounted (routes: the server's answers). */
-function page(routes) {
-  const w = load(['app.js', 'ui.js', 'api-map.js'], { html: '<div id="apiMap"></div>', routes });
+function page(routes, storage) {
+  const w = load(['app.js', 'ui.js', 'api-map.js'], { html: '<div id="apiMap"></div>', routes,
+    storage: storage || { 'ui.apiMapEndpoints': '["nodes"]' } });   // (endpoints as nodes, as the tests below were written)
   w.ApiMap.mount(w.document.getElementById('apiMap'));
   return w;
 }
@@ -94,4 +95,18 @@ test('API Map: Refresh draws the new counts with every node where it was (dragge
   await settle(); await settle();
   assert.equal(goal().getAttribute('transform'), 'translate(700,300)', 'where it was dragged to');
   assert.ok(host(w).querySelectorAll('line').some(l => /Live refresh → GOAL API: 81 calls/.test(l.textContent)), 'the new counts');
+});
+
+test('API Map: by default one Backend node, each page\'s line to it labelled with the endpoints it asked', async () => {
+  const w = page({ '/api/debug/calls': GRAPH }, {});
+  await settle(); await settle();
+  const ids = host(w).querySelectorAll('[data-node]').map(n => n.getAttribute('data-node')).sort();
+  assert.deepEqual(ids, ['app:Backend', 'ext:GOAL API', 'job:Live refresh', 'page:/football/match/{id}']);
+  const labels = host(w).querySelectorAll('.api-map-route').map(t => t.textContent);
+  assert.ok(labels.some(t => /POST \/api\/football\/live\/game\/\{id\}\/lineups ×2/.test(t)), 'the endpoint on the page\'s line');
+  assert.ok(labels.some(t => /\/fixtures\/\{id\}\/lineups ×2/.test(t)), 'the Backend\'s route to GOAL API');
+  // Endpoints as Nodes: an endpoint each again
+  host(w).querySelectorAll('input').find(i => /apiMapEndpoints/.test(i.id || '')).click();
+  await settle(); await settle();
+  assert.ok(host(w).querySelectorAll('[data-node]').some(n => n.getAttribute('data-node') === 'api:POST /api/football/live/game/{id}/lineups'));
 });
