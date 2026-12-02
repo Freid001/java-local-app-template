@@ -47,7 +47,6 @@
     <template id="deleteBoxes"><th:block th:each="p : ${@slots.in('deleteBoxes')}"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></th:block></template>
     <script th:inline="javascript">window.APP_TEXT = /*[[${texts}]]*/ {};</script>
     <script src="/core/js/folder-picker.js"></script>
-    <script src="/core/js/api-map.js"></script>
     <script src="/core/js/settings.js"></script>
     <th:block th:each="p : ${@slots.in('pageEnd')}"><th:block th:replace="~{${p.template} :: ${p.fragment}}"></th:block></th:block>
 </th:block>

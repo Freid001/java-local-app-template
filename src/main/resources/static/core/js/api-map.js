@@ -1,5 +1,5 @@
 /*
- * API Map (Settings › Debugging): a pop-up with a node graph of which page asked which of our endpoints, and which
+ * API Map (/ui/api-map, opened from Settings › Debugging): a page with a node graph of which page asked which of our endpoints, and which
  * external API each of them (or a background job) called, by route, with counts. From GET /api/debug/calls (what the
  * app has noted since it started: no API calls). Nodes: pages, background jobs, our endpoints, external APIs; links:
  * REQUESTS (page → endpoint) and CALLS (endpoint or job → external API, one per route, drawn as one line with the
@@ -38,8 +38,9 @@ var ApiMap = (function () {
   function costly(l) { return l.type === 'CALLS'; }
 
   /** The node graph (an SVG, 960 × 520), its nodes draggable; onPick(link or node) for the details under it. */
-  function graph(g, onPick) {
-    var W = 960, H = 520;
+  function graph(g, onPick, kept) {
+    var W = 1200, H = 640;
+    kept = kept || {};
     var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'class': 'api-map' });
     svg.appendChild(svgEl('title')).textContent = 'API Map';
     var defs = svgEl('defs'), mk = svgEl('marker', { id: 'apiMapArrow', viewBox: '0 0 10 10', refX: '8', refY: '5',
@@ -50,9 +51,11 @@ var ApiMap = (function () {
     var edgeLayer = svgEl('g'), nodeLayer = svgEl('g');
     svg.append(edgeLayer, nodeLayer);
     var nodes = (g.nodes || []).map(function (n, i) {
-      return { id: n.id, type: n.type, label: n.label, used: n.used !== false, x: W * (COLUMN[n.type] || 0.5) + (i % 3 - 1) * 20,
-        y: 40 + (i * 67) % (H - 80), vx: 0, vy: 0 };
+      var was = kept[n.id];   // drawn again (a live update): where it was, so nothing jumps
+      return { id: n.id, type: n.type, label: n.label, used: n.used !== false,
+        x: was ? was.x : W * (COLUMN[n.type] || 0.5) + (i % 3 - 1) * 20, y: was ? was.y : 40 + (i * 67) % (H - 80), vx: 0, vy: 0 };
     });
+    var settled = nodes.length && nodes.every(function (n) { return kept[n.id]; });
     var by = {};
     nodes.forEach(function (n) { by[n.id] = n; });
     var links = linksOf(g).filter(function (l) { return by[l.from] && by[l.to]; });
@@ -135,7 +138,12 @@ var ApiMap = (function () {
       });
       nodes.forEach(function (n) { n.g.setAttribute('transform', 'translate(' + Math.round(n.x) + ',' + Math.round(n.y) + ')'); });
     }
-    for (var k = 0; k < 150; k++) step();   // settled before it's shown
+    if (settled) { alpha = 0.05; draw(); } else { for (var k = 0; k < 150; k++) step(); }   // settled before it's shown
+    svg.positions = function () {
+      var out = {};
+      nodes.forEach(function (n) { out[n.id] = { x: n.x, y: n.y }; });
+      return out;
+    };
     // keeps settling while it's on the page: it isn't yet when drawn (the pop-up puts it in after), so it waits for
     // that rather than stopping (it stopped at once, so dragging did nothing); stops once the pop-up has gone
     var running = true, shown = false;
@@ -178,39 +186,53 @@ var ApiMap = (function () {
       empty: ['Nothing Yet', 'Use the app (open pages, refresh): each request and API call shows here.'] });
   }
 
-  /** The pop-up: legend, graph, details; Refresh reads it again, Clear starts it again. */
-  function open() {
-    var m;
-    function build(g) {
-      var legend = el('div', 'd-flex flex-wrap gap-3 mb-2 api-map-legend');
-      ['page', 'job', 'endpoint', 'external'].forEach(function (t) {
-        legend.appendChild(el('span', 'api-map-key api-map-' + t, NAMES[t]));
-      });
-      legend.appendChild(el('span', 'text-muted ms-auto', 'Since ' + new Date(g.since).toLocaleTimeString('en-GB') +
-        ' · thick orange: external calls (count); dashed: our own data only; hollow: a page not opened yet'));
-      var below = el('div', 'mt-2 api-map-details');
-      below.appendChild(details(null));
+  /**
+   * The page: Live (reads the map again every 5 seconds while it's on, keeping the nodes where they are), Refresh,
+   * Clear; the legend, the graph, the details of what's clicked. host: where it goes.
+   */
+  function mount(host) {
+    var svg = null, sig = null, picked = null;
+    var legend = el('div', 'd-flex flex-wrap align-items-center gap-3 mb-2 api-map-legend');
+    var since = el('span', 'text-muted small');
+    var area = el('div'), below = el('div', 'mt-3 api-map-details');
+    var liveToggle = UI.multiToggle('apiMapLive', [['live', 'Live']], ['live'], function () { schedule(); });
+    var refresh = UI.button('Refresh', { kind: 'outline', size: 'sm', onClick: function () { read(true); } });
+    var clear = UI.button('Clear', { kind: 'outline', size: 'sm', onClick: function () {
+      App.getJson('/api/debug/calls/clear', { method: 'POST' }).then(function (g) { show(g, true); });
+    } });
+    ['page', 'job', 'endpoint', 'external'].forEach(function (t) { legend.appendChild(el('span', 'api-map-key api-map-' + t, NAMES[t])); });
+    legend.appendChild(el('span', 'text-muted small', 'thick orange: external calls · dashed: our own data only · hollow: a page not opened yet'));
+    var bar = el('div', 'd-flex flex-wrap align-items-center gap-2 mb-2', [since, el('span', 'me-auto'), liveToggle, refresh, clear]);
+    host.replaceChildren(bar, legend, area, below);
+    below.appendChild(details(null));
+
+    /** Draws the graph again if what it shows has changed (always: fresh), nodes kept where they were. */
+    function show(g, fresh) {
+      since.textContent = 'Since ' + new Date(g.since).toLocaleTimeString('en-GB') + ' (the app\'s start, or Clear)';
+      var now = JSON.stringify([g.nodes, (g.relationships || []).map(function (r) { return [r.from, r.to, r.route, r.count, r.errors]; })]);
+      if (!fresh && now === sig) return;
+      sig = now;
       if (!(g.nodes || []).length) {
-        return el('div', null, [legend, UI.empty('Nothing Recorded Yet', 'Use the app (open pages, refresh matches): each request and API call shows here. Nothing is kept after a restart.')]);
+        svg = null;
+        area.replaceChildren(UI.empty('Nothing Recorded Yet', 'Use the app (open pages, refresh matches): each request and API call shows here. Nothing is kept after a restart.'));
+        return;
       }
-      var svg = graph(g, function (pick) { below.replaceChildren(details(pick)); });
-      return el('div', null, [legend, svg, below]);
+      var kept = svg ? svg.positions() : {};   // nodes stay where they were (or were dragged to)
+      if (svg && svg.stop) svg.stop();
+      svg = graph(g, function (pick) { picked = pick; below.replaceChildren(details(pick)); }, kept);
+      area.replaceChildren(svg);
+      if (picked) below.replaceChildren(details(null));   // (what was picked was the old drawing's)
+      picked = null;
     }
-    function load() { return App.getJson('/api/debug/calls').then(build); }
-    m = UI.modal({ title: 'API Map', size: 'xl', ui: 'Pop-up: API Map', load: load, buttons: [
-      { label: 'Clear', kind: 'outline', onClick: function () {
-        m.loading();
-        App.getJson('/api/debug/calls/clear', { method: 'POST' }).then(function (g) { m.body.replaceChildren(build(g)); m.loading(false); });
-        return false;
-      } },
-      { label: 'Refresh', kind: 'outline', onClick: function () {
-        m.loading();
-        load().then(function (c) { m.body.replaceChildren(c); m.loading(false); });
-        return false;
-      } },
-      { label: 'Close', kind: 'secondary' }] });
-    return m;
+    function read(fresh) { return App.getJson('/api/debug/calls').then(function (g) { show(g, fresh); }); }
+    var timer = null;
+    function schedule() {
+      clearInterval(timer);
+      timer = liveToggle.picked().length ? setInterval(function () { read(false); }, 5000) : null;
+    }
+    schedule();
+    return read(true);
   }
 
-  return { open: open, linksOf: linksOf, graph: graph };
+  return { mount: mount, linksOf: linksOf, graph: graph };
 })();

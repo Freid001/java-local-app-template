@@ -1,9 +1,15 @@
-// The API Map (static/core/js/api-map.js): Settings › Debugging's button, its pop-up's node graph and details.
+// The API Map (static/core/js/api-map.js, the /ui/api-map page): its node graph, details, Live, Refresh and Clear.
 const test = require('node:test');
 const assert = require('node:assert');
 const { load, settle } = require('./load-scripts');
 
-const popUp = w => w.document.body.children.filter(c => /\bmodal\b/.test(c.className)).pop();
+/** The page with the map mounted (routes: the server's answers). */
+function page(routes) {
+  const w = load(['app.js', 'ui.js', 'api-map.js'], { html: '<div id="apiMap"></div>', routes });
+  w.ApiMap.mount(w.document.getElementById('apiMap'));
+  return w;
+}
+const host = w => w.document.getElementById('apiMap');
 const GRAPH = {
   since: '2026-12-02T00:00:00Z',
   nodes: [
@@ -19,11 +25,9 @@ const GRAPH = {
 };
 
 test('API Map: one external node, a job\'s routes to it drawn as one line with their total, details on click', async () => {
-  const w = load(['app.js', 'ui.js', 'api-map.js'], { routes: { '/api/debug/calls': GRAPH } });
-  w.ApiMap.open();
+  const w = page({ '/api/debug/calls': GRAPH });
   await settle(); await settle();
-  const m = popUp(w);
-  assert.equal(m.querySelector('.modal-title').textContent, 'API Map');
+  const m = host(w);
   const nodes = m.querySelectorAll('[data-node]');
   assert.deepEqual(nodes.map(n => n.getAttribute('data-node')).sort(), GRAPH.nodes.map(n => n.id).sort(), 'a node each, one GOAL API');
   const lines = m.querySelectorAll('line');
@@ -41,20 +45,18 @@ test('API Map: one external node, a job\'s routes to it drawn as one line with t
 
 test('API Map: nothing recorded yet says how to fill it; Clear starts it again', async () => {
   const empty = { since: '2026-12-02T00:00:00Z', nodes: [], relationships: [] };
-  const w = load(['app.js', 'ui.js', 'api-map.js'], { routes: { '/api/debug/calls': GRAPH, 'POST /api/debug/calls/clear': empty } });
-  w.ApiMap.open();
+  const w = page({ '/api/debug/calls': GRAPH, 'POST /api/debug/calls/clear': empty });
   await settle(); await settle();
-  popUp(w).querySelectorAll('.modal-footer button').find(b => b.textContent === 'Clear').click();
+  host(w).querySelectorAll('button').find(b => b.textContent === 'Clear').click();
   await settle(); await settle();
-  assert.match(popUp(w).querySelector('.modal-body').textContent, /Nothing Recorded Yet/);
+  assert.match(host(w).textContent, /Nothing Recorded Yet/);
   assert.ok(w.calls.some(c => c.method === 'POST' && c.url === '/api/debug/calls/clear'));
 });
 
 test('API Map: a node follows the pointer when dragged (it didn\'t move at all)', async () => {
-  const w = load(['app.js', 'ui.js', 'api-map.js'], { routes: { '/api/debug/calls': GRAPH } });
-  w.ApiMap.open();
+  const w = page({ '/api/debug/calls': GRAPH });
   await settle(); await settle();
-  const m = popUp(w);
+  const m = host(w);
   const svg = m.querySelector('svg');
   const node = m.querySelectorAll('[data-node]').find(n => n.getAttribute('data-node') === 'ext:GOAL API');
   const where = () => node.getAttribute('transform');
@@ -68,10 +70,25 @@ test('API Map: a node follows the pointer when dragged (it didn\'t move at all)'
 
 test('API Map: a page not opened yet shows too, hollow, saying so', async () => {
   const g = Object.assign({}, GRAPH, { nodes: GRAPH.nodes.concat([{ id: 'page:/bets', type: 'page', label: '/bets', used: false }]) });
-  const w = load(['app.js', 'ui.js', 'api-map.js'], { routes: { '/api/debug/calls': g } });
-  w.ApiMap.open();
+  const w = page({ '/api/debug/calls': g });
   await settle(); await settle();
-  const bets = popUp(w).querySelectorAll('[data-node]').find(n => n.getAttribute('data-node') === 'page:/bets');
+  const bets = host(w).querySelectorAll('[data-node]').find(n => n.getAttribute('data-node') === 'page:/bets');
   assert.ok(/api-map-unused/.test(bets.getAttribute('class')));
   assert.match(bets.textContent, /not opened since the app started/);
+});
+
+test('API Map: Refresh draws the new counts with every node where it was (dragged ones too)', async () => {
+  let g = GRAPH;
+  const w = page({ '/api/debug/calls': () => g });
+  await settle(); await settle();
+  const goal = () => host(w).querySelectorAll('[data-node]').find(n => n.getAttribute('data-node') === 'ext:GOAL API');
+  const svg = host(w).querySelector('svg');
+  goal().dispatchEvent(Object.assign(new w.Event('pointerdown'), { pointerId: 1 }));
+  svg.dispatchEvent(Object.assign(new w.Event('pointermove'), { clientX: 700, clientY: 300 }));
+  svg.dispatchEvent(new w.Event('pointerup'));
+  g = Object.assign({}, GRAPH, { relationships: GRAPH.relationships.map(r => Object.assign({}, r, { count: r.count + 1 })) });
+  host(w).querySelectorAll('button').find(b => b.textContent === 'Refresh').click();
+  await settle(); await settle();
+  assert.equal(goal().getAttribute('transform'), 'translate(700,300)', 'where it was dragged to');
+  assert.ok(host(w).querySelectorAll('line').some(l => /Live refresh → GOAL API: 81 calls/.test(l.textContent)), 'the new counts');
 });

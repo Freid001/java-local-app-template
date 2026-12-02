@@ -13,6 +13,8 @@ public class GalleryController {
 
     public static final String COMPONENTS = "/ui/components";
     public static final String TEMPLATES = "/ui/templates";
+    /** The API Map: which page asks which endpoint, and which external API each calls (Settings → Debugging). */
+    public static final String API_MAP = "/ui/api-map";
 
     @GetMapping(COMPONENTS)
     public String components() {
@@ -22,5 +24,10 @@ public class GalleryController {
     @GetMapping(TEMPLATES)
     public String templates() {
         return "core/templates";
+    }
+
+    @GetMapping(API_MAP)
+    public String apiMap() {
+        return "core/api-map";
     }
 }

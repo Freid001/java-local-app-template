@@ -57,7 +57,7 @@ public class ApiCallsController {
                 continue;
             }
             for (String p : info.getPatternValues()) {
-                if (!p.startsWith("/api/") && !p.startsWith("/error")) {
+                if (!p.startsWith("/api/") && !p.startsWith("/error") && !p.startsWith("/ui/")) {   // (not the template's own)
                     out.add(ApiCalls.route(p.replaceAll("\\{[^}/]+}", "{id}")));
                 }
             }

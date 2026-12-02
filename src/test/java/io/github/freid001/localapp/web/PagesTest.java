@@ -148,7 +148,7 @@ class PagesTest {
                 .contains("General</span><span class=\"me-auto\"></span>")   // its tabs on the right, as every card's
                 .contains("data-bs-target=\"#generalTab\"").contains("data-bs-target=\"#debuggingTab\"")
                 // Debugging: the API Map's row (its button and pop-up: api-map.js)
-                .contains("id=\"apiMap\"").contains("/core/js/api-map.js")
+                .contains("id=\"apiMapLink\"").contains("href=\"/ui/api-map\"")
                 // a declared setting: its General row, with its note
                 .contains("id=\"setting-autosave\"").contains(">Autosave<").contains("Saves notes as you type.");
         assertThat(get("/api/settings").body()).contains("\"appSettings\"").contains("\"key\":\"autosave\"");
@@ -160,7 +160,8 @@ class PagesTest {
         // the template's Templates and Components pages: in the app too, but not in its menu
         assertThat(get("/ui/templates").body()).contains("id=\"templates\"").contains("/core/js/gallery.js");
         assertThat(get("/ui/components").body()).contains("id=\"components\"");
-        assertThat(notes).doesNotContain("href=\"/ui/templates\"").doesNotContain("href=\"/ui/components\"");
+        assertThat(get("/ui/api-map").body()).contains("id=\"apiMap\"").contains("/core/js/api-map.js");
+        assertThat(notes).doesNotContain("href=\"/ui/templates\"").doesNotContain("href=\"/ui/components\"").doesNotContain("href=\"/ui/api-map\"");
         // Mode: under Theme in Settings; every page starts light or dark before it draws
         assertThat(settings).contains("id=\"modes\"");
         assertThat(notes).contains("data-bs-theme").contains("window.applyMode(\"auto\")")

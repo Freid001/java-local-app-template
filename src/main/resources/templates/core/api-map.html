@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{core/fragments :: pageHead}"></head>
+<body>
+<nav th:replace="~{core/fragments :: navbar}"></nav>
+<!--
+  API Map (/ui/api-map): a node graph of which page asks which of the app's endpoints, and which external API each of
+  them (or a background job) calls, by route, with counts: what the app has noted since it started (no API calls of
+  its own). The template's own, in every app built on it, but not in its menu: reached from Settings → General →
+  Debugging, in a new tab, so it can stay open (Live) beside the app. Drawn by /core/js/api-map.js.
+-->
+<div class="container-fluid px-4 pb-5">
+    <h1 class="h3 mb-3" data-ui="Page Title">API Map</h1>
+    <div class="card shadow-sm" data-ui="Card">
+        <div class="card-body small" id="apiMap"></div>
+    </div>
+</div>
+<script src="/core/js/api-map.js"></script>
+<script>ApiMap.mount(document.getElementById('apiMap'));</script>
+</body>
+</html>
