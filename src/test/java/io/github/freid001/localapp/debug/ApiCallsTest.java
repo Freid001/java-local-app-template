@@ -145,4 +145,16 @@ class ApiCallsTest {
             ApiCalls.traceExternal(true);
         }
     }
+
+    @Test
+    void configCanLeaveTheDatabaseOutAltogether() {
+        ApiCalls.traceDatabase(false);
+        try {
+            ApiCalls.job("Live refresh", () -> ApiCalls.db("SELECT * FROM games", false, 1_000_000));
+            assertThat(ApiCalls.requests(0).get(0)).containsEntry("dbMs", 0.0);
+            assertThat(ApiCalls.requests(0).get(0).get("tables").toString()).isEqualTo("[]");
+        } finally {
+            ApiCalls.traceDatabase(true);
+        }
+    }
 }

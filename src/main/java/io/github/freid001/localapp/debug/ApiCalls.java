@@ -44,7 +44,12 @@ public final class ApiCalls {
     }
 
     private static volatile boolean on;
-    private static volatile boolean tableNames = true, internal = true, external = true;
+    private static volatile boolean tableNames = true, internal = true, external = true, database = true;
+
+    /** Whether the database's work is traced at all (config local-app.debug.trace-database; false: left out). */
+    static void traceDatabase(boolean value) {
+        database = value;
+    }
 
     /** Whether traces name the tables (config local-app.debug.trace-tables; false: all as "database"). */
     static void traceTables(boolean value) {
@@ -266,7 +271,7 @@ public final class ApiCalls {
     /** The same, with how long the statement took (counted against its own table, the one it reads or writes). */
     public static void db(String sql, boolean write, long nanos) {
         Trace t = CURRENT.get();
-        if (!on || t == null || sql == null || Boolean.TRUE.equals(QUIET.get())) {
+        if (!on || !database || t == null || sql == null || Boolean.TRUE.equals(QUIET.get())) {
             return;
         }
         Matcher m = TABLE.matcher(sql);

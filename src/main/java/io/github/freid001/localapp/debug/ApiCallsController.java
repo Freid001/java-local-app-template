@@ -23,6 +23,7 @@ public class ApiCallsController {
      * <ul>
      *   <li>local-app.debug.tools: false (e.g. a deployed app) leaves the Request Overlay out altogether: no tracing,
      *       no /api/debug/... (they're not there), no Settings row;</li>
+     *   <li>local-app.debug.trace-database: false leaves the database's work out (no tables, no times);</li>
      *   <li>local-app.debug.trace-tables: false keeps the database's table names out (its time still counted, as
      *       "database");</li>
      *   <li>local-app.debug.trace-internal-api: false leaves the app's own pages and URLs out (background jobs only);</li>
@@ -31,7 +32,9 @@ public class ApiCallsController {
      */
     public ApiCallsController(@org.springframework.beans.factory.annotation.Value("${local-app.debug.trace-tables:true}") boolean tables,
                               @org.springframework.beans.factory.annotation.Value("${local-app.debug.trace-internal-api:true}") boolean internal,
-                              @org.springframework.beans.factory.annotation.Value("${local-app.debug.trace-external-api:true}") boolean external) {
+                              @org.springframework.beans.factory.annotation.Value("${local-app.debug.trace-external-api:true}") boolean external,
+                              @org.springframework.beans.factory.annotation.Value("${local-app.debug.trace-database:true}") boolean database) {
+        ApiCalls.traceDatabase(database);
         ApiCalls.traceTables(tables);
         ApiCalls.traceInternal(internal);
         ApiCalls.traceExternal(external);
