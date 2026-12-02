@@ -135,14 +135,17 @@ class ApiCallsTest {
     }
 
     @Test
-    void configCanLeaveTheDatabaseOutAltogether() {
-        ApiCalls.traceDatabase(false);
+    void configSaysHowMuchOfTheDatabaseIsTraced() {
+        ApiCalls.traceDatabase("time");   // just "database" and how long
         try {
+            ApiCalls.job("Live refresh", () -> ApiCalls.db("SELECT * FROM games JOIN teams ON teams.id = games.home_team_id", false, 7_000_000));
+            assertThat(ApiCalls.requests(0).get(0).get("tables").toString()).isEqualTo("[{table=database, reads=1, writes=0, ms=7.0}]");
+            ApiCalls.traceDatabase("off");
             ApiCalls.job("Live refresh", () -> ApiCalls.db("SELECT * FROM games", false, 1_000_000));
             assertThat(ApiCalls.requests(0).get(0)).containsEntry("dbMs", 0.0);
             assertThat(ApiCalls.requests(0).get(0).get("tables").toString()).isEqualTo("[]");
         } finally {
-            ApiCalls.traceDatabase(true);
+            ApiCalls.traceDatabase("tables");
         }
     }
 }
