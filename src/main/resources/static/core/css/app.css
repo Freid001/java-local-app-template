@@ -370,7 +370,9 @@ html[data-bs-theme=dark][data-theme=black] { --theme:#e9ecef !important; --theme
 .ui-req-kind { display:inline-block; min-width:3.2rem; font-size:.7rem; text-transform:uppercase; color:var(--bs-secondary-color); }
 .ui-req-name { font-family:var(--bs-font-monospace); word-break:break-all; }
 .ui-req-sub { color:var(--bs-secondary-color); }
-.ui-req-ext { color:#d85a30; font-weight:600; } .ui-req-err { color:var(--bs-danger); font-weight:600; }
+.ui-req-ext { color:#d85a30; font-weight:600; }
+.ui-req-ours { color:#1d9e75; font-weight:600; } .ui-req-ms { color:var(--bs-secondary-color); }
+.ui-req-call { color:#d85a30; font-family:var(--bs-font-monospace); padding-left:3.2rem; word-break:break-all; } .ui-req-err { color:var(--bs-danger); font-weight:600; }
 .ui-req-detail { padding:.3rem .6rem .6rem 1.2rem; }
 .ui-req-bar { position:relative; height:.55rem; background:var(--bs-tertiary-bg); border-radius:.2rem; margin:.15rem 0 .35rem; }
 .ui-req-bar > span { position:absolute; top:0; bottom:0; border-radius:.2rem; background:#d85a30; min-width:2px; }

@@ -31,8 +31,10 @@ var RequestOverlay = (function () {
     var d = el('div', 'ui-req-row');
     d.setAttribute('data-req', r.seq);
     var top = el('div');
-    top.append(el('span', 'ui-req-kind', r.kind === 'request' ? 'url' : r.kind), el('span', 'ui-req-name', r.name));
-    var bits = [r.ms + ' ms'];
+    // our own URL (or page, or job) in green; the external calls it made in orange under it, each with its time
+    top.append(el('span', 'ui-req-kind', r.kind === 'request' ? 'url' : r.kind), el('span', 'ui-req-name ui-req-ours', r.name),
+      el('span', 'ui-req-ms', ' ' + r.ms + ' ms'));
+    var bits = [];
     if (r.kind !== 'job' && r.status) bits.push(String(r.status));
     if (r.page) bits.push('from ' + r.page);
     bits.push(r.tables.length + ' table' + (r.tables.length === 1 ? '' : 's') + (r.tables.length ? ' (' + (r.dbMs || 0) + ' ms)' : ''));
@@ -41,6 +43,10 @@ var RequestOverlay = (function () {
     sub.appendChild(ext);
     if (r.status >= 400 || r.calls.some(function (c) { return c.status === 0 || c.status >= 400; })) sub.appendChild(el('span', 'ui-req-err', ' · error'));
     d.append(top, sub);
+    r.calls.forEach(function (c) {
+      d.appendChild(el('div', 'ui-req-call' + (c.status === 0 || c.status >= 400 ? ' ui-req-err' : ''),
+        '↳ ' + c.service + ' ' + c.route + ' · ' + c.ms + ' ms'));
+    });
     d.addEventListener('click', function () { openOne = openOne === r.seq ? null : r.seq; draw(); });
     return d;
   }

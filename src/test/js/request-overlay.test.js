@@ -36,8 +36,10 @@ test('Request Overlay: on, a button bottom right; its panel lists each request, 
   pill(w).click();
   const rows = panel(w).querySelectorAll('.ui-req-row');
   assert.match(rows[0].textContent, /POST \/api\/football\/live\/game\/\{game\}\/lineups/);
-  assert.match(rows[0].textContent, /320 ms · 200 · from \/football\/match\/\{id\} · 2 tables \(1\.4 ms\) · 1 external call/);
-  assert.match(rows[1].textContent, /^pageGET \/football\/match\/\{id\}25 ms · 200 · 1 table \(0 ms\) · no external calls/);
+  assert.match(rows[0].textContent, /POST \/api\/football\/live\/game\/\{game\}\/lineups 320 ms200 · from \/football\/match\/\{id\} · 2 tables \(1\.4 ms\) · 1 external call/);
+  assert.ok(rows[0].querySelector('.ui-req-ours'), 'our URL: green');
+  assert.equal(rows[0].querySelector('.ui-req-call').textContent, '↳ GOAL API /fixtures/{id}/lineups · 290 ms', 'its external call: orange, with its time');
+  assert.match(rows[1].textContent, /^pageGET \/football\/match\/\{id\} 25 ms200 · 1 table \(0 ms\) · no external calls/);
   rows[0].click();   // its trace: the tables and the external call with its bar
   const d = panel(w).querySelector('.ui-req-detail').textContent;
   assert.match(d, /Database · 1\.4 ms/);
