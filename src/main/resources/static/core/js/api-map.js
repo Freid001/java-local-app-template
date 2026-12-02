@@ -378,10 +378,12 @@ var ApiMap = (function () {
     }
     if (settled) { alpha = 0.05; draw(); } else { for (var k = 0; k < 150; k++) step(); }   // settled before it's shown
     /** Lights up the lines (from→to) that have just been used, and their nodes, for a few seconds: the route taken. */
-    svg.flash = function (pairs) {
+    svg.flash = function (pairs, details) {
       var lit = [];
       links.forEach(function (l) {
-        if (!pairs[l.from + '→' + l.to]) return;
+        // a line used (its count went up); in the overview a detail used too (its line to its hub: the sub-route)
+        var spoke = l.type === 'SPOKE' && details && (details[l.to] || details[l.from]);
+        if (!pairs[l.from + '→' + l.to] && !spoke) return;
         lit.push(l.line, by[l.from].g, by[l.to].g);
         if (l.label) lit.push(l.label);
       });
@@ -448,7 +450,7 @@ var ApiMap = (function () {
    * Clear; the legend, the graph, the details of what's clicked. host: where it goes.
    */
   function mount(host) {
-    var svg = null, sig = null, picked = null, counts = null;
+    var svg = null, sig = null, picked = null, counts = null, rawCounts = null;
     var legend = el('div', 'd-flex flex-wrap align-items-center gap-3 mb-2 api-map-legend');
     var since = el('span', 'text-muted small');
     var area = el('div'), below = el('div', 'mt-3 api-map-details');
@@ -508,7 +510,18 @@ var ApiMap = (function () {
       if (!tablesToggle.picked().length && view !== 'overview') g = noTables(g);
       var raw = g;   // (what the overview's details list)   // (the overview: tables round the Database)
       g = view === 'overview' ? hubs(g) : view === 'simple' ? collapse(g) : view === 'flow' ? flow(g) : g;
-      if (fresh) counts = null;   // (drawn afresh: nothing to light up)
+      if (fresh) counts = rawCounts = null;   // (drawn afresh: nothing to light up)
+      // the details used since the last read (pages, our URLs, jobs, tables, external endpoints), from the record itself
+      var nowRaw = {}, usedDetails = {};
+      (raw.relationships || []).forEach(function (r) {
+        var k = r.from + '|' + r.to + '|' + r.route + '|' + r.type;
+        nowRaw[k] = r.count;
+        if (rawCounts && (rawCounts[k] || 0) < r.count) {
+          usedDetails[r.from] = true;
+          usedDetails[r.type === 'CALLS' ? 'xroute:' + r.to + '|' + r.route : r.to] = true;
+        }
+      });
+      rawCounts = nowRaw;
       since.textContent = 'Since ' + new Date(g.since).toLocaleTimeString('en-GB') + ' (the app\'s start, or Clear)';
       var now = JSON.stringify([g.nodes, (g.relationships || []).map(function (r) { return [r.from, r.to, r.route, r.count, r.errors]; })]);
       if (!fresh && now === sig) return;
@@ -531,7 +544,7 @@ var ApiMap = (function () {
       var rawForDetails = g.related ? { g: raw, related: g.related } : null;
       svg = graph(g, function (pick) { picked = pick; below.replaceChildren(details(pick, rawForDetails)); }, kept);
       area.replaceChildren(svg);
-      svg.flash(used);
+      svg.flash(used, usedDetails);
       if (picked) below.replaceChildren(details(null));   // (what was picked was the old drawing's)
       picked = null;
     }

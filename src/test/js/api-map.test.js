@@ -208,3 +208,17 @@ test('API Map: Overview (the default): hubs UI → Server → Database / GOAL AP
   assert.equal(dim('xroute:ext:GOAL API|/fixtures/{id}/statistics'), true, 'the job\'s, not this page\'s');
   assert.match(host(w).querySelector('.api-map-details').textContent, /\/fixtures\/\{id\}\/lineups/);
 });
+
+test('API Map: Overview: Live lights up the details a request used (its URL, the external endpoint), not just the hubs', async () => {
+  let g = GRAPH;
+  const w = page({ '/api/debug/calls': () => g }, {});
+  await settle(); await settle();
+  g = Object.assign({}, GRAPH, { relationships: GRAPH.relationships.map(r => /lineups/.test(r.to + (r.route || '')) ? Object.assign({}, r, { count: r.count + 1 }) : r) });
+  w.ApiMap._read();
+  await settle(); await settle();
+  const hot = host(w).querySelectorAll('.api-map-hot').map(n => n.getAttribute && n.getAttribute('data-node')).filter(Boolean);
+  ['page:/football/match/{id}', 'api:POST /api/football/live/game/{id}/lineups', 'xroute:ext:GOAL API|/fixtures/{id}/lineups', 'hub:Server', 'ext:GOAL API']
+    .forEach(id => assert.ok(hot.includes(id), id));
+  assert.ok(!hot.includes('xroute:ext:GOAL API|/fixtures/{id}/statistics'), 'not the endpoints it didn\'t use');
+  assert.ok(!hot.includes('job:Live refresh'));
+});
