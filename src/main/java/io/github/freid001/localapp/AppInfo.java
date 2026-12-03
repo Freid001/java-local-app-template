@@ -1,6 +1,7 @@
 package io.github.freid001.localapp;
 
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 import java.util.function.Function;
 
@@ -38,7 +39,7 @@ public record AppInfo(String name, String slug, String publisher, String id, Str
     }
 
     /** Read before Spring starts (the desktop start needs the port and name): the app's application.yaml. */
-    public static AppInfo load(java.util.Map<String, Object> defaults) {
+    public static AppInfo load(Map<String, Object> defaults) {
         Properties p = new Properties();
         defaults.forEach((k, v) -> p.setProperty(k, String.valueOf(v)));
         ClassPathResource yaml = new ClassPathResource("application.yaml");
@@ -59,7 +60,7 @@ public record AppInfo(String name, String slug, String publisher, String id, Str
     }
 
     /** From a map of settings (e.g. in tests: Map.of("local-app.name", "My App")). */
-    public static AppInfo of(java.util.Map<String, String> props) {
+    public static AppInfo of(Map<String, String> props) {
         return from(props::get);
     }
 

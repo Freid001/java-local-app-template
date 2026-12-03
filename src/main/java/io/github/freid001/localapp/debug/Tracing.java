@@ -1,5 +1,6 @@
 package io.github.freid001.localapp.debug;
 
+import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -11,21 +12,25 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.client.observation.ClientRequestObservationContext;
 import org.springframework.http.server.observation.ServerRequestObservationContext;
 import org.springframework.scheduling.support.ScheduledTaskObservationContext;
 import org.springframework.stereotype.Component;
 
+import io.github.freid001.localapp.config.DebugProperties;
 import io.micrometer.common.KeyValue;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationHandler;
 import io.micrometer.observation.ObservationRegistry;
 import io.micrometer.observation.ObservationView;
-
-import jakarta.servlet.http.HttpServletRequest;
-import io.github.freid001.localapp.config.DebugProperties;
 
 /**
  * The trace, on Spring's Micrometer Observation (spring-boot-starter-actuator). Spring observes each request
@@ -41,7 +46,7 @@ import io.github.freid001.localapp.config.DebugProperties;
  */
 @Component("localAppTracing")
 @ConditionalOnProperty(name = "local-app.debug.tools", havingValue = "true", matchIfMissing = true)
-public class Tracing implements ObservationHandler<Observation.Context>, org.springframework.beans.factory.SmartInitializingSingleton {
+public class Tracing implements ObservationHandler<Observation.Context>, SmartInitializingSingleton {
 
     private static final Logger log = LoggerFactory.getLogger(Tracing.class);
     /** The observation ApiCalls.job makes (its job's name in the "job" key). */
@@ -49,16 +54,16 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
 
     // (looked up once the app's beans are made: Spring adds this handler to the registry itself, so asking for the
     // registry while it's being made would go round in a circle)
-    private final org.springframework.beans.factory.ObjectProvider<ObservationRegistry> registries;
+    private final ObjectProvider<ObservationRegistry> registries;
     private volatile ObservationRegistry registry = ObservationRegistry.NOOP;
     private final boolean on;   // local-app.debug.tracing: off, nothing's traced
 
-    @org.springframework.beans.factory.annotation.Autowired
-    public Tracing(org.springframework.beans.factory.ObjectProvider<ObservationRegistry> registries, DebugProperties debug) {
+    @Autowired
+    public Tracing(ObjectProvider<ObservationRegistry> registries, DebugProperties debug) {
         this(registries, debug.tracing());
     }
 
-    Tracing(org.springframework.beans.factory.ObjectProvider<ObservationRegistry> registries, boolean on) {
+    Tracing(ObjectProvider<ObservationRegistry> registries, boolean on) {
         this.registries = registries;
         this.on = on;
     }
@@ -155,7 +160,7 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
         if (!on()) {
             return;   // switched off in Settings: no trace, no header, no log line
         }
-        if (context instanceof org.springframework.http.client.observation.ClientRequestObservationContext) {
+        if (context instanceof ClientRequestObservationContext) {
             context.put(ClientStart.class, new ClientStart(System.nanoTime()));   // an external call: timed at its end
         } else if (context instanceof ServerRequestObservationContext s) {   // a request: a page drawn, or one of our URLs
             HttpServletRequest r = s.getCarrier();
@@ -182,7 +187,7 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
 
     @Override
     public void onStop(Observation.Context context) {
-        if (context instanceof org.springframework.http.client.observation.ClientRequestObservationContext c) {
+        if (context instanceof ClientRequestObservationContext c) {
             external(c);
             return;
         }
@@ -231,21 +236,21 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
      * added to the trace it's part of: its service (client.name: the host, or the app's name for it, ApiCalls.named),
      * its path with ids as {id} (no query), its status (0: no answer) and its time.
      */
-    private void external(org.springframework.http.client.observation.ClientRequestObservationContext c) {
+    private void external(ClientRequestObservationContext c) {
         ClientStart start = c.get(ClientStart.class);
         Trace t = traceOf(c.getParentObservation());
         if (start == null || t == null || c.getCarrier() == null) {
             return;
         }
-        io.micrometer.common.KeyValue name = c.getLowCardinalityKeyValue("client.name");
-        java.net.URI uri = c.getCarrier().getURI();
+        KeyValue name = c.getLowCardinalityKeyValue("client.name");
+        URI uri = c.getCarrier().getURI();
         String service = name != null && !"none".equals(name.getValue()) ? name.getValue() : uri.getHost();
         int status = 0;
         try {
             if (c.getResponse() != null) {
                 status = c.getResponse().getStatusCode().value();
             }
-        } catch (java.io.IOException | RuntimeException e) {
+        } catch (IOException | RuntimeException e) {
             status = 0;
         }
         t.call(service, ApiCalls.route(uri.getPath()), status, (System.nanoTime() - start.nanos()) / 1_000_000);

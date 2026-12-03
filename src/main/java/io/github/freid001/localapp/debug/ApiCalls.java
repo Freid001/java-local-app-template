@@ -7,7 +7,12 @@ import java.util.regex.Pattern;
 
 import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.http.client.ClientHttpResponse;
+import org.springframework.http.client.observation.ClientRequestObservationContext;
+import org.springframework.http.client.observation.ClientRequestObservationConvention;
+import org.springframework.http.client.observation.DefaultClientRequestObservationConvention;
+import org.springframework.web.client.RestClient;
 
+import io.micrometer.common.KeyValue;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
 
@@ -56,12 +61,12 @@ public final class ApiCalls {
      * calls are in the trace under {@code service} rather than the host, e.g.
      * {@code builder.baseUrl(url).observationConvention(ApiCalls.named("GOAL API")).build()}.
      */
-    public static org.springframework.http.client.observation.ClientRequestObservationConvention named(String service) {
-        return new org.springframework.http.client.observation.DefaultClientRequestObservationConvention() {
+    public static ClientRequestObservationConvention named(String service) {
+        return new DefaultClientRequestObservationConvention() {
             @Override
-            protected io.micrometer.common.KeyValue clientName(
-                    org.springframework.http.client.observation.ClientRequestObservationContext context) {
-                return io.micrometer.common.KeyValue.of("client.name", service);
+            protected KeyValue clientName(
+                    ClientRequestObservationContext context) {
+                return KeyValue.of("client.name", service);
             }
         };
     }
@@ -85,9 +90,9 @@ public final class ApiCalls {
     }
 
     /** A RestClient of its own (not Spring's builder) for an external API, its calls traced under {@code service} (or its host). */
-    public static org.springframework.web.client.RestClient restClient(String baseUrl, String service) {
+    public static RestClient restClient(String baseUrl, String service) {
         String name = service != null ? service : URI.create(baseUrl).getHost();
-        return org.springframework.web.client.RestClient.builder().baseUrl(baseUrl).requestInterceptor(recording(name)).build();
+        return RestClient.builder().baseUrl(baseUrl).requestInterceptor(recording(name)).build();
     }
 
     /** One external call (status 0: it failed before an answer): for an HTTP client that isn't a RestClient. */

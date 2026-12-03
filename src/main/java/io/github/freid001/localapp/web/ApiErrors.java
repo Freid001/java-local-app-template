@@ -2,6 +2,8 @@ package io.github.freid001.localapp.web;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -25,8 +27,8 @@ public class ApiErrors {
     }
 
     /** An error the code gave its own status and ProblemDetail (e.g. 422: "That key didn't work..."). */
-    @ExceptionHandler(org.springframework.web.ErrorResponseException.class)
-    public org.springframework.http.ResponseEntity<ProblemDetail> answered(org.springframework.web.ErrorResponseException e) {
-        return org.springframework.http.ResponseEntity.status(e.getStatusCode()).body(e.getBody());
+    @ExceptionHandler(ErrorResponseException.class)
+    public ResponseEntity<ProblemDetail> answered(ErrorResponseException e) {
+        return ResponseEntity.status(e.getStatusCode()).body(e.getBody());
     }
 }

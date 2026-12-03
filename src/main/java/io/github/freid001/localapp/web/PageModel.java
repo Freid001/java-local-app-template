@@ -14,10 +14,11 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 
 import io.github.freid001.localapp.AppInfo;
 import io.github.freid001.localapp.config.DebugProperties;
+import io.github.freid001.localapp.desktop.DesktopMode;
+import io.github.freid001.localapp.model.NavItem;
 import io.github.freid001.localapp.service.ApiKeys;
 import io.github.freid001.localapp.service.Settings;
 import io.github.freid001.localapp.service.SetupState;
-import io.github.freid001.localapp.model.NavItem;
 
 /**
  * What every page's head and top bar need: the app (name...), the theme picked (its colours), whether it's set up
@@ -76,7 +77,7 @@ public class PageModel {
     /** Where the app's log is (a desktop start; otherwise the console it runs in): Request Tracing's note. */
     @ModelAttribute("logFile")
     public String logFile() {
-        return io.github.freid001.localapp.desktop.DesktopMode.logFile(app).toString();
+        return DesktopMode.logFile(app).toString();
     }
 
     /** The debug tools are on (local-app.debug.tools): Settings' Debugging tab links the API docs. */

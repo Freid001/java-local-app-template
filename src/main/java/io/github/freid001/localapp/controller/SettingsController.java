@@ -1,8 +1,5 @@
 package io.github.freid001.localapp.controller;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,13 +7,17 @@ import java.util.Map;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+
 import io.github.freid001.localapp.model.ApiKey;
 import io.github.freid001.localapp.model.SettingsApi;
 import io.github.freid001.localapp.model.SettingsValues;
@@ -25,6 +26,11 @@ import io.github.freid001.localapp.service.ApiKeys;
 import io.github.freid001.localapp.service.Settings;
 import io.github.freid001.localapp.service.SetupState;
 import io.github.freid001.localapp.service.StorageService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 
 /**
@@ -98,7 +104,7 @@ public class SettingsController {
         return out;
     }
 
-    @Operation(summary = "Save or remove an API key", description = "The key is tried first: one that doesn't work isn't saved (422 with the reason). A blank key removes it.", parameters = {@Parameter(name = "name", description = "The API, as listed in GET /api/settings keys", example = "goal-api")}, requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "The key (blank: remove it)", content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "application/json", examples = @io.swagger.v3.oas.annotations.media.ExampleObject(value = "{\"key\": \"your-api-key\"}"))))
+    @Operation(summary = "Save or remove an API key", description = "The key is tried first: one that doesn't work isn't saved (422 with the reason). A blank key removes it.", parameters = {@Parameter(name = "name", description = "The API, as listed in GET /api/settings keys", example = "goal-api")}, requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "The key (blank: remove it)", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"key\": \"your-api-key\"}"))))
     @PostMapping("/api/settings/keys/{name}")
     @ResponseBody
     public SettingsApi.KeySaved saveKey(@PathVariable String name, @RequestBody SettingsApi.NewKey body) {
@@ -106,8 +112,8 @@ public class SettingsController {
         if (key != null && !key.isBlank()) {
             ApiKey.Check works = keys.saveChecked(name, key);   // a key that doesn't work isn't kept
             if (!works.ok()) {
-                throw new org.springframework.web.ErrorResponseException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
-                        org.springframework.http.ProblemDetail.forStatusAndDetail(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
+                throw new ErrorResponseException(HttpStatus.UNPROCESSABLE_ENTITY,
+                        ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY,
                                 "That key didn't work, so it wasn't saved: " + works.message()), null);
             }
         } else {
@@ -165,7 +171,7 @@ public class SettingsController {
     }
 
     /** Keep everything in this .db file ({"path": "..."}): a new one gets a copy of the data and is used now. */
-    @Operation(summary = "Keep the data in this file", description = "A .db file: a new one gets a copy of the data and is used from now on.", requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "The file's full path", content = @io.swagger.v3.oas.annotations.media.Content(mediaType = "application/json", examples = @io.swagger.v3.oas.annotations.media.ExampleObject(value = "{\"path\": \"C:\\\\Users\\\\me\\\\Documents\\\\My App\\\\my-app.db\"}"))))
+    @Operation(summary = "Keep the data in this file", description = "A .db file: a new one gets a copy of the data and is used from now on.", requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "The file's full path", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"path\": \"C:\\\\Users\\\\me\\\\Documents\\\\My App\\\\my-app.db\"}"))))
     @PostMapping("/api/settings/storage")
     @ResponseBody
     public SettingsApi.Moved moveStorage(@RequestBody SettingsApi.NewPlace body) {

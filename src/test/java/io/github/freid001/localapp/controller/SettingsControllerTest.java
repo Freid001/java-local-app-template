@@ -8,20 +8,22 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.prefs.Preferences;
 
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
+import org.springframework.web.ErrorResponseException;
 
-import io.github.freid001.localapp.repository.Store;
-import io.github.freid001.localapp.support.TestApp;
 import io.github.freid001.localapp.model.SettingsApi;
 import io.github.freid001.localapp.model.SettingsValues;
+import io.github.freid001.localapp.repository.Store;
 import io.github.freid001.localapp.service.ApiKeys;
 import io.github.freid001.localapp.service.Settings;
 import io.github.freid001.localapp.service.SetupState;
 import io.github.freid001.localapp.service.StorageService;
+import io.github.freid001.localapp.support.TestApp;
 
 class SettingsControllerTest {
 
@@ -69,7 +71,7 @@ class SettingsControllerTest {
 
     @Test
     void aKeyThatDoesntWorkIsNotSaved() {
-        var r = org.assertj.core.api.Assertions.catchThrowableOfType(org.springframework.web.ErrorResponseException.class,
+        var r = Assertions.catchThrowableOfType(ErrorResponseException.class,
                 () -> controller.saveKey("goal-api", new SettingsApi.NewKey("bad-key-9999")));
         assertThat(r.getStatusCode().value()).isEqualTo(422);   // (ApiErrors answers with its ProblemDetail)
         assertThat(r.getBody().getDetail()).contains("didn't work").contains("401");
@@ -86,7 +88,7 @@ class SettingsControllerTest {
     void thePageGetsTheKeysThemesAndTheAppsOwnSettings() {
         var body = controller.get();
         @SuppressWarnings("unchecked")
-        var keys = (java.util.List<SettingsApi.KeyStatus>) body.get("keys");
+        var keys = (List<SettingsApi.KeyStatus>) body.get("keys");
         assertThat(keys.get(0).name()).isEqualTo("goal-api");
         assertThat(body).containsEntry("theme", "black").containsEntry("sounds", true).containsEntry("ready", false);
         assertThat(body.get("themes").toString()).contains("burgundy");

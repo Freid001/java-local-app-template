@@ -4,9 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.server.observation.ServerRequestObservationContext;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.match.MockRestRequestMatchers;
+import org.springframework.test.web.client.response.MockRestResponseCreators;
+import org.springframework.web.client.RestClient;
 
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
@@ -72,18 +78,18 @@ class ApiCallsTest {
     }
 
     /** A RestClient as Spring's builder makes it: observed, so its calls are in the trace without an interceptor. */
-    private static org.springframework.web.client.RestClient observed(String service, String expect, int status) {
-        org.springframework.web.client.RestClient.Builder b = org.springframework.web.client.RestClient.builder()
+    private static RestClient observed(String service, String expect, int status) {
+        RestClient.Builder b = RestClient.builder()
                 .baseUrl("http://api.test").observationRegistry(ApiCalls.registry);
         if (service != null) {
             b.observationConvention(ApiCalls.named(service));
         }
-        org.springframework.test.web.client.MockRestServiceServer server =
-                org.springframework.test.web.client.MockRestServiceServer.bindTo(b).build();
-        server.expect(org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo(expect))
-                .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators
-                        .withStatus(org.springframework.http.HttpStatusCode.valueOf(status))
-                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON).body("{}"));
+        MockRestServiceServer server =
+                MockRestServiceServer.bindTo(b).build();
+        server.expect(MockRestRequestMatchers.requestTo(expect))
+                .andRespond(MockRestResponseCreators
+                        .withStatus(HttpStatusCode.valueOf(status))
+                        .contentType(MediaType.APPLICATION_JSON).body("{}"));
         return b.build();
     }
 
@@ -91,9 +97,9 @@ class ApiCallsTest {
     void anExternalCallSpringObservesIsInTheTraceByItsServicePathAndStatus() {
         Tracing t = tracing();
         String[] header = {null};
-        org.springframework.web.client.RestClient goal = observed("GOAL API",
+        RestClient goal = observed("GOAL API",
                 "http://api.test/fixtures/cmtlehlw7mi99lh06so58i097/lineups?key=secret", 200);
-        org.springframework.web.client.RestClient plain = observed(null, "http://api.test/odds", 200);
+        RestClient plain = observed(null, "http://api.test/odds", 200);
         request(t, "GET", "/api/football/games", null, "/api/football/games", () -> {
             goal.get().uri("/fixtures/cmtlehlw7mi99lh06so58i097/lineups?key=secret").retrieve().toBodilessEntity();
             plain.get().uri("/odds").retrieve().toBodilessEntity();
@@ -108,7 +114,7 @@ class ApiCallsTest {
     @Test
     void anExternalCallThatFailsIsStillInTheTrace() {
         Tracing t = tracing();
-        org.springframework.web.client.RestClient goal = observed("GOAL API", "http://api.test/fixtures", 500);
+        RestClient goal = observed("GOAL API", "http://api.test/fixtures", 500);
         request(t, "GET", "/api/football/games", null, "/api/football/games", () -> {
             try {
                 goal.get().uri("/fixtures").retrieve().toBodilessEntity();

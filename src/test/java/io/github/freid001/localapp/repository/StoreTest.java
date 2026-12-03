@@ -5,11 +5,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.DriverManager;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.prefs.Preferences;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 class StoreTest {
 
@@ -111,8 +117,8 @@ class StoreTest {
             s.update("INSERT INTO notes (text) VALUES ('x')");
             s.update("INSERT INTO tags VALUES (1, 'kept')");
             s.update("INSERT INTO settings VALUES ('theme', 'green')");
-            s.saveUsage("some-api", java.util.Map.of("remaining", "5"));
-            s.markRefreshed("notes", java.time.Instant.now());
+            s.saveUsage("some-api", Map.of("remaining", "5"));
+            s.markRefreshed("notes", Instant.now());
 
             s.clearData();
 
@@ -170,10 +176,10 @@ class StoreTest {
 
     @Test
     void theLocationIsRememberedUnderTheAppsNodeAndAnOldOneMovedAcrossOnce() throws Exception {
-        java.util.prefs.Preferences root = java.util.prefs.Preferences.userRoot().node("local-app-tests/" + java.util.UUID.randomUUID());
+        Preferences root = Preferences.userRoot().node("local-app-tests/" + UUID.randomUUID());
         try {
             root.node("com/oldapp").put("store.file", "C:/old/place.db");
-            java.util.prefs.Preferences now = root.node("freid001/newapp");
+            Preferences now = root.node("freid001/newapp");
             StorageLocation.moveFrom(root, "com/oldapp", now);
             StorageLocation loc = new StorageLocation(now);
             assertThat(loc.saved()).isEqualTo("C:/old/place.db");
@@ -215,7 +221,7 @@ class StoreTest {
     void aDatabaseFromBeforeFlywayCarriesOnWithItsDataAfterACopy() throws Exception {
         Path db = tmp.resolve("old.db");
         // as the template made them before Flyway: the tables there, no migration history
-        try (var c = java.sql.DriverManager.getConnection("jdbc:sqlite:" + db); var st = c.createStatement()) {
+        try (var c = DriverManager.getConnection("jdbc:sqlite:" + db); var st = c.createStatement()) {
             st.execute("CREATE TABLE settings (name TEXT PRIMARY KEY, value TEXT)");
             st.execute("CREATE TABLE setting_values (setting TEXT NOT NULL, position INTEGER NOT NULL, value TEXT NOT NULL, PRIMARY KEY (setting, value))");
             st.execute("INSERT INTO settings (name, value) VALUES ('theme', 'red')");
@@ -230,7 +236,7 @@ class StoreTest {
     @Test
     void theAppsJdbcClientSeesTheSameDatabaseAndFollowsItToAnotherFile() {
         try (Store s = new Store((Path) null)) {
-            var jdbc = org.springframework.jdbc.core.simple.JdbcClient.create(s.dataSource());
+            var jdbc = JdbcClient.create(s.dataSource());
             jdbc.sql("INSERT INTO settings (name, value) VALUES ('a', '1')").update();
             assertThat(s.first("SELECT value FROM settings WHERE name = 'a'", rs -> rs.getString(1))).contains("1");
             Path to = tmp.resolve("moved.db");
@@ -245,7 +251,7 @@ class StoreTest {
     @Test
     void aTransactionIncludesTheAppsJdbcClientAndARepositoryCallInsideOneDoesntWaitOnItself() {
         try (Store s = new Store((Path) null)) {
-            var jdbc = org.springframework.jdbc.core.simple.JdbcClient.create(s.dataSource());
+            var jdbc = JdbcClient.create(s.dataSource());
             try {
                 s.transaction(() -> {
                     jdbc.sql("INSERT INTO settings (name, value) VALUES ('t', '1')").update();

@@ -4,7 +4,9 @@ import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+
 import io.github.freid001.localapp.model.UiSlot;
 
 /** The app's UiSlot beans, by slot (the pages read them as ${slots.in('generalRows')}). */
@@ -13,7 +15,7 @@ public class UiSlots {
 
     private final List<UiSlot> all;
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public UiSlots(ObjectProvider<UiSlot> all) {
         this(all.orderedStream().toList());
     }

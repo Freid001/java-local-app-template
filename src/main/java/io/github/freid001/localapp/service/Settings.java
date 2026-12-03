@@ -7,15 +7,17 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.core.env.Environment;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
-import io.github.freid001.localapp.repository.Store;
 import io.github.freid001.localapp.model.SettingsDefaults;
 import io.github.freid001.localapp.model.Theme;
 import io.github.freid001.localapp.repository.SettingsRepository;
+import io.github.freid001.localapp.repository.Store;
 
 /**
  * The app's settings, saved in the database's settings table (one value each) and setting_values (a list's values,
@@ -35,14 +37,14 @@ public class Settings {
     private final List<SettingsDefaults> apps;
     private volatile Theme theme;   // read on every page, so kept in memory
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public Settings(Store store, SettingsRepository repository, ObjectProvider<SettingsDefaults> apps, Environment env) {
         this(store, repository, apps.orderedStream().toList(), env);
     }
 
     /** {@code env}: application.yaml's settings.defaults (null: the built-in defaults). Tests: on this Store. */
     public Settings(Store store, List<SettingsDefaults> apps, Environment env) {
-        this(store, new SettingsRepository(org.springframework.jdbc.core.simple.JdbcClient.create(store.dataSource())), apps, env);
+        this(store, new SettingsRepository(JdbcClient.create(store.dataSource())), apps, env);
     }
 
     private Settings(Store store, SettingsRepository repository, List<SettingsDefaults> apps, Environment env) {
@@ -206,7 +208,7 @@ public class Settings {
     // ---------------------------------------------------------------- mode
 
     /** Light or dark pages, or auto (as the computer is set). */
-    public static final java.util.List<String> MODES = java.util.List.of("light", "dark", "auto");
+    public static final List<String> MODES = List.of("light", "dark", "auto");
 
     public String mode() {
         String m = get("mode");

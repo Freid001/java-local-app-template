@@ -8,7 +8,10 @@ import java.util.Map;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
+
 import io.github.freid001.localapp.model.AppSetting;
 import io.github.freid001.localapp.model.SettingsApi;
 import io.github.freid001.localapp.model.SettingsDefaults;
@@ -21,7 +24,7 @@ import io.github.freid001.localapp.model.SettingsValues;
  * {@code POST /api/settings/app/{key}?value=...} (AppSettingsController; MANY: comma-separated, or empty for none).
  * The page templates list the General card's with {@code @appSettings.general()}.
  */
-@org.springframework.stereotype.Service("appSettings")
+@Service("appSettings")
 public class AppSettings implements SettingsValues {
 
     private final Settings settings;
@@ -38,10 +41,10 @@ public class AppSettings implements SettingsValues {
         declared.forEach(a -> this.declared.put(a.key(), a));
     }
 
-    private org.springframework.context.ApplicationEventPublisher events;
+    private ApplicationEventPublisher events;
 
     @Autowired(required = false)
-    public void setEvents(org.springframework.context.ApplicationEventPublisher events) {
+    public void setEvents(ApplicationEventPublisher events) {
         this.events = events;
     }
 

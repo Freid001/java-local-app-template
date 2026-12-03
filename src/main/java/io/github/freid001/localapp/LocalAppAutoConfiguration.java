@@ -1,5 +1,7 @@
 package io.github.freid001.localapp;
 
+import javax.sql.DataSource;
+
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -7,6 +9,7 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.core.env.Environment;
 
 import io.github.freid001.localapp.config.DebugProperties;
+import io.github.freid001.localapp.repository.Store;
 
 /**
  * Switched on by having the template's jar on the classpath (META-INF/spring/...AutoConfiguration.imports): its
@@ -29,7 +32,7 @@ public class LocalAppAutoConfiguration {
      * those from it). It's the file chosen in Setup / Settings (Store), and follows it when Storage switches files.
      */
     @Bean
-    public javax.sql.DataSource dataSource(io.github.freid001.localapp.repository.Store store) {
+    public DataSource dataSource(Store store) {
         return store.dataSource();
     }
 }

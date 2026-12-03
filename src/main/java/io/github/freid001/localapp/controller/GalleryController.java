@@ -1,5 +1,6 @@
 package io.github.freid001.localapp.controller;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 
@@ -10,7 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
  * tool: with local-app.debug.tools: false (a deployed app) these pages aren't there at all.
  */
 @Controller
-@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "local-app.debug.tools", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "local-app.debug.tools", havingValue = "true", matchIfMissing = true)
 public class GalleryController {
 
     public static final String COMPONENTS = "/ui/components";

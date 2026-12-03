@@ -1,5 +1,6 @@
 package io.github.freid001.localapp;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.boot.SpringApplication;
@@ -55,7 +56,7 @@ public final class LocalApp {
 
     /** Spring's settings for a local app, under the app's own (its application.yaml or command line win). */
     static Map<String, Object> springDefaults(Map<String, Object> defaults) {
-        Map<String, Object> props = new java.util.LinkedHashMap<>(defaults);
+        Map<String, Object> props = new LinkedHashMap<>(defaults);
         props.putIfAbsent("server.address", "127.0.0.1");   // only this computer can open it
         props.putIfAbsent("server.port", AppInfo.DEFAULT_PORT);
         props.putIfAbsent("spring.main.banner-mode", "off");

@@ -3,8 +3,11 @@ package io.github.freid001.localapp;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
+
+import io.github.freid001.localappdemo.DemoApplication;
 
 class AppInfoTest {
 
@@ -38,8 +41,8 @@ class AppInfoTest {
 
     @Test
     void theDemoIsUnderTheGithubPublisher() {
-        AppInfo a = AppInfo.of(io.github.freid001.localappdemo.DemoApplication.SETTINGS.entrySet().stream()
-                .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, e -> String.valueOf(e.getValue()))));
+        AppInfo a = AppInfo.of(DemoApplication.SETTINGS.entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, e -> String.valueOf(e.getValue()))));
         assertThat(a.registryNode()).isEqualTo("io.github.freid001/localapp");
         assertThat(a.oldRegistryNode()).as("the old default publisher's: moved across, then removed").isEqualTo("local-apps/localapp");
     }

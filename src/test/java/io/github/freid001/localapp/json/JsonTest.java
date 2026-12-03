@@ -1,15 +1,17 @@
 package io.github.freid001.localapp.json;
 
-import io.github.freid001.localapp.web.ApiErrors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.json.BasicJsonParser;
+
+import io.github.freid001.localapp.web.ApiErrors;
 
 class JsonTest {
 
@@ -39,7 +41,7 @@ class JsonTest {
 
     @Test
     void setsAreWrittenAsListsAndTabsAndReturnsAreEscaped() {
-        assertThat(Json.write(new java.util.LinkedHashSet<>(List.of("a", "b")))).isEqualTo("[\"a\",\"b\"]");
+        assertThat(Json.write(new LinkedHashSet<>(List.of("a", "b")))).isEqualTo("[\"a\",\"b\"]");
         assertThat(Json.quote("a\tb\rc")).isEqualTo("\"a\\tb\\rc\"");
     }
 

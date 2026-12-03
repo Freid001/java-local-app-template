@@ -20,6 +20,8 @@ import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -37,6 +39,7 @@ import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
 import io.github.freid001.localapp.AppInfo;
+import io.github.freid001.localapp.debug.ApiCalls;
 
 /**
  * Everything the app saves, in one SQLite file (where: chosen in Setup / Settings; in memory until then), the Spring
@@ -80,8 +83,8 @@ public class Store implements AutoCloseable {
      * {@code file}: the database file. Blank (the app): the location chosen in Setup / Settings; with none chosen
      * yet, everything is kept in memory (no file at all) until it's saved where you choose.
      */
-    @org.springframework.beans.factory.annotation.Autowired
-    public Store(AppInfo app, org.springframework.beans.factory.ObjectProvider<AppSchema> schema,
+    @Autowired
+    public Store(AppInfo app, ObjectProvider<AppSchema> schema,
             @Value("${store.file:}") String file) {
         this(file == null || file.isBlank() ? chosen(app) : Path.of(file), schema.getIfAvailable(() -> AppSchema.NONE));
     }
@@ -417,7 +420,7 @@ public class Store implements AutoCloseable {
         try {
             return connected(() -> jdbc.update(sql, values(args)));
         } finally {
-            io.github.freid001.localapp.debug.ApiCalls.db(sql, true, System.nanoTime() - t0);   // the trace: which tables, how long (names only: Tracing)
+            ApiCalls.db(sql, true, System.nanoTime() - t0);   // the trace: which tables, how long (names only: Tracing)
         }
     }
 
@@ -427,7 +430,7 @@ public class Store implements AutoCloseable {
         try {
             return connected(() -> jdbc.query(sql, (rs, i) -> row.read(rs), values(args)));
         } finally {
-            io.github.freid001.localapp.debug.ApiCalls.db(sql, false, System.nanoTime() - t0);   // the trace: which tables, how long (names only: Tracing)
+            ApiCalls.db(sql, false, System.nanoTime() - t0);   // the trace: which tables, how long (names only: Tracing)
         }
     }
 

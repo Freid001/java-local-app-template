@@ -12,7 +12,9 @@ import java.awt.TrayIcon;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.net.BindException;
 import java.net.URI;
+import java.net.URL;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -148,7 +150,7 @@ public final class DesktopMode {
             return;   // then it's stopped from the Settings page or by ending the Java process
         }
         // the app's own icon (src/main/resources/desktop/icon-32.png), else the template's
-        java.net.URL png = DesktopMode.class.getResource("/desktop/icon-32.png");
+        URL png = DesktopMode.class.getResource("/desktop/icon-32.png");
         Image image = Toolkit.getDefaultToolkit().getImage(png != null ? png : DesktopMode.class.getResource("/static/core/desktop/icon-32.png"));
         PopupMenu menu = new PopupMenu();
         MenuItem open = new MenuItem("Open " + app.name());
@@ -192,7 +194,7 @@ public final class DesktopMode {
 
     private static boolean alreadyInUse(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause()) {
-            if (t instanceof java.net.BindException || String.valueOf(t.getMessage()).contains("already in use")) {
+            if (t instanceof BindException || String.valueOf(t.getMessage()).contains("already in use")) {
                 return true;
             }
         }

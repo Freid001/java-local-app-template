@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.boot.json.BasicJsonParser;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -183,7 +184,7 @@ public final class Json {
 
     /** An error as a ProblemDetail (as ApiErrors): {"title": "Not Found", "status": 404, "detail": "..."}. */
     public static ResponseEntity<String> message(int status, String message) {
-        org.springframework.http.HttpStatus s = org.springframework.http.HttpStatus.resolve(status);
+        HttpStatus s = HttpStatus.resolve(status);
         String title = s == null ? "Error" : s.getReasonPhrase();
         return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body("{\"title\":" + quote(title) + ",\"status\":" + status + ",\"detail\":" + quote(message) + "}");

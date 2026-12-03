@@ -3,7 +3,9 @@ package io.github.freid001.localapp.service;
 import java.util.List;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
 import io.github.freid001.localapp.model.ReadyCheck;
 
 /**
@@ -17,7 +19,7 @@ public class SetupState {
     private final ApiKeys keys;
     private final List<ReadyCheck> checks;
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public SetupState(StorageService storage, ApiKeys keys, ObjectProvider<ReadyCheck> checks) {
         this(storage, keys, checks.orderedStream().toList());
     }

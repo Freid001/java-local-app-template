@@ -26,6 +26,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 import io.github.freid001.localapp.model.ApiKey;
 import io.github.freid001.localapp.model.AppSetting;
@@ -98,7 +99,7 @@ class PagesTest {
 
             /** Bad input: ApiErrors answers it with a ProblemDetail. */
             @GetMapping("/api/notes/bad")
-            @org.springframework.web.bind.annotation.ResponseBody
+            @ResponseBody
             String bad() {
                 throw new IllegalArgumentException("Invalid id: ../x");
             }

@@ -1,13 +1,19 @@
 package io.github.freid001.localapp.service;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import io.github.freid001.localapp.AppInfo;
@@ -31,7 +37,7 @@ public class StorageService {
     private final StorageLocation location;
     private final AppInfo app;
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public StorageService(Store store, AppInfo app) {
         this(store, StorageLocation.forUser(app), app);
     }
@@ -68,10 +74,10 @@ public class StorageService {
         return out;
     }
 
-    private org.springframework.context.ApplicationEventPublisher events;   // Clear Data: tells the live data to forget
+    private ApplicationEventPublisher events;   // Clear Data: tells the live data to forget
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    public void setEvents(org.springframework.context.ApplicationEventPublisher events) {
+    @Autowired(required = false)
+    public void setEvents(ApplicationEventPublisher events) {
         this.events = events;
     }
 
@@ -106,7 +112,7 @@ public class StorageService {
             throw new IllegalArgumentException("That's a folder: add a file name ending in .db, e.g. "
                     + target.resolve(app.dbFile()));
         }
-        String name = target.getFileName() == null ? "" : target.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+        String name = target.getFileName() == null ? "" : target.getFileName().toString().toLowerCase(Locale.ROOT);
         if (!(name.endsWith(".db") || name.endsWith(".sqlite") || name.endsWith(".sqlite3"))) {
             throw new IllegalArgumentException("Give the full path of the database file, ending in .db.");
         }
@@ -155,9 +161,9 @@ public class StorageService {
      * The quick places to keep the data, for Storage's choices: Documents (recommended), and OneDrive if this computer
      * has it (synced, so it's backed up). Each: {name, file (the .db's full path), exists (already a database there)}.
      */
-    public java.util.List<Map<String, Object>> places() {
+    public List<Map<String, Object>> places() {
         Path home = Path.of(System.getProperty("user.home"));
-        java.util.List<Map<String, Object>> out = new java.util.ArrayList<>();
+        List<Map<String, Object>> out = new ArrayList<>();
         place(out, "Documents", home.resolve("Documents"), true, app);
         String od = System.getenv("OneDrive");
         Path oneDrive = od != null && !od.isBlank() ? Path.of(od) : home.resolve("OneDrive");
@@ -171,7 +177,7 @@ public class StorageService {
         return Files.isDirectory(docs) ? docs : oneDrive;
     }
 
-    private static void place(java.util.List<Map<String, Object>> out, String name, Path base, boolean always, AppInfo app) {
+    private static void place(List<Map<String, Object>> out, String name, Path base, boolean always, AppInfo app) {
         if (!always && !Files.isDirectory(base)) {
             return;   // (no OneDrive on this computer)
         }
@@ -196,7 +202,7 @@ public class StorageService {
         if (!Files.isDirectory(d)) {
             throw new IllegalArgumentException("That folder doesn't exist: " + d);
         }
-        java.util.List<String> folders = new java.util.ArrayList<>(), files = new java.util.ArrayList<>();
+        List<String> folders = new ArrayList<>(), files = new ArrayList<>();
         try (var list = Files.list(d)) {
             list.forEach(p -> {
                 String n = p.getFileName().toString();
@@ -209,7 +215,7 @@ public class StorageService {
                 }
                 if (Files.isDirectory(p)) {
                     folders.add(n);
-                } else if (n.toLowerCase(java.util.Locale.ROOT).endsWith(".db")) {
+                } else if (n.toLowerCase(Locale.ROOT).endsWith(".db")) {
                     files.add(n);
                 }
             });
@@ -223,8 +229,8 @@ public class StorageService {
         out.put("parent", d.getParent() == null ? null : d.getParent().toString());
         out.put("folders", folders);
         out.put("files", files);
-        java.util.List<String> roots = new java.util.ArrayList<>();
-        for (java.io.File r : java.io.File.listRoots()) {
+        List<String> roots = new ArrayList<>();
+        for (File r : File.listRoots()) {
             roots.add(r.getPath());
         }
         out.put("roots", roots);
@@ -251,7 +257,7 @@ public class StorageService {
 
     /** A picked file name without .db (or .sqlite) gets .db added. */
     static String withDb(String path) {
-        String low = path.toLowerCase(java.util.Locale.ROOT);
+        String low = path.toLowerCase(Locale.ROOT);
         return low.endsWith(".db") || low.endsWith(".sqlite") || low.endsWith(".sqlite3") ? path : path + ".db";
     }
 

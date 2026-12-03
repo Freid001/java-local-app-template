@@ -6,7 +6,9 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
 import io.github.freid001.localapp.model.ApiKey;
 
 /**
@@ -22,7 +24,7 @@ public class ApiKeys {
     private final Settings settings;
     private final List<ApiKey> keys;
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public ApiKeys(Settings settings, ObjectProvider<ApiKey> keys) {
         this(settings, keys.orderedStream().toList());
     }
