@@ -1,8 +1,5 @@
 package io.github.freid001.localapp.settings;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -11,24 +8,16 @@ import java.util.Map;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
 
-import io.github.freid001.localapp.json.Json;
 
 /**
  * The app's declared settings (its AppSetting beans): read them (isOn, choice, many), and the template's part of the
- * Settings page for them: in GET /api/settings ({@code appSettings}: each with its value), and
- * {@code POST /api/settings/app/{key}?value=...} (MANY: comma-separated, or empty for none) to change one.
+ * Settings page for them: in GET /api/settings ({@code appSettings}: each with its value); changed with
+ * {@code POST /api/settings/app/{key}?value=...} (AppSettingsController; MANY: comma-separated, or empty for none).
  * The page templates list the General card's with {@code @appSettings.general()}.
  */
-@Tag(name = "Settings")
-@Controller("appSettings")
+@org.springframework.stereotype.Service("appSettings")
 public class AppSettings implements SettingsValues {
 
     private final Settings settings;
@@ -152,15 +141,13 @@ public class AppSettings implements SettingsValues {
         }
     }
 
-    @Operation(summary = "Change one of the app's own settings", description = "A setting the app declares (listed in GET /api/settings appSettings). Answers {key, value}.", parameters = {@Parameter(name = "key", description = "The setting's key", example = "live-refresh"), @Parameter(name = "value", description = "on / off, or one of its options (several: comma-separated)", example = "2")})
-    @PostMapping("/api/settings/app/{key}")
-    @ResponseBody
-    public ResponseEntity<String> change(@PathVariable String key, @RequestParam(defaultValue = "") String value) {
+    /** Changes one (as set does) and tells whatever keeps it in memory (Changed); answers its value now. */
+    public SettingsApi.AppSettingValue change(String key, String value) {
         set(key, value);
         if (events != null) {
             events.publishEvent(new Changed(key));   // whatever keeps it in memory reads it again
         }
-        return Json.ok(Map.of("key", key, "value", valueOf(of(key))));
+        return new SettingsApi.AppSettingValue(key, valueOf(of(key)));
     }
 
     /** In GET /api/settings: appSettings, each {key, label, kind, options, value, note, general}. */

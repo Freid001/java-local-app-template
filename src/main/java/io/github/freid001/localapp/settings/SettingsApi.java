@@ -136,6 +136,14 @@ public final class SettingsApi {
     public record NewFolder(@Schema(description = "The new folder") String dir) {
     }
 
+    // ---------------------------------------------------------------- the app's own settings
+
+    @Schema(description = "One of the app's own settings, as it is now")
+    public record AppSettingValue(@Schema(example = "live-refresh") String key,
+                                  @Schema(description = "On | Off: true / false; one of a few: its value; any of a few: the values picked",
+                                          example = "2") Object value) {
+    }
+
     private static String text(Object o) {
         return o == null ? null : String.valueOf(o);
     }
