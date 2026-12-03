@@ -135,6 +135,21 @@ test('a Card\'s tabs can load: once loaded, a tab looks as any Card tab does (su
   assert.strictEqual(Inspect.scan().own.length, 0, 'nothing of the app\'s own in it');
 });
 
+test('a tab that couldn\'t load says so in place and loads again when its tab is clicked (the shared rule: ui-kit spec)', async () => {
+  const w = load(['ui.js', 'cards.js', 'inspect.js']);
+  let tries = 0;
+  const card = w.Cards.basic({ title: 'Flaky', tabs: [['Plain', 'Start.'],
+    { label: 'Flaky', load: () => (++tries === 1 ? Promise.reject(new Error('down')) : Promise.resolve([['Sub-heading', 'Loaded at last.']])) }] });
+  w.document.body.append(card);
+  const tab = card.querySelectorAll('.nav-link')[1], pane = card.querySelectorAll('.tab-pane')[1];
+  tab.click(); await new Promise(r => setTimeout(r, 0));
+  assert.ok(pane.querySelector('.ui-empty'), 'the failure is shown where the content goes, as the template\'s Empty');
+  tab.click(); await new Promise(r => setTimeout(r, 0));
+  assert.strictEqual(tries, 2, 'clicking the tab tries again');
+  assert.match(pane.textContent, /Loaded at last/);
+  assert.ok(!pane.querySelector('.ui-empty'), 'the failure message is gone once it loads');
+});
+
 test('Card Grid as a carousel: one tile at a time, ‹ › and "1 / 3", the next on its own every few seconds, held while the mouse is over it', () => {
   const w = load(['ui.js', 'cards.js']);
   const card = w.Cards.grid({ title: 'Overview', view: 'carousel', every: 1000, tiles: [{ title: 'A' }, { title: 'B', kind: 'info' }, { title: 'C' }] });

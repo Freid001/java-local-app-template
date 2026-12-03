@@ -33,6 +33,15 @@ Checked by: `templates.test.js`, `inspect.test.js`
 - **WHEN** the overlay is on and a page has a Card Table and a hand-made div
 - **THEN** the card is outlined green "Card Table" and the div red "In App"
 
+### Requirement: Loading and failing look the same
+A part waiting for data SHALL show the kit's Loading. A part that couldn't load SHALL say so in its own place, with the kit's Empty and how to try again, never a blank space. An empty list SHALL say it's empty. A failed action SHALL show a red message that stays until closed.
+
+Checked by: `cards.test.js`, `ui.test.js`; the red message by hand
+
+#### Scenario: A tab that fails, then works
+- **WHEN** a card's tab fails to load, then its tab is clicked again and the load works
+- **THEN** it first shows the kit's Empty where the content goes, then the content, with the message gone
+
 ### Requirement: Kit hygiene
 No kit script SHALL be over 600 lines, every kit part SHALL load on every page with the core first, and a GET already on its way SHALL NOT be sent twice.
 
