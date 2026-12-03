@@ -15,7 +15,11 @@ import org.springframework.http.ResponseEntity;
 /**
  * Small JSON helpers used across the app (no Jackson needed):
  * write maps/lists as JSON, read JSON safely, pick values out of parsed JSON, and send JSON responses.
+ *
+ * @deprecated since 0.3.0, removed in 0.4.0 (D20, D21): answer {@code ApiAnswer.of(record)} and Spring's Jackson writes
+ * it; read JSON with Spring's {@code JsonMapper}.
  */
+@Deprecated(since = "0.3.0", forRemoval = true)
 public final class Json {
 
     private Json() {

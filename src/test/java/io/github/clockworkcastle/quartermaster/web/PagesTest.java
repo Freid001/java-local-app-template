@@ -186,6 +186,12 @@ class PagesTest {
         assertThat(docs).as("grouped and described, with examples").contains("\"Settings\"").contains("Everything Settings shows")
                 .contains("Save or remove an API key").contains("your-api-key");
         assertThat(get("/swagger-ui/index.html").statusCode()).isEqualTo(200);
+        // answers in the API's format (docs/api.md): {"data": ...}, marked, with the shape inside documented
+        var answer = get("/api/settings/storage");
+        assertThat(answer.headers().firstValue("Api-Answer").orElse("")).isEqualTo("1");
+        assertThat(answer.body()).startsWith("{\"data\":{").doesNotContain("\"meta\"").doesNotContain("\"status\":2");
+        assertThat(docs).as("ApiAnswer<StorageStatus>: its data's shape is in the docs").contains("ApiAnswer").contains("StorageStatus");
+        assertThat(bad.headers().firstValue("Api-Answer")).as("errors stay Problem Details").isEmpty();
         assertThat(settings).contains("id=\"apiDocs\"").contains("href=\"/swagger-ui.html\"");
         assertThat(post("/api/settings/app/autosave?value=off", "").body()).contains("\"value\":false");
         assertThat(get("/api/settings").body()).containsPattern("\"key\":\"autosave\"[^}]*\"value\":false");

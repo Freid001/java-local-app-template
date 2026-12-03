@@ -143,3 +143,16 @@ SQLite file with backup and copy, settings with keys kept out of files. Also gen
 UI kit (`UI`, `Cards`, `Footers`, plain JavaScript): ready-made cards with loading, refresh, tabs and usage footers,
 where the alternatives (React, Vue) need a build step and npm. Library ideas checked against this (Steward, Sommelier) are in the notes doc.
 
+### D21. One format for API answers; Jackson, not our own JSON (3 Dec 2026)
+**Decided:** every successful `/api` answer is `{"data": ..., "meta": ...}` in camelCase (`ApiAnswer<T>`): `data`
+always an object (a list in `data.items`; a paged one with Google's `totalItems`, `itemsPerPage`, `pageIndex`,
+`totalPages`), `meta` only with what applies (`asOf`, `source`, `usage`, `warnings`) and left out when empty, no
+`status` in the body. Errors stay Problem Details. The `Api-Answer: 1` header marks an answer, and the kit's
+`App.getJson` hands pages its `data`. Spring's Jackson writes and reads JSON; `Json` is deprecated (removed in 0.4.0).
+**Why:** the person wanted one professional, predictable top level; typed records keep each answer's shape in the
+API docs, where a test catches a change. Google's JSON Style Guide was the model for `data` and paging; Problem
+Details (RFC 9457) is the newer standard for errors and comes with Spring. camelCase matches the Java and JavaScript
+on both ends (the database keeps snake_case).
+**Rejected:** a `status` field (the HTTP status already says it, and two copies can disagree); wrapping answers
+after the fact with a body advice (the docs would lose the shapes); an envelope for errors.
+**Later:** API versioning when there are outside callers (Spring Framework 7 has it built in, e.g. `/api/v1/...`).

@@ -65,7 +65,7 @@ class SettingsControllerTest {
         assertThat(controller.page()).isEqualTo("redirect:/setup");
         assertThat(controller.setupPage()).isEqualTo("core/setup");
         storage.choose(store.file().toString());
-        assertThat(controller.saveKey("goal-api", new SettingsApi.NewKey("good-key-123")).ready()).isTrue();
+        assertThat(controller.saveKey("goal-api", new SettingsApi.NewKey("good-key-123")).data().ready()).isTrue();
         assertThat(controller.page()).isEqualTo("core/settings");
         assertThat(controller.setupPage()).isEqualTo("redirect:/settings");
     }
@@ -77,17 +77,17 @@ class SettingsControllerTest {
         assertThat(r.getStatusCode().value()).isEqualTo(422);   // (ApiErrors answers with its ProblemDetail)
         assertThat(r.getBody().getDetail()).contains("didn't work").contains("401");
         assertThat(keys.key("goal-api")).isEmpty();
-        controller.saveKey("goal-api", new SettingsApi.NewKey("good-key-123"));
-        SettingsApi.KeyCheck check = controller.checkKey("goal-api");
+        controller.saveKey("goal-api", new SettingsApi.NewKey("good-key-123")).data();
+        SettingsApi.KeyCheck check = controller.checkKey("goal-api").data();
         assertThat(check.ok()).isTrue();
         assertThat(check.left()).isEqualTo("99");
-        assertThat(controller.saveKey("goal-api", new SettingsApi.NewKey("")).status().set()).isFalse();   // removed
+        assertThat(controller.saveKey("goal-api", new SettingsApi.NewKey("")).data().status().set()).isFalse();   // removed
         assertThat(keys.key("goal-api")).isEmpty();
     }
 
     @Test
     void thePageGetsTheKeysThemesAndTheAppsOwnSettings() {
-        var body = controller.get();
+        var body = controller.get().data();
         @SuppressWarnings("unchecked")
         var keys = (List<SettingsApi.KeyStatus>) body.get("keys");
         assertThat(keys.get(0).name()).isEqualTo("goal-api");
@@ -107,22 +107,22 @@ class SettingsControllerTest {
     @Test
     void storageCanBeMovedClearedAndDeleted() throws Exception {
         Path target = tmp.resolve("moved/app.db");
-        var moved = controller.moveStorage(new SettingsApi.NewPlace(target.toString()));
+        var moved = controller.moveStorage(new SettingsApi.NewPlace(target.toString())).data();
         assertThat(moved.copied()).isTrue();
         assertThat(moved.status().chosen()).isTrue();
-        assertThat(controller.storage().file()).contains("app.db");
+        assertThat(controller.storage().data().file()).contains("app.db");
         JdbcClient db = JdbcClient.create(store.dataSource());
         db.sql("INSERT INTO refreshes VALUES ('x', '2026-01-01T00:00:00Z')").update();
         controller.clearData();
         assertThat(db.sql("SELECT 1 FROM refreshes").query(Integer.class).list()).isEmpty();
-        var deleted = controller.deleteStorage();
+        var deleted = controller.deleteStorage().data();
         assertThat(deleted.status().chosen()).isFalse();
         assertThat(deleted.ready()).isFalse();
         assertThat(Files.exists(target)).isFalse();
         assertThat(settings.saved("theme")).as("the empty database gets the defaults").contains("black");
-        assertThat(controller.storagePlaces().places()).extracting(SettingsApi.Place::name).contains("Documents");
+        assertThat(controller.storagePlaces().data().places()).extracting(SettingsApi.Place::name).contains("Documents");
         Files.createDirectories(tmp.resolve("ep/Sub"));
-        assertThat(controller.storageFolders(tmp.resolve("ep").toString()).folders()).containsExactly("Sub");
-        assertThat(controller.newStorageFolder(tmp.resolve("ep").toString(), "New").dir()).contains("New");
+        assertThat(controller.storageFolders(tmp.resolve("ep").toString()).data().folders()).containsExactly("Sub");
+        assertThat(controller.newStorageFolder(tmp.resolve("ep").toString(), "New").data().dir()).contains("New");
     }
 }

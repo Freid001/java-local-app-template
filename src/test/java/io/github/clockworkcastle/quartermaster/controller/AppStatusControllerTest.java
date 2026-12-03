@@ -20,12 +20,13 @@ class AppStatusControllerTest {
         Path code = Files.createDirectories(tmp.resolve("java"));
         Path yaml = Files.writeString(tmp.resolve("application.yaml"), "a: 1");
         Files.setLastModifiedTime(yaml, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis() - 60_000));
-        assertThat(new AppStatusController(List.of(code, yaml)).status().getBody()).contains("\"restartNeeded\":false");
+        assertThat(new AppStatusController(List.of(code, yaml)).status().data().restartNeeded()).isFalse();
 
         AppStatusController running = new AppStatusController(List.of(code, yaml));
         Files.writeString(code.resolve("Notes.java"), "class Notes {}");   // saved after the start
         Files.setLastModifiedTime(code.resolve("Notes.java"),
                 java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis() + 2_000));
-        assertThat(running.status().getBody()).contains("\"restartNeeded\":true").contains("Notes.java");
+        assertThat(running.status().data().restartNeeded()).isTrue();
+        assertThat(running.status().data().changed()).contains("Notes.java");
     }
 }

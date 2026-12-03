@@ -15,12 +15,13 @@ window.App = (function () {
     return e;
   }
   /**
-   * GET (or send) JSON from our own server. Rejects with an Error whose message is the server's {"message"} if it
-   * gave one, "the app needs a restart…" for a route the running app doesn't have yet (new code not loaded), else
-   * "HTTP <status>". The status is on error.status.
+   * GET (or send) JSON from our own server: {data, meta} (docs/api.md). An answer in the API's format (the
+   * Api-Answer: 1 header) gives its data and meta; one that isn't yet gives its body as the data. Rejects with an Error
+   * whose message is the error's detail (Problem Details) or {"message"}, "the app needs a restart…" for a route the
+   * running app doesn't have yet (new code not loaded), else "HTTP <status>". The status is on error.status.
    */
   var pending = {};   // GETs on their way, by URL: the same one asked for again meanwhile shares it (one request)
-  function getJson(url, opts) {
+  function getAnswer(url, opts) {
     var get = !opts || !opts.method || opts.method === 'GET';
     if (get && pending[url]) return pending[url];
     var p = fetch(url, opts).then(function (r) {
@@ -30,7 +31,9 @@ window.App = (function () {
           e.status = r.status;
           throw e;
         }
-        return body;
+        var marked = r.headers && typeof r.headers.get === 'function' && r.headers.get('Api-Answer') === '1';
+        return marked && body && typeof body === 'object' && 'data' in body
+          ? { data: body.data, meta: body.meta || {} } : { data: body, meta: {} };
       });
     });
     if (!get) return p;
@@ -38,6 +41,10 @@ window.App = (function () {
     var done = function () { delete pending[url]; };
     p.then(done, done);
     return p;
+  }
+  /** GET (or send) JSON: the answer's data (see getAnswer). */
+  function getJson(url, opts) {
+    return getAnswer(url, opts).then(function (a) { return a.data; });
   }
   /**
    * The same GET once for the page's life (e.g. a competition's table, asked for by several cards): the answer is kept
@@ -57,7 +64,7 @@ window.App = (function () {
     }
     return getJson(url, opts);
   }
-  return { el: el, getJson: getJson, getOnce: getOnce, sendJson: sendJson };
+  return { el: el, getJson: getJson, getAnswer: getAnswer, getOnce: getOnce, sendJson: sendJson };
 })();
 
 // Show a spinner and disable the submit button while a form is posting.
@@ -227,7 +234,7 @@ document.addEventListener('submit', function (event) {
   (function () {
     var shown = null, dismissed = false;
     function check() {
-      fetch('/api/app/status').then(function (r) { return r.ok ? r.json() : null; }).then(function (st) {
+      window.App.getJson('/api/app/status').catch(function () { return null; }).then(function (st) {
         if (!st) return;
         if (st.restartNeeded && !shown && !dismissed) {
           shown = document.createElement('div');

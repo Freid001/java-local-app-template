@@ -17,6 +17,22 @@ test('App.getJson: the server\'s message on an error, a restart note for a route
   assert.strictEqual(c.body, '{"x":1}');
 });
 
+test('App.getJson gives an API answer\'s data, App.getAnswer its data and meta; an answer not in the format is its body', async () => {
+  const w = load(['app.js'], { routes: {
+    '/api/quota': { data: { remaining: 481 }, meta: { source: 'The Odds API' } },
+    '/api/old': { remaining: 12 },
+    '/api/list': { data: { items: [1, 2], totalItems: 2 } } } });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(await w.App.getJson('/api/quota'))), { remaining: 481 });
+  const a = JSON.parse(JSON.stringify(await w.App.getAnswer('/api/quota')));
+  assert.deepStrictEqual(a, { data: { remaining: 481 }, meta: { source: 'The Odds API' } });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(await w.App.getJson('/api/old'))), { remaining: 12 });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(await w.App.getAnswer('/api/old'))), { data: { remaining: 12 }, meta: {} });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(await w.App.getJson('/api/list'))), { items: [1, 2], totalItems: 2 });
+  // a body that only looks like one isn't unwrapped without the server's mark
+  const u = load(['app.js'], { routes: { '/api/x': { status: 200, body: { data: 1 }, headers: { 'api-answer': null } } } });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(await u.App.getJson('/api/x'))), { data: 1 });
+});
+
 test('notify: a pop-up in #toasts with its colour and a ×; progress: one per id, gone when done', async () => {
   const w = load(['app.js'], { html: '<div id="toasts"></div>' });
   w.notify = undefined;   // (the test sandbox's stand-in) let app.js's own run

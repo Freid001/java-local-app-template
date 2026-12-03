@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import io.github.clockworkcastle.quartermaster.api.ApiAnswer;
 import io.github.clockworkcastle.quartermaster.model.SettingsApi;
 import io.github.clockworkcastle.quartermaster.service.AppSettings;
 
@@ -26,7 +27,7 @@ public class AppSettingsController {
             parameters = {@Parameter(name = "key", description = "The setting's key", example = "live-refresh"),
                           @Parameter(name = "value", description = "on / off, or one of its options (several: comma-separated)", example = "2")})
     @PostMapping("/api/settings/app/{key}")
-    public SettingsApi.AppSettingValue change(@PathVariable String key, @RequestParam(defaultValue = "") String value) {
-        return app.change(key, value);
+    public ApiAnswer<SettingsApi.AppSettingValue> change(@PathVariable String key, @RequestParam(defaultValue = "") String value) {
+        return ApiAnswer.of(app.change(key, value));
     }
 }

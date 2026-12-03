@@ -47,7 +47,7 @@ public class NotesApplication {
 | [Configuration](docs/configuration.md) | Every `application.yaml` setting the template reads |
 | [Extending: the app's own pieces](docs/extending.md) | Beans an app adds: pages in the menu, settings, API keys, setup checks, slots |
 | [Storage: database, migrations, repositories](docs/storage.md) | The SQLite file, Flyway migrations, `@Repository` classes, transactions, Clear Data |
-| [REST API and errors](docs/api.md) | The template's endpoints, JSON answer records, ProblemDetail errors, documenting an app's API |
+| [REST API and errors](docs/api.md) | The template's endpoints, the answer format (`{"data", "meta"}`), paging, ProblemDetail errors, documenting an app's API |
 | [UI: pages, slots and the kit](docs/ui.md) | Page head and top bar, slots, the JavaScript kit, themes, wording conventions |
 | [Debugging and tracing](docs/debugging.md) | Request tracing, Server-Timing, background jobs, external calls, Swagger UI, what's off when deployed |
 | [Desktop mode and packaging](docs/desktop.md) | Running from the jar, the icon by the clock, the log file, .exe and .msi |

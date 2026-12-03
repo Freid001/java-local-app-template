@@ -10,7 +10,7 @@ const { createDocument, Node, Event } = require('./fake-dom');
 
 const JS = path.join(__dirname, '..', '..', 'main', 'resources', 'static', 'core', 'js');
 
-/** A fake fetch: routes['POST /api/x'] or routes['/api/x'] = body | (url, opts) => body | { status, body }. */
+/** A fake fetch: routes['POST /api/x'] or routes['/api/x'] = body | (url, opts) => body | { status, body, headers }. */
 function fakeFetch(routes, calls) {
   return (url, opts) => {
     const method = (opts && opts.method) || 'GET';
@@ -24,8 +24,13 @@ function fakeFetch(routes, calls) {
     if (r instanceof Error) return Promise.reject(r);
     if (r === undefined) r = { status: 404, body: { error: 'Not Found', path: url } };   // like Spring's 404 for a route the app doesn't have
     const res = r && r.status !== undefined && r.body !== undefined ? r : { status: 200, body: r };
+    // as the server marks an answer in the API's format ({data, meta}: docs/api.md), unless the route gives headers
+    const isAnswer = res.body && typeof res.body === 'object' && !Array.isArray(res.body) && 'data' in res.body
+      && Object.keys(res.body).every(k => k === 'data' || k === 'meta');
+    const headers = Object.assign(isAnswer ? { 'api-answer': '1' } : {}, res.headers || {});
     return Promise.resolve({
       ok: res.status >= 200 && res.status < 300, status: res.status,
+      headers: { get: name => headers[String(name).toLowerCase()] !== undefined ? headers[String(name).toLowerCase()] : null },
       json: () => Promise.resolve(JSON.parse(JSON.stringify(res.body))),
       text: () => Promise.resolve(JSON.stringify(res.body))
     });

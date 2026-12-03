@@ -26,9 +26,50 @@ The pages talk to the server through JSON endpoints under `/api`. Pages (HTML) a
 With the debug tools on, open **Swagger UI** at `/swagger-ui.html` to see every endpoint, including the app's own,
 with its fields and examples, and to try them out. The raw OpenAPI document is at `/v3/api-docs`.
 
+## One format for every answer
+
+Every successful `/api` answer has the same top level (decision D21), in camelCase:
+
+```json
+{ "data": { "city": "Leeds", "highC": 9, "lowC": 3 },
+  "meta": { "asOf": "2026-12-03T09:00:00Z", "source": "Example Weather API",
+            "usage": { "spent": 2, "left": 478, "resetsAt": "2027-01-01T00:00:00Z" },
+            "warnings": ["Stopped: no credits left this month"] } }
+```
+
+- **`data`** is always there, and always an object: a record, or for a list `{"items": [...]}` (`Items.of(list)`).
+- **A list that pages** (`Page.of(...)`) also has Google's paging names beside `items`: `totalItems`, `itemsPerPage`,
+  `pageIndex` (from 1) and `totalPages`. Ask for a page with `?pageIndex=2&itemsPerPage=50` (at most 500).
+- **`meta`** says only what applies, and is left out when there's nothing: `asOf` (when the data was fetched),
+  `source` (where from), `usage` (calls spent, left, and when they reset), `warnings` (why it's only part of what
+  was asked).
+- **No `status`** in the body: the HTTP status says it. **Errors** aren't answers: they're Problem Details (below).
+
+In a controller, return `ApiAnswer<YourRecord>`, so Swagger shows the record's shape inside `data`:
+
+```java
+@GetMapping("/api/forecast/{city}")
+public ApiAnswer<Forecast> forecast(@PathVariable String city) {
+    Saved<Forecast> f = forecasts.saved(city);
+    return ApiAnswer.of(f.value(), Meta.none().source("Example Weather API").asOf(f.fetchedAt()));
+}
+```
+
+Every `ApiAnswer` carries the `Api-Answer: 1` header. The kit's `App.getJson` / `App.sendJson` hand the page the
+`data`, and `App.getAnswer` gives `{data, meta}` (for a footer's "Updated 2 minutes ago · Source: Example Weather API"). An
+answer not in the format yet (an app still moving) comes through as it is. `ApiDocsTest` fails on an `/api` endpoint
+that doesn't answer an `ApiAnswer`.
+
+**Why this way:** one predictable top level, in the style of Google's JSON Style Guide (`data`, `items`, its paging
+names), with errors in the newer standard Spring already produces; `meta` instead of envelope fields nobody reads.
+No API versioning while the pages and the API ship together; Spring Framework 7's built-in versioning when there are
+outside callers.
+
 ## Answers are records
 
-Every endpoint returns a record, and never a `Map`. Jackson writes the record as JSON, and Swagger shows its fields.
+Every answer's `data` is a record (or `Items` / `Page` of records), and never a `Map` or JSON put together by hand
+(Spring's Jackson writes it; `Json` is deprecated). `GET /api/settings` is the one exception: its `data` is a map,
+since apps add their own parts to it. Jackson writes the record as JSON, and Swagger shows its fields.
 The template's are in `model/SettingsApi`. Put an app's records next to its controller, or in its `model` package.
 
 ```java

@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import io.github.clockworkcastle.quartermaster.model.ApiKey;
+import io.github.clockworkcastle.quartermaster.api.ApiAnswer;
 import io.github.clockworkcastle.quartermaster.model.SettingsApi;
 import io.github.clockworkcastle.quartermaster.model.SettingsValues;
 import io.github.clockworkcastle.quartermaster.model.Theme;
@@ -87,7 +88,7 @@ public class SettingsController {
     @Operation(summary = "Everything Settings shows", description = "The API keys (set or not: never the keys themselves), whether the app is set up, the theme and mode, the themes to pick from, and the app's own settings (appSettings).")
     @GetMapping("/api/settings")
     @ResponseBody
-    public Map<String, Object> get() {
+    public ApiAnswer<Map<String, Object>> get() {
         // (a map: the app adds its own parts to it, SettingsValues)
         List<SettingsApi.KeyStatus> list = new ArrayList<>();
         keys.all().forEach(k -> list.add(keys.status(k.name())));
@@ -101,13 +102,13 @@ public class SettingsController {
         Theme.ALL.forEach(t -> themes.add(t.toMap()));
         out.put("themes", themes);
         extras.forEach(e -> e.addTo(out));
-        return out;
+        return ApiAnswer.of(out);
     }
 
     @Operation(summary = "Save or remove an API key", description = "The key is tried first: one that doesn't work isn't saved (422 with the reason). A blank key removes it.", parameters = {@Parameter(name = "name", description = "The API, as listed in GET /api/settings keys", example = "goal-api")}, requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "The key (blank: remove it)", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"key\": \"your-api-key\"}"))))
     @PostMapping("/api/settings/keys/{name}")
     @ResponseBody
-    public SettingsApi.KeySaved saveKey(@PathVariable String name, @RequestBody SettingsApi.NewKey body) {
+    public ApiAnswer<SettingsApi.KeySaved> saveKey(@PathVariable String name, @RequestBody SettingsApi.NewKey body) {
         String key = body == null ? null : body.key();
         if (key != null && !key.isBlank()) {
             ApiKey.Check works = keys.saveChecked(name, key);   // a key that doesn't work isn't kept
@@ -119,42 +120,42 @@ public class SettingsController {
         } else {
             keys.set(name, key);   // removed
         }
-        return new SettingsApi.KeySaved(keys.status(name), setup.ready());
+        return ApiAnswer.of(new SettingsApi.KeySaved(keys.status(name), setup.ready()));
     }
 
     @Operation(summary = "Check a saved API key works", description = "One cheap call to the API with the saved key: whether it works, why not, and the calls or credits left if the API says.", parameters = {@Parameter(name = "name", description = "The API", example = "odds-api")})
     @PostMapping("/api/settings/keys/{name}/check")
     @ResponseBody
-    public SettingsApi.KeyCheck checkKey(@PathVariable String name) {
+    public ApiAnswer<SettingsApi.KeyCheck> checkKey(@PathVariable String name) {
         ApiKey.Check c = keys.check(name);
-        return new SettingsApi.KeyCheck(c.ok(), c.message(), c.left());
+        return ApiAnswer.of(new SettingsApi.KeyCheck(c.ok(), c.message(), c.left()));
     }
 
     @Operation(summary = "Pick the theme", description = "The colour every page uses.", parameters = {@Parameter(name = "key", description = "A theme's key, from GET /api/settings themes", example = "black")})
     @PostMapping("/api/settings/theme")
     @ResponseBody
-    public SettingsApi.ThemePicked theme(@RequestParam String key) {
+    public ApiAnswer<SettingsApi.ThemePicked> theme(@RequestParam String key) {
         settings.setTheme(key);
-        return new SettingsApi.ThemePicked(key);
+        return ApiAnswer.of(new SettingsApi.ThemePicked(key));
     }
 
     /** Light, dark or auto (as the computer is set): every page. */
     @Operation(summary = "Pick light, dark or auto", description = "Auto follows the computer's setting.", parameters = {@Parameter(name = "key", description = "light, dark or auto", example = "auto")})
     @PostMapping("/api/settings/mode")
     @ResponseBody
-    public SettingsApi.ModePicked mode(@RequestParam String key) {
+    public ApiAnswer<SettingsApi.ModePicked> mode(@RequestParam String key) {
         settings.setMode(key);
-        return new SettingsApi.ModePicked(key);
+        return ApiAnswer.of(new SettingsApi.ModePicked(key));
     }
 
     /** Reset Default Settings: every setting back to its default (the API keys and data stay). */
     @Operation(summary = "Reset Default Settings", description = "Every setting back to its default. The API keys and data stay.")
     @PostMapping("/api/settings/reset")
     @ResponseBody
-    public SettingsApi.Reset reset() {
+    public ApiAnswer<SettingsApi.Reset> reset() {
         settings.resetToDefaults();
         events.publishEvent(new SettingsReset());
-        return new SettingsApi.Reset(true);
+        return ApiAnswer.of(new SettingsApi.Reset(true));
     }
 
     /** Published after Reset Default Settings: whatever keeps a setting in memory reads it again. */
@@ -166,63 +167,63 @@ public class SettingsController {
     @Operation(summary = "Where the data is kept", description = "The database file in use, whether it exists, its size, and the suggested place for a new one.")
     @GetMapping("/api/settings/storage")
     @ResponseBody
-    public SettingsApi.StorageStatus storage() {
-        return storage.status();
+    public ApiAnswer<SettingsApi.StorageStatus> storage() {
+        return ApiAnswer.of(storage.status());
     }
 
     /** Keep everything in this .db file ({"path": "..."}): a new one gets a copy of the data and is used now. */
     @Operation(summary = "Keep the data in this file", description = "A .db file: a new one gets a copy of the data and is used from now on.", requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "The file's full path", content = @Content(mediaType = "application/json", examples = @ExampleObject(value = "{\"path\": \"C:\\\\Users\\\\me\\\\Documents\\\\My App\\\\my-app.db\"}"))))
     @PostMapping("/api/settings/storage")
     @ResponseBody
-    public SettingsApi.Moved moveStorage(@RequestBody SettingsApi.NewPlace body) {
+    public ApiAnswer<SettingsApi.Moved> moveStorage(@RequestBody SettingsApi.NewPlace body) {
         SettingsApi.Chosen chose = storage.choose(body == null ? null : body.path());
         if (chose.opened()) {
             settings.reread();   // an existing database opened now: its theme, keys... from it
             settings.saveDefaultsIfNew();
         }
-        return SettingsApi.Moved.of(chose, storage.status(), setup.ready());
+        return ApiAnswer.of(SettingsApi.Moved.of(chose, storage.status(), setup.ready()));
     }
 
     /** Clear Data: empties the data now, but not the settings, keys or what the app keeps. */
     @Operation(summary = "Clear Data", description = "Empties the data now. Settings, API keys and what the app keeps (e.g. favourites) stay.")
     @PostMapping("/api/settings/storage/clear")
     @ResponseBody
-    public SettingsApi.StorageStatus clearData() {
-        return storage.clear();
+    public ApiAnswer<SettingsApi.StorageStatus> clearData() {
+        return ApiAnswer.of(storage.clear());
     }
 
     /** Delete Local Storage: everything goes (the page asks first); Setup again. */
     @Operation(summary = "Delete Local Storage", description = "Everything goes, settings and API keys too, and Setup starts again. The page asks first.")
     @PostMapping("/api/settings/storage/delete")
     @ResponseBody
-    public SettingsApi.Deleted deleteStorage() {
+    public ApiAnswer<SettingsApi.Deleted> deleteStorage() {
         SettingsApi.StorageStatus st = storage.delete();
         settings.reread();
         settings.saveDefaultsIfNew();   // the empty database gets the defaults
-        return new SettingsApi.Deleted(st, setup.ready());
+        return ApiAnswer.of(new SettingsApi.Deleted(st, setup.ready()));
     }
 
     /** Setup's quick places: Documents (recommended) and OneDrive (if this computer has it). */
     @Operation(summary = "Quick places for the data", description = "Setup's suggestions: Documents (recommended) and OneDrive if this computer has it.")
     @GetMapping("/api/settings/storage/places")
     @ResponseBody
-    public SettingsApi.Places storagePlaces() {
-        return new SettingsApi.Places(storage.places());
+    public ApiAnswer<SettingsApi.Places> storagePlaces() {
+        return ApiAnswer.of(new SettingsApi.Places(storage.places()));
     }
 
     /** The in-app folder browser: a folder's subfolders and .db files ({@code dir} blank: home). */
     @Operation(summary = "Browse folders", description = "A folder's subfolders and .db files, for the in-app folder browser.", parameters = {@Parameter(name = "dir", description = "The folder (blank: your home folder)")})
     @GetMapping("/api/settings/storage/folders")
     @ResponseBody
-    public SettingsApi.Folders storageFolders(@RequestParam(defaultValue = "") String dir) {
-        return storage.folders(dir);
+    public ApiAnswer<SettingsApi.Folders> storageFolders(@RequestParam(defaultValue = "") String dir) {
+        return ApiAnswer.of(storage.folders(dir));
     }
 
     /** The folder browser's New Folder. */
     @Operation(summary = "Make a new folder", description = "The folder browser's New Folder.")
     @PostMapping("/api/settings/storage/folders")
     @ResponseBody
-    public SettingsApi.NewFolder newStorageFolder(@RequestParam String dir, @RequestParam String name) {
-        return new SettingsApi.NewFolder(storage.newFolder(dir, name));
+    public ApiAnswer<SettingsApi.NewFolder> newStorageFolder(@RequestParam String dir, @RequestParam String name) {
+        return ApiAnswer.of(new SettingsApi.NewFolder(storage.newFolder(dir, name)));
     }
 }

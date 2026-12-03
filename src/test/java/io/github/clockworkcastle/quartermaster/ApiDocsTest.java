@@ -13,10 +13,14 @@ import org.springframework.core.type.filter.AnnotationTypeFilter;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import io.github.clockworkcastle.quartermaster.api.ApiAnswer;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
-/** The API docs (Swagger UI): every /api/... URL has a summary, and is in a named group (not "xyz-controller"). */
+/**
+ * The API docs (Swagger UI): every /api/... URL has a summary, is in a named group (not "xyz-controller"), and answers
+ * an ApiAnswer (docs/api.md, D21): never JSON put together by hand.
+ */
 class ApiDocsTest {
 
     @Test
@@ -24,6 +28,7 @@ class ApiDocsTest {
         ClassPathScanningCandidateComponentProvider scan = new ClassPathScanningCandidateComponentProvider(false);
         scan.addIncludeFilter(new AnnotationTypeFilter(Controller.class));   // (@RestController too)
         List<String> undocumented = new ArrayList<>();
+        List<String> notAnswers = new ArrayList<>();
         int apis = 0;
         for (var bean : scan.findCandidateComponents("io.github.clockworkcastle.quartermaster")) {
             Class<?> c = Class.forName(bean.getBeanClassName());
@@ -47,9 +52,13 @@ class ApiDocsTest {
                 if (op == null || op.summary().isBlank() || !grouped) {
                     undocumented.add(c.getSimpleName() + "." + m.getName() + " " + path);
                 }
+                if (!ApiAnswer.class.equals(m.getReturnType())) {
+                    notAnswers.add(c.getSimpleName() + "." + m.getName() + " " + path + ": " + m.getGenericReturnType().getTypeName());
+                }
             }
         }
         assertThat(apis).as("found the API").isGreaterThan(0);
         assertThat(undocumented).as("give each an @Operation summary, and its controller a @Tag").isEmpty();
+        assertThat(notAnswers).as("answer ApiAnswer.of(record): no String, ResponseEntity<String> or Map").isEmpty();
     }
 }

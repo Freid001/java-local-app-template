@@ -5,17 +5,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Stream;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import io.github.clockworkcastle.quartermaster.json.Json;
+import io.github.clockworkcastle.quartermaster.api.ApiAnswer;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
@@ -44,18 +42,20 @@ public class AppStatusController {
     private volatile Instant checkedAt = Instant.EPOCH;
     private volatile List<String> changed = List.of();
 
-    @Operation(summary = "Has the app changed since it started?", description = "When it started and whether a restart is needed to pick up changed files (checked at most every 10 seconds). Answers e.g. {\"startedAt\": \"2026-12-02T19:00:00Z\", \"restartNeeded\": false}.")
+    /** When the app started, and whether files changed since (names only, at most 5). */
+    public record Status(@Schema(description = "ISO-8601 UTC", example = "2026-12-02T19:00:00Z") String startedAt,
+                         @Schema(example = "false") boolean restartNeeded,
+                         @Schema(example = "[]") List<String> changed) {
+    }
+
+    @Operation(summary = "Has the app changed since it started?", description = "When it started and whether a restart is needed to pick up changed files (checked at most every 10 seconds). Answers e.g. {\"data\": {\"startedAt\": \"2026-12-02T19:00:00Z\", \"restartNeeded\": false, \"changed\": []}}.")
     @GetMapping("/api/app/status")
-    public ResponseEntity<String> status() {
+    public ApiAnswer<Status> status() {
         if (checkedAt.isBefore(Instant.now().minusSeconds(10))) {   // scan at most every 10 seconds
             changed = scan();
             checkedAt = Instant.now();
         }
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("startedAt", startedAt.toString());
-        out.put("restartNeeded", !changed.isEmpty());
-        out.put("changed", changed);
-        return Json.ok(out);
+        return ApiAnswer.of(new Status(startedAt.toString(), !changed.isEmpty(), changed));
     }
 
     /** Files changed since start (names only, at most 5). */
