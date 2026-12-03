@@ -41,8 +41,8 @@ If the template and your apps sit side by side under one folder with an aggregat
 
 ```xml
 <parent>
-  <groupId>io.github.freid001</groupId>
-  <artifactId>java-local-app-parent</artifactId>
+  <groupId>io.github.clockworkcastle</groupId>
+  <artifactId>quartermaster-parent</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <relativePath />
 </parent>
@@ -57,14 +57,14 @@ If the template and your apps sit side by side under one folder with an aggregat
 The parent brings the template, Spring Boot (web, Thymeleaf, JDBC, RestClient), SQLite, Flyway and springdoc, and
 builds the app. Its packaging profiles are in [Desktop mode and packaging](desktop.md).
 
-(Or add `java-local-app-template` as an ordinary dependency and build it yourself.)
+(Or add `quartermaster` as an ordinary dependency and build it yourself.)
 
 ### 3. Start the app with it
 
 ```java
 package com.example.notes;
 
-import io.github.freid001.localapp.LocalApp;
+import io.github.clockworkcastle.quartermaster.LocalApp;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication

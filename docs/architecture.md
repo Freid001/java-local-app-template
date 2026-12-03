@@ -21,7 +21,7 @@ flowchart LR
         AV[Its vendor clients]
         AB["Beans: NavItem, ApiKey, AppSetting, UiSlot..."]
     end
-    subgraph Template["The template (java-local-app-template)"]
+    subgraph Template["The template (Quartermaster)"]
         TP[Setup, Settings, Home, UI kit]
         TS[Settings, ApiKeys, Storage]
         TR[Store: SQLite + Flyway]
@@ -35,7 +35,7 @@ flowchart LR
 ```
 
 The template is switched on by having its jar on the classpath. Spring Boot auto-configuration
-(`META-INF/spring/...AutoConfiguration.imports` → `LocalAppAutoConfiguration`) scans `io.github.freid001.localapp`.
+(`META-INF/spring/...AutoConfiguration.imports` → `LocalAppAutoConfiguration`) scans `io.github.clockworkcastle.quartermaster`.
 Its beans then sit alongside the app's own.
 
 ## Package layout: by role

@@ -2,7 +2,7 @@
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <!--
-    java-local-app-parent: the parent POM of an app built on the template. It brings the template and everything an app
+    quartermaster-parent: the parent POM of an app built on the template. It brings the template and everything an app
     needs (Spring Boot, Thymeleaf, SQLite), builds the app's jar (target/<the app's name>.jar: double-click it to run),
     and makes the Windows program and installer, with the app's icon and its own Java (nothing to install first):
 
@@ -21,12 +21,12 @@
       app.vendor                who makes it (default: the app's name)
     and its icon in packaging/icon.ico (a .ico with 16 to 256 px sizes; without one, Java's).
   -->
-  <groupId>io.github.freid001</groupId>
-  <artifactId>java-local-app-parent</artifactId>
+  <groupId>io.github.clockworkcastle</groupId>
+  <artifactId>quartermaster-parent</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <packaging>pom</packaging>
-  <name>Java Local App Parent</name>
-  <description>The parent POM of an app built on the Java Local App Template</description>
+  <name>Quartermaster Parent</name>
+  <description>The parent POM of an app built on Quartermaster</description>
 
   <properties>
     <java.version>25</java.version>
@@ -59,8 +59,8 @@
   <dependencies>
     <!-- the template: Setup, Settings, Storage, the theme, the UI kit, the desktop start -->
     <dependency>
-      <groupId>io.github.freid001</groupId>
-      <artifactId>java-local-app-template</artifactId>
+      <groupId>io.github.clockworkcastle</groupId>
+      <artifactId>quartermaster</artifactId>
       <version>${local-app.version}</version>
     </dependency>
     <dependency>

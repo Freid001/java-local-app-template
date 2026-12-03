@@ -6,7 +6,7 @@ What an app plugs into the template, so it never copies or edits template code.
 ## Requirements
 
 ### Requirement: Parent POM
-An app SHALL use the template through `java-local-app-parent`, which brings the template, Spring Boot, SQLite, Flyway and springdoc and builds the app.
+An app SHALL use the template through `quartermaster-parent`, which brings the template, Spring Boot, SQLite, Flyway and springdoc and builds the app.
 
 Checked by: the apps' builds
 

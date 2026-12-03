@@ -2,18 +2,18 @@
   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <!--
-    java-local-app-template: the base of apps that run on your own computer (Spring Boot, Thymeleaf, Bootstrap,
+    Quartermaster: the base of apps that run on your own computer (Spring Boot, Thymeleaf, Bootstrap,
     SQLite). Its jar is a library: an app adds it as a dependency and gets Setup, Settings, Storage, the theme and the
     UI kit. On its own (mvn spring-boot:run) it runs as a blank demo app at http://localhost:8600.
 
     mvn install      puts the jar in your local Maven repository (~/.m2), where your apps on this computer find it,
-                     and the apps' parent POM (parent/pom.xml: java-local-app-parent: the template, the jar, and the
+                     and the apps' parent POM (parent/pom.xml: quartermaster-parent: the template, the jar, and the
                      Windows program and installer, -Pwindows / -Pinstaller)
   -->
-  <groupId>io.github.freid001</groupId>
-  <artifactId>java-local-app-template</artifactId>
+  <groupId>io.github.clockworkcastle</groupId>
+  <artifactId>quartermaster</artifactId>
   <version>0.1.0-SNAPSHOT</version>
-  <name>Java Local App Template</name>
+  <name>Quartermaster</name>
   <description>A template for Java apps that run locally on your own computer</description>
   <packaging>jar</packaging>
   <properties>
@@ -143,7 +143,7 @@
         <artifactId>spring-boot-maven-plugin</artifactId>
         <version>${spring.boot.version}</version>
         <configuration>
-          <mainClass>io.github.freid001.localappdemo.DemoApplication</mainClass>
+          <mainClass>io.github.clockworkcastle.quartermasterdemo.DemoApplication</mainClass>
           <!-- templates/JS/CSS straight from src/main/resources: edits show on browser refresh without a restart -->
           <addResources>true</addResources>
         </configuration>

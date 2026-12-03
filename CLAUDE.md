@@ -1,4 +1,4 @@
-# Rules for working on java-local-app-template
+# Rules for working on Quartermaster
 
 Read these before changing anything. They come from decisions already made (see `docs/decisions.md`). If a request
 goes against one, say so and ask, rather than quietly breaking it.
@@ -29,7 +29,7 @@ Assistant are built on it and plug in their own pieces as beans.
 ## Code layout: by role
 
 ```
-io.github.freid001.localapp
+io.github.clockworkcastle.quartermaster
   config/  controller/  service/  repository/  model/  web/  debug/  desktop/  json/
 ```
 

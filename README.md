@@ -1,4 +1,6 @@
-# Java Local App Template
+# Quartermaster
+
+*Keeps the stores and equips every app.* Part of [Clockwork Castle](https://github.com/clockworkcastle).
 
 The base of Java apps that run **locally on your own computer**: a Spring Boot app that only this computer can
 open (127.0.0.1), with a browser UI (Thymeleaf, Bootstrap), keeping everything in **one SQLite file you choose**.
@@ -58,7 +60,7 @@ Working on the template (including with an AI assistant)? Start with [CLAUDE.md]
 ## Layout
 
 ```
-src/main/java/io/github/freid001/localapp/
+src/main/java/io/github/clockworkcastle/quartermaster/
   LocalApp, AppInfo, LocalAppAutoConfiguration   starting the app; who it is; what the template adds to it
   config/        DebugProperties (local-app.debug)
   controller/    Home, Gallery, Settings, AppSettings, AppStatus: pages and /api endpoints
@@ -69,7 +71,7 @@ src/main/java/io/github/freid001/localapp/
   debug/         Tracing, ServerTiming, ApiCalls, ApiDocs
   desktop/       DesktopMode
   json/          Json helpers
-src/main/java/io/github/freid001/localappdemo/    the template on its own (mvn spring-boot:run)
+src/main/java/io/github/clockworkcastle/quartermasterdemo/    the template on its own (mvn spring-boot:run)
 src/main/resources/
   db/local-app/                                   the template's Flyway migrations
   templates/core/, static/core/                   its pages, styles, scripts and Bootstrap
