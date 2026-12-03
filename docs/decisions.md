@@ -1,0 +1,112 @@
+# Decisions
+
+[← Contents](../README.md)
+
+Why the template is the way it is. Each entry is short: what was decided, why, and what was rejected. Add one when
+something is decided. Don't rewrite old ones: if a decision changes, add a new entry that replaces it and mark the old
+one **Replaced by**.
+
+---
+
+### D1. A shared template, with apps as children (30 Nov 2026)
+**Decided:** Setup, Settings, storage, keys, themes and the UI kit live in one library. Each app depends on it
+through a parent POM and adds only its own pieces.
+**Why:** several apps need the same base, and fixes should happen in one place.
+**Rejected:** copying the base into each app, or keeping a template branch per app.
+
+### D2. Apps extend through beans and slots (30 Nov 2026)
+**Decided:** apps declare `NavItem`, `ApiKey`, `AppSetting`, `SettingsDefaults`, `ReadyCheck` and `UiSlot` beans.
+The template finds them by type.
+**Why:** apps never edit template code, so the template can change underneath them.
+
+### D3. Local first: 127.0.0.1, one SQLite file the user picks (30 Nov 2026)
+**Decided:** the app runs on the user's own computer, bound to 127.0.0.1, with all data in one file whose location
+is kept in the per-user registry.
+**Why:** easy for friends and family to run, with no server, no account and data they control.
+**Kept open:** server mode later (D16). Only `Store` touches SQLite directly.
+
+### D4. API keys in the local database, never in files (30 Nov 2026)
+**Decided:** keys are entered in Setup or Settings and kept in the `settings` table. Never `.env`, YAML or git.
+**Why:** an app is shared as a download, and the repos are public.
+
+### D5. Server-drawn pages plus a small JavaScript kit, no build step (30 Nov 2026)
+**Decided:** Thymeleaf and Bootstrap, with a kit (`UI.*`, `Cards.*`) in plain JavaScript and tests running on Node
+with a fake DOM.
+**Why:** nothing to install for the user, and nothing but Java and Node for a developer.
+**Rejected:** a single-page app framework with an npm build.
+
+### D6. Components and Templates pages, and the Template Overlay (30 Nov – 1 Dec 2026)
+**Decided:** every kit piece is shown live with its code. An overlay names each part of a page as template,
+component or the app's own.
+**Why:** consistent UIs across apps, and making it obvious when an app hand-builds what the kit already has.
+
+### D7. Official dependencies only, with springdoc as the exception (2 Dec 2026)
+**Decided:** Spring, Spring Boot and their managed libraries only. springdoc-openapi is allowed for the API docs.
+**Why:** fewer upgrade and supply-chain worries.
+
+### D8. Do it the Spring way (2 Dec 2026)
+**Decided:** replace home-made versions with Spring's: ProblemDetail errors, `@ConfigurationProperties`,
+`RestClient.Builder`, the task executor with virtual threads, a `DataSource` with transactions, Flyway,
+`@Repository` with `JdbcClient`, and Micrometer Observation for tracing.
+**Why:** less custom code, standard and well documented.
+**Kept:** `DesktopMode`, because Spring doesn't cover running as a desktop program.
+
+### D9. Flyway with two histories, and a copy before migrating (2 Dec 2026)
+**Decided:** the template's migrations are in `db/local-app` (`flyway_local_app_history`) and the app's in
+`db/migration` (`flyway_app_history`). An existing database is baselined at 0. The file is copied before migrating.
+**Why:** the two never clash, and old databases carry on.
+**Replaces:** `AppSchema` with `user_version`, which is still read for old databases.
+
+### D10. One database connection (2 Dec 2026)
+**Decided:** Hikari with a pool size of 1. Each repository call keeps the connection for its whole duration.
+**Why:** SQLite has one writer, and nested calls with more connections deadlocked.
+
+### D11. REST, not GraphQL (2 Dec 2026)
+**Decided:** stay with REST and typed records, documented with OpenAPI.
+**Why:** simpler, and safer on a public network (no deep or expensive queries, no introspection).
+**Later, maybe:** GraphQL to explore what a page needs, then publish each finished query as a fixed REST URL.
+
+### D12. Tracing in config, names and times only (2 Dec 2026)
+**Decided:** one switch, `local-app.debug.tracing`. Requests' traces go out in `Server-Timing`, and jobs' traces as
+log lines. Repository calls are traced by name, external calls by service and route.
+**Why:** the browser's DevTools is the viewer, and a deploy setting must not be a user toggle.
+**Rejected:** the API Map page and the Request Overlay (tried and removed); a UI toggle; the finer `trace-*` options.
+**Later:** if deployed, export to Grafana Cloud or OpenTelemetry, sampled, and never in a response header.
+
+### D13. Debug tools absent when deployed (2–3 Dec 2026)
+**Decided:** with `local-app.debug.tools: false`, every debug feature is left out entirely: trace, API docs,
+Components and Templates pages, Template Overlay and the Debugging tab.
+**Why:** hidden features can still be reached. Absent ones can't.
+
+### D14. Our own data model, with vendors as adapters (2 Dec 2026)
+**Decided (apps):** pages and services use the app's own records. Each outside source is an adapter under
+`vendor/<name>`, implementing small capability ports (fixtures, odds, line-ups...). Vendors can be mixed per
+capability in config, and a missing capability is normal, not a failure.
+**Decided (template):** the generic parts come here: choosing a provider per capability, HTTP interface clients with
+key, tracing and usage tracking, one vendor-error mapping, Spring's `@Retryable` and `@ConcurrencyLimit`, and a
+capabilities endpoint.
+**Why:** changing vendor changes one folder, not the app.
+**Status:** planned. Order: template pieces, then Odds, then Stats, then Live.
+
+### D15. Layout by role, the same in the template and the apps (3 Dec 2026)
+**Decided:** top-level packages `config`, `controller`, `service`, `repository`, `model`, `web`, `debug`; in apps
+also `vendor/<name>` (APIs and scrapers alike).
+**Why:** easy to find things by kind, and the same shape everywhere.
+**Rejected:** feature-at-top packages and a Spring Modulith monolith (may still be used later as a test that only
+adapters touch vendor records).
+
+### D16. Server mode later, kept possible now (30 Nov 2026)
+**Not now.** If an app is ever deployed, it would need Postgres instead of the file, keys in a secrets store,
+sign-in, config in place of Setup's Storage step, and packaging such as Docker or Helm. Keep `Store` as the only
+SQLite code.
+
+### D17. Users and sign-in later (1 Dec 2026)
+**Not now.** Single user and local. Later: OAuth2 sign-in (Auth0, Google or GitHub). New tables should say whether
+they're per user or shared, and settings and keys must always be read through the template's services.
+
+### D18. Docs: usage in docs/, rules in CLAUDE.md, a spec and this log (3 Dec 2026)
+**Decided:** `CLAUDE.md` holds the working rules, `docs/spec.md` the requirements, this file the reasons, and
+`docs/*.md` how to use it.
+**Why:** an AI writes much of the code, so the rules must be written down where every session reads them.
+**Rejected for now:** a big up-front master spec, which goes stale. GitHub Spec Kit's per-feature workflow is to be
+tried on D14.

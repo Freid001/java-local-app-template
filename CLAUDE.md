@@ -1,0 +1,82 @@
+# Rules for working on java-local-app-template
+
+Read these before changing anything. They come from decisions already made (see `docs/decisions.md`). If a request
+goes against one, say so and ask, rather than quietly breaking it.
+
+## What this repo is
+
+The generic base for Java apps that run locally (Spring Boot, Thymeleaf, SQLite). Apps such as the Sports Betting
+Assistant are built on it and plug in their own pieces as beans.
+
+- **Nothing app-specific goes in here.** No football, odds, bets or any one app's words, tables or vendors. If only
+  one app needs it, it goes in that app. If every app with external APIs needs it, it can come here in a generic form.
+- Apps extend through beans (`NavItem`, `AppSetting`, `ApiKey`, `UiSlot`...), never by copying or editing template
+  code.
+
+## Security (never break these)
+
+- **API keys are never in a file, in git, in a log or in a trace.** They're kept in the local database only, as the
+  setting `key/<name>`, and entered in Setup or Settings. Never print a key's value, not even when debugging.
+- **Never commit** `.env`, `data/`, `*.db`, `*.log` or anything holding a key. Check before every commit and push.
+- **Traces and logs hold names and times only:** repository and table names, routes with ids as `{id}`, statuses,
+  timings. Never SQL text, values, request or response bodies, headers, query strings, cookies or keys.
+- **The app listens on 127.0.0.1 only.** Don't change `server.address`.
+- **Debug tools are absent, not hidden, when deployed.** With `local-app.debug.tools: false`, a debug feature's
+  beans, endpoints, pages and scripts must not exist at all (`@ConditionalOnProperty`, `th:if="${debugTools}"`).
+  Every new debug feature follows this, with a test in `DebugToolsOffTest`.
+- Debug behaviour is switched in **config**, never by a toggle in the UI.
+
+## Code layout: by role
+
+```
+io.github.freid001.localapp
+  config/  controller/  service/  repository/  model/  web/  debug/  desktop/  json/
+```
+
+- Controllers are thin: request in, service call, view or record out.
+- **All SQL is in `@Repository` classes** (`JdbcClient`). No SQL in services or controllers.
+- Records for JSON answers (never a `Map`), with `@Schema` descriptions and examples.
+- Every `/api` endpoint has a `@Tag` on its controller and an `@Operation` summary (`ApiDocsTest` enforces this).
+- Errors are `ProblemDetail`: throw `IllegalArgumentException` (400), `IllegalStateException` (503) or
+  `ErrorResponseException`.
+- Tests mirror the main packages.
+
+## Doing it the Spring way
+
+- Prefer what Spring Boot already provides over home-made versions: `@ConfigurationProperties`, `RestClient.Builder`,
+  `JdbcClient`, transactions, Flyway, Micrometer Observation, ProblemDetail, the task executor (virtual threads).
+- **Official dependencies only** (Spring, Spring Boot and their own managed libraries). The one agreed exception is
+  springdoc-openapi. Ask before adding anything else.
+- **Database changes are new Flyway files** (`db/local-app/V<n>__name.sql` for the template). Never edit a migration
+  once it has been committed.
+- SQLite has one writer: one connection (pool size 1). Don't hold a transaction open across slow work such as an
+  HTTP call.
+
+## UI
+
+- Pages use `core/fragments :: pageHead` and `:: navbar`. Build with the kit (`UI.*`, `Cards.*`, `Footers.*`) rather
+  than hand-written markup.
+- Wording: short labels; Capitalised Button Labels; titles with a capital for every word; a short line above each
+  setting saying what it's for; cost lines with the number first.
+- No kit script over 600 lines (a regression test checks).
+- Light and dark mode must both stay readable.
+
+## Every change
+
+1. **A test with every change**, one that would have caught the problem. Keep `regressions.test.js` for things that
+   must stay fixed.
+2. Run `.\run test` from `C:\Users\firei\Projects` (builds the template, its parent POM and the apps in order).
+   JavaScript tests on their own: `node --test "src/test/js/*.test.js"`.
+3. **Commit locally after each change**, authored as
+   `git -c user.name=freid001 -c user.email=freid001@users.noreply.github.com commit`.
+   Never use a work identity.
+4. **Push only when asked.**
+5. Update `docs/` when behaviour changes. Add to `docs/decisions.md` when something is decided, and to `docs/spec.md`
+   when a requirement changes.
+6. Don't call external APIs unless asked (they cost the user's allowance).
+
+## Where things are
+
+- How to use it: `README.md` → `docs/`.
+- What it must do: `docs/spec.md`.
+- Why it's like this: `docs/decisions.md`.
