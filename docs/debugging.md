@@ -11,13 +11,13 @@ local-app:
     tracing: true    # requests and jobs are traced
 ```
 
-- With `tools: false`, the trace beans, the `Server-Timing` header and the API docs (`/v3/api-docs`,
-  `/swagger-ui.html`) **aren't there at all**. They aren't hidden, they're left out. That's the setting for a copy
+- With `tools: false`, the trace beans, the `Server-Timing` header, the API docs (`/v3/api-docs`,
+  `/swagger-ui.html`), the Components and Templates pages and the Template Overlay **aren't there at all**. They aren't hidden, they're left out. That's the setting for a copy
   that other people can reach.
 - With `tracing: false`, the tools stay but nothing is traced.
 
-Both are config only, with no switch in the UI. Settings → General shows whether tracing is on, and links to the API
-docs.
+Both are config only, with no switch in the UI. With the tools on, Settings → Debugging shows whether tracing is on,
+and has the Template Overlay and a link to the API docs.
 
 ## What a trace holds
 
@@ -55,12 +55,20 @@ Trace: [Notes sync] · 1200 ms · NoteRepository.save ×12 (3.1 ms) · external:
 
 **Repository calls** are traced automatically for every `@Repository` (see [Storage](storage.md)).
 
-**External API calls** need the client built with tracing on:
+**External API calls** made with a `RestClient` built from Spring's `RestClient.Builder` are observed by Spring
+itself (`http.client.requests`), so they're traced with nothing to add, under their host. To give the service a
+name, pass `ApiCalls.named`:
 
 ```java
 @Component
 public class WeatherClient {
-    private final RestClient http = ApiCalls.restClient("https://weather.example.com", "Weather API");
+    private final RestClient http;
+
+    public WeatherClient(RestClient.Builder builder, WeatherProperties props) {   // Spring's builder: observed
+        this.http = builder.baseUrl(props.baseUrl())
+                .observationConvention(ApiCalls.named("Weather API"))
+                .build();
+    }
 
     public Forecast today(String key) {
         return http.get().uri("/v1/forecast?key={k}", key).retrieve().body(Forecast.class);
@@ -68,11 +76,11 @@ public class WeatherClient {
 }
 ```
 
-Or add the interceptor to a `RestClient.Builder`:
+The trace shows `Weather API /v1/forecast`: the path with ids as `{id}`, never the query (so never a key).
 
-```java
-RestClient http = builder.baseUrl(url).requestInterceptor(ApiCalls.recording("Weather API")).build();
-```
+A `RestClient` that isn't built from Spring's builder isn't observed. For that, use
+`ApiCalls.restClient(baseUrl, "Weather API")`, or add `ApiCalls.recording("Weather API")` as an interceptor. Don't
+add both to Spring's builder, or each call is counted twice.
 
 For another HTTP client, record each call yourself:
 

@@ -155,7 +155,9 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
         if (!on()) {
             return;   // switched off in Settings: no trace, no header, no log line
         }
-        if (context instanceof ServerRequestObservationContext s) {   // a request: a page drawn, or one of our URLs
+        if (context instanceof org.springframework.http.client.observation.ClientRequestObservationContext) {
+            context.put(ClientStart.class, new ClientStart(System.nanoTime()));   // an external call: timed at its end
+        } else if (context instanceof ServerRequestObservationContext s) {   // a request: a page drawn, or one of our URLs
             HttpServletRequest r = s.getCarrier();
             if (r != null && traced(r)) {
                 boolean api = r.getRequestURI().startsWith("/api/");
@@ -180,6 +182,10 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
 
     @Override
     public void onStop(Observation.Context context) {
+        if (context instanceof org.springframework.http.client.observation.ClientRequestObservationContext c) {
+            external(c);
+            return;
+        }
         Trace t = context.get(Trace.class);   // a trace of its own (not one it's part of)
         if (t == null) {
             return;
@@ -215,6 +221,35 @@ public class Tracing implements ObservationHandler<Observation.Context>, org.spr
     }
 
     // ---------------------------------------------------------------- what the app adds (ApiCalls)
+
+    /** When an external call (a client observation) started. */
+    private record ClientStart(long nanos) {
+    }
+
+    /**
+     * An external call as Spring observes it (http.client.requests: any RestClient made from Spring's RestClient.Builder),
+     * added to the trace it's part of: its service (client.name: the host, or the app's name for it, ApiCalls.named),
+     * its path with ids as {id} (no query), its status (0: no answer) and its time.
+     */
+    private void external(org.springframework.http.client.observation.ClientRequestObservationContext c) {
+        ClientStart start = c.get(ClientStart.class);
+        Trace t = traceOf(c.getParentObservation());
+        if (start == null || t == null || c.getCarrier() == null) {
+            return;
+        }
+        io.micrometer.common.KeyValue name = c.getLowCardinalityKeyValue("client.name");
+        java.net.URI uri = c.getCarrier().getURI();
+        String service = name != null && !"none".equals(name.getValue()) ? name.getValue() : uri.getHost();
+        int status = 0;
+        try {
+            if (c.getResponse() != null) {
+                status = c.getResponse().getStatusCode().value();
+            }
+        } catch (java.io.IOException | RuntimeException e) {
+            status = 0;
+        }
+        t.call(service, ApiCalls.route(uri.getPath()), status, (System.nanoTime() - start.nanos()) / 1_000_000);
+    }
 
     void external(String service, String route, int status, long ms) {
         Trace t = current();

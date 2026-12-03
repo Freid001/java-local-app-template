@@ -13,8 +13,8 @@ import io.micrometer.observation.ObservationRegistry;
 
 /**
  * What an app tells the trace (Tracing, on Spring's Micrometer Observation): its background jobs by name
- * ({@link #job}), its external API calls ({@link #recording} on a RestClient, or {@link #record} round another HTTP
- * client) and, from the Store, its database work ({@link #db}: table names and times only). Requests and
+ * ({@link #job}), its external API calls (a RestClient from Spring's builder is observed by Spring itself, named
+ * with {@link #named}; {@link #recording} on one of its own; {@link #record} round another HTTP client) and, from the Store, its database work ({@link #db}: table names and times only). Requests and
  * {@code @Scheduled} jobs are observed by Spring itself. With the trace off (local-app.debug.tools: false) these do
  * nothing beyond running the work.
  */
@@ -51,7 +51,25 @@ public final class ApiCalls {
 
     // ---------------------------------------------------------------- external calls
 
-    /** For a RestClient: each call it makes is added to the trace running now, under {@code service} ("GOAL API"). */
+    /**
+     * The Spring way, for a RestClient made from Spring's {@code RestClient.Builder} (which observes each call): its
+     * calls are in the trace under {@code service} rather than the host, e.g.
+     * {@code builder.baseUrl(url).observationConvention(ApiCalls.named("GOAL API")).build()}.
+     */
+    public static org.springframework.http.client.observation.ClientRequestObservationConvention named(String service) {
+        return new org.springframework.http.client.observation.DefaultClientRequestObservationConvention() {
+            @Override
+            protected io.micrometer.common.KeyValue clientName(
+                    org.springframework.http.client.observation.ClientRequestObservationContext context) {
+                return io.micrometer.common.KeyValue.of("client.name", service);
+            }
+        };
+    }
+
+    /**
+     * For a RestClient that isn't made from Spring's builder (so isn't observed): each call it makes is added to the
+     * trace running now, under {@code service} ("GOAL API"). Not with Spring's builder too: that would count it twice.
+     */
     public static ClientHttpRequestInterceptor recording(String service) {
         return (request, body, execution) -> {
             long t0 = System.nanoTime();
@@ -66,7 +84,7 @@ public final class ApiCalls {
         };
     }
 
-    /** A RestClient for an external API with its calls traced under {@code service} (or its host). */
+    /** A RestClient of its own (not Spring's builder) for an external API, its calls traced under {@code service} (or its host). */
     public static org.springframework.web.client.RestClient restClient(String baseUrl, String service) {
         String name = service != null ? service : URI.create(baseUrl).getHost();
         return org.springframework.web.client.RestClient.builder().baseUrl(baseUrl).requestInterceptor(recording(name)).build();

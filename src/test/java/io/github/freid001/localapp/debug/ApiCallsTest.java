@@ -71,6 +71,54 @@ class ApiCallsTest {
                 .doesNotContain("SELECT").doesNotContain("119");   // never the SQL, nor ids
     }
 
+    /** A RestClient as Spring's builder makes it: observed, so its calls are in the trace without an interceptor. */
+    private static org.springframework.web.client.RestClient observed(String service, String expect, int status) {
+        org.springframework.web.client.RestClient.Builder b = org.springframework.web.client.RestClient.builder()
+                .baseUrl("http://api.test").observationRegistry(ApiCalls.registry);
+        if (service != null) {
+            b.observationConvention(ApiCalls.named(service));
+        }
+        org.springframework.test.web.client.MockRestServiceServer server =
+                org.springframework.test.web.client.MockRestServiceServer.bindTo(b).build();
+        server.expect(org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo(expect))
+                .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators
+                        .withStatus(org.springframework.http.HttpStatusCode.valueOf(status))
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON).body("{}"));
+        return b.build();
+    }
+
+    @Test
+    void anExternalCallSpringObservesIsInTheTraceByItsServicePathAndStatus() {
+        Tracing t = tracing();
+        String[] header = {null};
+        org.springframework.web.client.RestClient goal = observed("GOAL API",
+                "http://api.test/fixtures/cmtlehlw7mi99lh06so58i097/lineups?key=secret", 200);
+        org.springframework.web.client.RestClient plain = observed(null, "http://api.test/odds", 200);
+        request(t, "GET", "/api/football/games", null, "/api/football/games", () -> {
+            goal.get().uri("/fixtures/cmtlehlw7mi99lh06so58i097/lineups?key=secret").retrieve().toBodilessEntity();
+            plain.get().uri("/odds").retrieve().toBodilessEntity();
+            header[0] = t.current().serverTiming();
+        });
+        assertThat(header[0]).contains("desc=\"GOAL API /fixtures/{id}/lineups\"")   // named, ids out, no query
+                .contains("desc=\"api.test /odds\"")                                // not named: its host
+                .doesNotContain("secret").doesNotContain("cmtlehlw7");
+        assertThat(t.last.line()).contains("external: GOAL API /fixtures/{id}/lineups (");
+    }
+
+    @Test
+    void anExternalCallThatFailsIsStillInTheTrace() {
+        Tracing t = tracing();
+        org.springframework.web.client.RestClient goal = observed("GOAL API", "http://api.test/fixtures", 500);
+        request(t, "GET", "/api/football/games", null, "/api/football/games", () -> {
+            try {
+                goal.get().uri("/fixtures").retrieve().toBodilessEntity();
+            } catch (RuntimeException expected) {
+                // the 500 is the app's to handle; the trace still has the call
+            }
+        });
+        assertThat(t.last.line()).contains("GOAL API /fixtures");
+    }
+
     @Test
     void aRepositoryCallIsInTheTraceByItsNameNeverItsSql() {
         Tracing t = tracing();

@@ -17,7 +17,7 @@ Open http://localhost:8600. It's a blank app with:
 - **Templates** (`/ui/templates`): what's built from them (notifications, pop-ups, cards, card footers).
 
 Each piece is shown live, with its code to copy. Every app built on the template has these pages too. They aren't in
-the app's menu: open them from Settings → Template Overlay.
+the app's menu: open them from Settings → Debugging → Template Overlay. They're debug tools, so a deployed app (`local-app.debug.tools: false`) doesn't have them.
 
 ## Build an app on it
 

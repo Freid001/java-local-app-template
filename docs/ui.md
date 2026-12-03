@@ -6,7 +6,8 @@ Pages are drawn on the server with Thymeleaf and styled with Bootstrap. A small 
 page, builds the interactive parts. There's no build step and no npm.
 
 To see every piece live, with its code to copy, run the template (`mvn spring-boot:run`) and open
-**Components** (`/ui/components`) and **Templates** (`/ui/templates`).
+**Components** (`/ui/components`) and **Templates** (`/ui/templates`). Like the Template Overlay, they're debug
+tools: with `local-app.debug.tools: false` they aren't there.
 
 ## An app's page
 
@@ -117,7 +118,7 @@ variables, so an app's own styles should too, rather than fixed colours.
 
 ## Template Overlay
 
-Settings → General → Template Overlay outlines each part of the page and names it:
+Settings → Debugging → Template Overlay outlines each part of the page and names it:
 
 - what's built from a template, in green (e.g. Card Table);
 - components on their own, in blue;

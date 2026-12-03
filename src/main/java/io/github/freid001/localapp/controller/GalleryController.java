@@ -6,9 +6,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 /**
  * The template's own Components (/ui/components: the small pieces) and Templates (/ui/templates: what's built from
  * them) pages, live in the theme picked, each with its code. In every app built on the template, but not in its menu:
- * reached from Settings → General → Template Overlay (and its labels, which open the example they name).
+ * reached from Settings → Debugging → Template Overlay (and its labels, which open the example they name). A debug
+ * tool: with local-app.debug.tools: false (a deployed app) these pages aren't there at all.
  */
 @Controller
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "local-app.debug.tools", havingValue = "true", matchIfMissing = true)
 public class GalleryController {
 
     public static final String COMPONENTS = "/ui/components";

@@ -68,9 +68,9 @@ local-app:
 |---|---|---|
 | true | true | Developing: the trace in DevTools and the log, plus Swagger UI |
 | true | false | Swagger UI only |
-| false | (ignored) | Deployed: no trace beans, no `/v3/api-docs`, no `/swagger-ui.html` |
+| false | (ignored) | Deployed: no trace, no `/v3/api-docs` or `/swagger-ui.html`, no Components / Templates pages, no Template Overlay |
 
-With the tools on, Settings → General shows whether Request Tracing is on (read-only, because the config decides
+With the tools on, Settings → Debugging shows whether Request Tracing is on (read-only, because the config decides
 it) and links to the API docs. See
 [Debugging and tracing](debugging.md).
 

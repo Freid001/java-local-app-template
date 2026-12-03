@@ -17,7 +17,7 @@
         <div class="card-header py-2 d-flex align-items-center flex-wrap gap-2"><span class="fw-semibold ui-title">General</span><span class="me-auto"></span>
             <ul class="nav nav-pills small" role="tablist">
                 <li class="nav-item"><button class="nav-link py-0 px-2 active" type="button" data-bs-toggle="tab" data-bs-target="#generalTab">Preferences</button></li>
-                <li class="nav-item"><button class="nav-link py-0 px-2" type="button" data-bs-toggle="tab" data-bs-target="#debuggingTab">Debugging</button></li>
+                <li class="nav-item" th:if="${debugTools}"><button class="nav-link py-0 px-2" type="button" data-bs-toggle="tab" data-bs-target="#debuggingTab">Debugging</button></li>
             </ul></div>
         <div class="tab-content">
         <div class="card-body small tab-pane fade show active" id="generalTab">
@@ -26,7 +26,7 @@
             </tbody></table>
         </div>
         <!-- Debugging: for building an app (Settings only; each works on every page of it) -->
-        <div class="card-body small tab-pane fade" id="debuggingTab">
+        <div class="card-body small tab-pane fade" id="debuggingTab" th:if="${debugTools}">
             <table class="table table-sm align-top mb-0 ui-rows" data-ui="Rows"><tbody>
                 <tr>
                     <td class="text-nowrap fw-semibold">Template Overlay</td>
