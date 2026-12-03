@@ -68,7 +68,7 @@ outside callers.
 ## Answers are records
 
 Every answer's `data` is a record (or `Items` / `Page` of records), and never a `Map` or JSON put together by hand
-(Spring's Jackson writes it; `Json` is deprecated). `GET /api/settings` is the one exception: its `data` is a map,
+(Spring's Jackson writes it; Quartermaster's own `Json` was removed in 0.4.0). `GET /api/settings` is the one exception: its `data` is a map,
 since apps add their own parts to it. Jackson writes the record as JSON, and Swagger shows its fields.
 The template's are in `model/SettingsApi`. Put an app's records next to its controller, or in its `model` package.
 

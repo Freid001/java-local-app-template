@@ -148,7 +148,7 @@ where the alternatives (React, Vue) need a build step and npm. Library ideas che
 always an object (a list in `data.items`; a paged one with Google's `totalItems`, `itemsPerPage`, `pageIndex`,
 `totalPages`), `meta` only with what applies (`asOf`, `source`, `usage`, `warnings`) and left out when empty, no
 `status` in the body. Errors stay Problem Details. The `Api-Answer: 1` header marks an answer, and the kit's
-`App.getJson` hands pages its `data`. Spring's Jackson writes and reads JSON; `Json` is deprecated (removed in 0.4.0).
+`App.getJson` hands pages its `data`. Spring's Jackson writes and reads JSON; `Json` was deprecated in 0.3.0 and removed in 0.4.0.
 **Why:** the person wanted one professional, predictable top level; typed records keep each answer's shape in the
 API docs, where a test catches a change. Google's JSON Style Guide was the model for `data` and paging; Problem
 Details (RFC 9457) is the newer standard for errors and comes with Spring. camelCase matches the Java and JavaScript

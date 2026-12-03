@@ -39,7 +39,7 @@ Checked by: `app.test.js`
 ### Requirement: ProblemDetail errors
 Errors SHALL be ProblemDetail (`application/problem+json`): `IllegalArgumentException` 400, `IllegalStateException` 503, `ErrorResponseException` its own status. Messages SHALL NOT contain keys, SQL or stack traces.
 
-Checked by: `JsonTest`, `ApiErrorsTest` (the message only, no stack trace); the betting app's `GoalApiClientTest` (no key in errors)
+Checked by: `ApiErrorsTest` (the message only, no stack trace); the betting app's `GoalApiClientTest` (no key in errors)
 
 #### Scenario: Bad id
 - **WHEN** `GET /api/notes/../x` throws IllegalArgumentException("Invalid id: ../x")

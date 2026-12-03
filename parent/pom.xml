@@ -23,7 +23,7 @@
   -->
   <groupId>io.github.clockworkcastle</groupId>
   <artifactId>quartermaster-parent</artifactId>
-  <version>0.3.0</version>
+  <version>0.4.0-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>Quartermaster Parent</name>
   <description>The parent POM of an app built on Quartermaster</description>
@@ -34,7 +34,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <spring.boot.version>4.0.0</spring.boot.version>
     <springdoc.version>3.0.0</springdoc.version>
-    <local-app.version>0.3.0</local-app.version>
+    <local-app.version>0.4.0-SNAPSHOT</local-app.version>
     <!-- the app's own (its pom.xml can change any of these) -->
     <app.version>1.0.0</app.version>
     <app.vendor>${project.name}</app.vendor>
