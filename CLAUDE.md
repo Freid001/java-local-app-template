@@ -45,6 +45,8 @@ io.github.clockworkcastle.quartermaster
 
 - Prefer what Spring Boot already provides over home-made versions: `@ConfigurationProperties`, `RestClient.Builder`,
   `JdbcClient`, transactions, Flyway, Micrometer Observation, ProblemDetail, the task executor (virtual threads).
+- **Before writing a helper, base class or library of our own, apply D20** (`docs/decisions.md`): official tools
+  first, our own only for a genuine case, extracted on the third use, with the "switch to X" exit named.
 - **Official dependencies only** (Spring, Spring Boot and their own managed libraries). The one agreed exception is
   springdoc-openapi. Ask before adding anything else.
 - **Database changes are new Flyway files** (`db/local-app/V<n>__name.sql` for the template). Never edit a migration

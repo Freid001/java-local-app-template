@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.web.ErrorResponseException;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 import io.github.clockworkcastle.quartermaster.model.SettingsApi;
 import io.github.clockworkcastle.quartermaster.model.SettingsValues;
@@ -110,9 +111,10 @@ class SettingsControllerTest {
         assertThat(moved.copied()).isTrue();
         assertThat(moved.status().chosen()).isTrue();
         assertThat(controller.storage().file()).contains("app.db");
-        store.update("INSERT INTO refreshes VALUES ('x', '2026-01-01T00:00:00Z')");
+        JdbcClient db = JdbcClient.create(store.dataSource());
+        db.sql("INSERT INTO refreshes VALUES ('x', '2026-01-01T00:00:00Z')").update();
         controller.clearData();
-        assertThat(store.query("SELECT 1 FROM refreshes", rs -> 1)).isEmpty();
+        assertThat(db.sql("SELECT 1 FROM refreshes").query(Integer.class).list()).isEmpty();
         var deleted = controller.deleteStorage();
         assertThat(deleted.status().chosen()).isFalse();
         assertThat(deleted.ready()).isFalse();

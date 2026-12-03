@@ -119,3 +119,23 @@ when done.
 change only (its own guide: not "a retroactive specification of every existing behavior"); OpenSpec keeps long-lived
 specs and changes apart, and is lighter.
 **Replaces:** the Spec Kit set-up and the flat `specs/*.md` files from earlier the same day.
+
+### D20. Official tools first; our own library only for a genuine case (3 Dec 2026)
+**Decided:** use Spring, Spring Boot or a widely used library by default. Write our own code only when the question
+"what would we lose by swapping this for the official tool?" has a real answer. A Clockwork Castle library has to
+pass all four:
+1. **The established tool costs far more than the need:** infrastructure to run (a proxy, Redis, a server), many
+   extra jars, or a lot to learn before it does the simple thing. Or it does a related but different job.
+2. **The need is a small slice**, nameable in one sentence.
+3. **It stays small:** a few hundred lines and one README page, no plugins or config language.
+4. **The README names the exit:** "if you outgrow this, switch to X".
+
+**How code gets there (rule of three):** write it in the app first; copy it into a second app when one needs it;
+extract it into Quartermaster or its own library on the third use, or when the copies drift.
+**Why:** our own code has to be maintained (upgrades, bugs, security) and nobody else has tested it; a library
+worth publishing is one we've proved in our own apps first.
+**Applied:** Store's SQL helpers were made internal in favour of `JdbcClient` (0.2.0). Genuine pieces: the local
+SQLite file with backup and copy, settings with keys kept out of files. Also genuine: the
+UI kit (`UI`, `Cards`, `Footers`, plain JavaScript): ready-made cards with loading, refresh, tabs and usage footers,
+where the alternatives (React, Vue) need a build step and npm. Library ideas checked against this (Steward, Sommelier) are in the notes doc.
+

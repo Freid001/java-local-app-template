@@ -407,27 +407,20 @@ public class Store implements AutoCloseable {
         return file;
     }
 
-    // ---------------------------------------------------------------- SQL (the older way: an app's repositories use JdbcClient)
+    // ---------------------------------------------------------------- SQL for Store's own tables (internal since 0.2.0:
+    // apps run their SQL in repositories with JdbcClient)
 
     /**
      * Reads one row of a query result.
-     *
-     * @deprecated Use the app's {@code JdbcClient} in a repository instead (see {@code SettingsRepository} and
-     * docs/storage.md). Kept so existing apps still build; it will be removed in a future major version.
      */
-    @Deprecated(since = "0.1.0")
-    public interface Row<T> {
+    interface Row<T> {
         T read(ResultSet rs) throws SQLException;
     }
 
     /**
      * INSERT / UPDATE / DELETE with ? parameters; returns the rows changed.
-     *
-     * @deprecated Use the app's {@code JdbcClient} in a repository instead (see {@code SettingsRepository} and
-     * docs/storage.md). Kept so existing apps still build; it will be removed in a future major version.
      */
-    @Deprecated(since = "0.1.0")
-    public int update(String sql, Object... args) {
+    int update(String sql, Object... args) {
         long t0 = System.nanoTime();
         try {
             return connected(() -> jdbc.update(sql, values(args)));
@@ -438,12 +431,8 @@ public class Store implements AutoCloseable {
 
     /**
      * SELECT with ? parameters.
-     *
-     * @deprecated Use the app's {@code JdbcClient} in a repository instead (see {@code SettingsRepository} and
-     * docs/storage.md). Kept so existing apps still build; it will be removed in a future major version.
      */
-    @Deprecated(since = "0.1.0")
-    public <T> List<T> query(String sql, Row<T> row, Object... args) {
+    <T> List<T> query(String sql, Row<T> row, Object... args) {
         long t0 = System.nanoTime();
         try {
             return connected(() -> jdbc.query(sql, (rs, i) -> row.read(rs), values(args)));
@@ -454,12 +443,8 @@ public class Store implements AutoCloseable {
 
     /**
      * The first row of a SELECT, if any (a null value counts as none).
-     *
-     * @deprecated Use the app's {@code JdbcClient} in a repository instead (see {@code SettingsRepository} and
-     * docs/storage.md). Kept so existing apps still build; it will be removed in a future major version.
      */
-    @Deprecated(since = "0.1.0")
-    public <T> Optional<T> first(String sql, Row<T> row, Object... args) {
+    <T> Optional<T> first(String sql, Row<T> row, Object... args) {
         List<T> rows = query(sql, row, args);
         return rows.isEmpty() ? Optional.empty() : Optional.ofNullable(rows.get(0));
     }
