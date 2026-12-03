@@ -1,8 +1,6 @@
 package io.github.freid001.localapp.service;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -10,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import io.github.freid001.localapp.model.ApiKey;
+import io.github.freid001.localapp.model.SettingsApi;
 
 /**
  * The app's API keys (its ApiKey beans), saved as settings (key/name) in the local database: never in a file that
@@ -96,23 +95,14 @@ public class ApiKeys {
      * What the pages show for a key: {name, label, getKey, set, key (for its masked box: Show reveals it), ending,
      * preview, uses, plans, plansUrl, checkCost}.
      */
-    public Map<String, Object> status(String name) {
+    public SettingsApi.KeyStatus status(String name) {
         ApiKey k = find(name);
         String key = key(name);
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("name", k.name());
-        out.put("label", k.label());
-        out.put("getKey", k.getKeyUrl());
-        out.put("set", !key.isEmpty());
-        out.put("key", key);
-        out.put("ending", key.length() >= 4 ? key.substring(key.length() - 4) : null);
         // first and last 4 ("7f3a…46f6"), so you can tell keys apart; never more than 8 characters of it
-        out.put("preview", key.length() >= 12 ? key.substring(0, 4) + "…" + key.substring(key.length() - 4)
-                : key.length() >= 4 ? "…" + key.substring(key.length() - 4) : null);
-        out.put("uses", k.uses());
-        out.put("plans", k.plans());
-        out.put("plansUrl", k.plansUrl());
-        out.put("checkCost", k.checkCost());
-        return out;
+        String preview = key.length() >= 12 ? key.substring(0, 4) + "…" + key.substring(key.length() - 4)
+                : key.length() >= 4 ? "…" + key.substring(key.length() - 4) : null;
+        return new SettingsApi.KeyStatus(k.name(), k.label(), k.getKeyUrl(), !key.isEmpty(), key,
+                key.length() >= 4 ? key.substring(key.length() - 4) : null, preview, k.uses(), k.plans(), k.plansUrl(),
+                k.checkCost());
     }
 }

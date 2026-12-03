@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import io.github.freid001.localapp.repository.Store;
+import io.github.freid001.localapp.model.SettingsApi;
 import io.github.freid001.localapp.support.TestApp;
 import io.github.freid001.localapp.model.ApiKey;
 
@@ -69,11 +69,16 @@ class ApiKeysTest {
     @Test
     void thePagesGetTheKeyAndWhatTheApiIsFor() {
         keys.set("odds-api", "abcd12345678wxyz");
-        Map<String, Object> st = keys.status("odds-api");
-        assertThat(st).containsEntry("set", true).containsEntry("key", "abcd12345678wxyz").containsEntry("ending", "wxyz")
-                .containsEntry("preview", "abcd…wxyz").containsEntry("label", "ODDS-API")
-                .containsEntry("uses", List.of("Testing")).containsEntry("checkCost", "free: nothing used");
-        assertThat(keys.status("goal-api")).containsEntry("set", false).containsEntry("preview", null);
+        SettingsApi.KeyStatus st = keys.status("odds-api");
+        assertThat(st.set()).isTrue();
+        assertThat(st.key()).isEqualTo("abcd12345678wxyz");
+        assertThat(st.ending()).isEqualTo("wxyz");
+        assertThat(st.preview()).isEqualTo("abcd…wxyz");
+        assertThat(st.label()).isEqualTo("ODDS-API");
+        assertThat(st.uses()).isEqualTo(List.of("Testing"));
+        assertThat(st.checkCost()).isEqualTo("free: nothing used");
+        assertThat(keys.status("goal-api").set()).isFalse();
+        assertThat(keys.status("goal-api").preview()).isNull();
     }
 
     @Test

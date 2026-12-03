@@ -7,16 +7,15 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import io.github.freid001.localapp.AppInfo;
+import io.github.freid001.localapp.model.SettingsApi;
 import io.github.freid001.localapp.repository.StorageLocation;
 import io.github.freid001.localapp.repository.Store;
 
@@ -58,20 +57,20 @@ public class StorageService {
      * {file (in use now), size, modified, chosen, next (an existing database picked, used from the next start),
      * suggested (a path to offer when nothing's chosen yet)}.
      */
-    public Map<String, Object> status() {
+    public SettingsApi.StorageStatus status() {
         Path now = store.file() == null ? null : store.file().toAbsolutePath().normalize();
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("file", now == null ? null : now.toString());   // null: in memory, nothing saved to a file yet
-        out.put("size", now == null ? -1 : size(now));
-        out.put("modified", now == null ? null : modified(now));
         String saved = saved();
-        out.put("chosen", saved != null);
-        out.put("registry", location.rememberedIn().get(0));      // where the location's kept: "System Registry"
-        out.put("registryKey", location.rememberedIn().get(1));   // and its key (or file)
         Path next = saved == null ? now : Path.of(saved).toAbsolutePath().normalize();
-        out.put("next", next == null || next.equals(now) ? null : next.toString());
-        out.put("suggested", Path.of(System.getProperty("user.home"), "Documents", app.folder(), app.dbFile()).toString());
-        return out;
+        String modified = now == null ? null : modified(now);
+        return new SettingsApi.StorageStatus(
+                now == null ? null : now.toString(),                 // null: in memory, nothing saved to a file yet
+                now == null ? -1 : size(now),
+                modified,
+                saved != null,
+                location.rememberedIn().get(0),                      // where the location's kept: "System Registry"
+                location.rememberedIn().get(1),                      // and its key (or file)
+                next == null || next.equals(now) ? null : next.toString(),
+                Path.of(System.getProperty("user.home"), "Documents", app.folder(), app.dbFile()).toString());
     }
 
     private ApplicationEventPublisher events;   // Clear Data: tells the live data to forget
@@ -85,12 +84,12 @@ public class StorageService {
      * Clear Data: empties everything but the settings, keys, call counts and what the app keeps (Store.clearData; no
      * backup copy), and tells whatever keeps data in memory (Store.DataCleared). Returns the status.
      */
-    public Map<String, Object> clear() {
+    public SettingsApi.StorageStatus clear() {
         store.clearData();
         if (events != null) {
             events.publishEvent(new Store.DataCleared(null));
         }
-        return new LinkedHashMap<>(status());
+        return status();
     }
 
     /**
@@ -98,7 +97,7 @@ public class StorageService {
      * there and the app carries on in it now. An existing database: used as it is from the next start.
      * Returns {file, copied, existing, restart}.
      */
-    public Map<String, Object> choose(String to) {
+    public SettingsApi.Chosen choose(String to) {
         if (to == null || to.isBlank()) {
             throw new IllegalArgumentException("Type the full path of the database file, ending in .db.");
         }
@@ -136,21 +135,15 @@ public class StorageService {
         if (copied || openNow) {
             store.switchTo(target);   // (copied: the same data, so the app carries on in it with no restart)
         }
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("file", target.toString());
-        out.put("copied", copied);
-        out.put("existing", existing);
-        out.put("restart", existing && !openNow);
-        out.put("opened", openNow);
-        out.put("old", copied && now != null ? now.toString() : null);
-        return out;
+        return new SettingsApi.Chosen(target.toString(), copied, existing, existing && !openNow, openNow,
+                copied && now != null ? now.toString() : null);
     }
 
     /**
      * Delete Local Storage: a blank restart, as if the app had just been downloaded. The database file is removed and
      * its location forgotten (the registry entry), so Setup asks again: keys, settings and data all go. Can't be undone.
      */
-    public Map<String, Object> delete() {
+    public SettingsApi.StorageStatus delete() {
         store.wipe();
         location.forget();
         return status();
@@ -161,9 +154,9 @@ public class StorageService {
      * The quick places to keep the data, for Storage's choices: Documents (recommended), and OneDrive if this computer
      * has it (synced, so it's backed up). Each: {name, file (the .db's full path), exists (already a database there)}.
      */
-    public List<Map<String, Object>> places() {
+    public List<SettingsApi.Place> places() {
         Path home = Path.of(System.getProperty("user.home"));
-        List<Map<String, Object>> out = new ArrayList<>();
+        List<SettingsApi.Place> out = new ArrayList<>();
         place(out, "Documents", home.resolve("Documents"), true, app);
         String od = System.getenv("OneDrive");
         Path oneDrive = od != null && !od.isBlank() ? Path.of(od) : home.resolve("OneDrive");
@@ -177,7 +170,7 @@ public class StorageService {
         return Files.isDirectory(docs) ? docs : oneDrive;
     }
 
-    private static void place(List<Map<String, Object>> out, String name, Path base, boolean always, AppInfo app) {
+    private static void place(List<SettingsApi.Place> out, String name, Path base, boolean always, AppInfo app) {
         if (!always && !Files.isDirectory(base)) {
             return;   // (no OneDrive on this computer)
         }
@@ -185,11 +178,7 @@ public class StorageService {
             base = oneDriveBase(base);   // OneDrive\Documents\<the app>
         }
         Path file = base.resolve(app.folder()).resolve(app.dbFile());
-        Map<String, Object> p = new LinkedHashMap<>();
-        p.put("name", name);
-        p.put("file", file.toString());
-        p.put("exists", Files.isRegularFile(file));
-        out.add(p);
+        out.add(new SettingsApi.Place(name, file.toString(), Files.isRegularFile(file)));
     }
 
     /**
@@ -197,7 +186,7 @@ public class StorageService {
      * parent, and this computer's drives. {@code dir} blank: the home folder. The app only listens on this computer
      * (127.0.0.1), so only you can see these.
      */
-    public Map<String, Object> folders(String dir) {
+    public SettingsApi.Folders folders(String dir) {
         Path d = dir == null || dir.isBlank() ? Path.of(System.getProperty("user.home")) : Path.of(dir.trim()).toAbsolutePath().normalize();
         if (!Files.isDirectory(d)) {
             throw new IllegalArgumentException("That folder doesn't exist: " + d);
@@ -224,18 +213,12 @@ public class StorageService {
         }
         folders.sort(String.CASE_INSENSITIVE_ORDER);
         files.sort(String.CASE_INSENSITIVE_ORDER);
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("dir", d.toString());
-        out.put("parent", d.getParent() == null ? null : d.getParent().toString());
-        out.put("folders", folders);
-        out.put("files", files);
         List<String> roots = new ArrayList<>();
         for (File r : File.listRoots()) {
             roots.add(r.getPath());
         }
-        out.put("roots", roots);
-        out.put("home", System.getProperty("user.home"));
-        return out;
+        return new SettingsApi.Folders(d.toString(), d.getParent() == null ? null : d.getParent().toString(), folders, files,
+                roots, System.getProperty("user.home"));
     }
 
     /** New folder (the folder browser): {@code name} made in {@code dir}; returns its path. */

@@ -7,7 +7,6 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 import java.util.prefs.Preferences;
 
 import org.junit.jupiter.api.AfterEach;
@@ -16,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import io.github.freid001.localapp.repository.StorageLocation;
+import io.github.freid001.localapp.model.SettingsApi;
 import io.github.freid001.localapp.repository.Store;
 import io.github.freid001.localapp.support.TestApp;
 
@@ -44,13 +44,15 @@ class StorageServiceTest {
 
     @Test
     void nothingIsChosenAtFirst() {
-        Map<String, Object> st = storage.status();
-        assertThat(st.get("file")).isEqualTo(tmp.resolve("test.db").toAbsolutePath().normalize().toString());
-        assertThat(st).containsEntry("chosen", false).containsEntry("registry", "System Registry").containsEntry("next", null);
-        assertThat((String) st.get("registryKey")).isNotBlank();
-        assertThat((long) st.get("size")).isPositive();
-        assertThat((String) st.get("suggested")).endsWith("Test App" + File.separator + "test-app.db");
-        storage.choose(st.get("file").toString());   // Keep it here
+        SettingsApi.StorageStatus st = storage.status();
+        assertThat(st.file()).isEqualTo(tmp.resolve("test.db").toAbsolutePath().normalize().toString());
+        assertThat(st.chosen()).isFalse();
+        assertThat(st.registry()).isEqualTo("System Registry");
+        assertThat(st.next()).isNull();
+        assertThat(st.registryKey()).isNotBlank();
+        assertThat(st.size()).isPositive();
+        assertThat(st.suggested()).endsWith("Test App" + File.separator + "test-app.db");
+        storage.choose(st.file());   // Keep it here
         assertThat(storage.chosen()).isTrue();
     }
 
@@ -60,7 +62,9 @@ class StorageServiceTest {
         settings.setTheme("purple");
         Path target = tmp.resolve("elsewhere").resolve("mine.db");
 
-        assertThat(storage.choose(target.toString())).containsEntry("copied", true).containsEntry("restart", false);
+        SettingsApi.Chosen moved = storage.choose(target.toString());
+        assertThat(moved.copied()).isTrue();
+        assertThat(moved.restart()).isFalse();
 
         assertThat(store.file()).isEqualTo(target);   // carrying on in the new file
         settings.setTheme("yellow");
@@ -79,9 +83,11 @@ class StorageServiceTest {
         try (Store s = new Store(other)) {
             TestApp.settings(s).setTheme("yellow");
         }
-        assertThat(storage.choose(other.toString())).containsEntry("copied", false).containsEntry("existing", true)
-                .containsEntry("restart", true);
-        assertThat(storage.status().get("next")).isEqualTo(other.toAbsolutePath().normalize().toString());
+        SettingsApi.Chosen picked = storage.choose(other.toString());
+        assertThat(picked.copied()).isFalse();
+        assertThat(picked.existing()).isTrue();
+        assertThat(picked.restart()).isTrue();
+        assertThat(storage.status().next()).isEqualTo(other.toAbsolutePath().normalize().toString());
         try (Store s = new Store(other)) {   // not overwritten
             assertThat(TestApp.settings(s).theme().key()).isEqualTo("yellow");
         }
@@ -95,8 +101,11 @@ class StorageServiceTest {
         }
         try (Store memory = new Store((Path) null)) {
             StorageService s = new StorageService(memory, location, TestApp.APP);
-            assertThat(s.status()).containsEntry("file", null).containsEntry("chosen", false);
-            assertThat(s.choose(old.toString())).containsEntry("opened", true).containsEntry("restart", false);
+            assertThat(s.status().file()).isNull();
+            assertThat(s.status().chosen()).isFalse();
+            SettingsApi.Chosen opened = s.choose(old.toString());
+            assertThat(opened.opened()).isTrue();
+            assertThat(opened.restart()).isFalse();
             assertThat(memory.file()).isEqualTo(old.toAbsolutePath().normalize());
             assertThat(TestApp.settings(memory).theme().key()).isEqualTo("purple");
         }
@@ -130,9 +139,10 @@ class StorageServiceTest {
 
     @Test
     void thePlacesAreTheAppsFolderInDocumentsAndOneDrivesDocuments() throws Exception {
-        Map<String, Object> docs = storage.places().get(0);
-        assertThat(docs).containsEntry("name", "Documents").containsEntry("exists", false);
-        assertThat((String) docs.get("file")).endsWith("Documents" + File.separator + "Test App" + File.separator + "test-app.db");
+        SettingsApi.Place docs = storage.places().get(0);
+        assertThat(docs.name()).isEqualTo("Documents");
+        assertThat(docs.exists()).isFalse();
+        assertThat(docs.file()).endsWith("Documents" + File.separator + "Test App" + File.separator + "test-app.db");
         Path od = tmp.resolve("OneDrive");
         Files.createDirectories(od);
         assertThat(StorageService.oneDriveBase(od)).isEqualTo(od);
@@ -147,10 +157,10 @@ class StorageServiceTest {
         Files.createDirectories(dir.resolve(".hidden"));
         Files.writeString(dir.resolve("old.db"), "");
         Files.writeString(dir.resolve("notes.txt"), "");
-        Map<String, Object> f = storage.folders(dir.toString());
-        assertThat(f.get("folders")).isEqualTo(List.of("Bets"));
-        assertThat(f.get("files")).isEqualTo(List.of("old.db"));
-        assertThat(f.get("parent")).isEqualTo(dir.toAbsolutePath().normalize().getParent().toString());
+        SettingsApi.Folders f = storage.folders(dir.toString());
+        assertThat(f.folders()).isEqualTo(List.of("Bets"));
+        assertThat(f.files()).isEqualTo(List.of("old.db"));
+        assertThat(f.parent()).isEqualTo(dir.toAbsolutePath().normalize().getParent().toString());
         assertThat(storage.newFolder(dir.toString(), "Mine")).endsWith("Mine");
         assertThat(Files.isDirectory(dir.resolve("Mine"))).isTrue();
         assertThatThrownBy(() -> storage.newFolder(dir.toString(), "a/b")).isInstanceOf(IllegalArgumentException.class);

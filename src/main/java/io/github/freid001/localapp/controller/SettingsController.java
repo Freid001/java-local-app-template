@@ -90,7 +90,7 @@ public class SettingsController {
     public Map<String, Object> get() {
         // (a map: the app adds its own parts to it, SettingsValues)
         List<SettingsApi.KeyStatus> list = new ArrayList<>();
-        keys.all().forEach(k -> list.add(SettingsApi.KeyStatus.of(keys.status(k.name()))));
+        keys.all().forEach(k -> list.add(keys.status(k.name())));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("keys", list);
         out.put("ready", setup.ready());
@@ -119,7 +119,7 @@ public class SettingsController {
         } else {
             keys.set(name, key);   // removed
         }
-        return new SettingsApi.KeySaved(SettingsApi.KeyStatus.of(keys.status(name)), setup.ready());
+        return new SettingsApi.KeySaved(keys.status(name), setup.ready());
     }
 
     @Operation(summary = "Check a saved API key works", description = "One cheap call to the API with the saved key: whether it works, why not, and the calls or credits left if the API says.", parameters = {@Parameter(name = "name", description = "The API", example = "odds-api")})
@@ -167,7 +167,7 @@ public class SettingsController {
     @GetMapping("/api/settings/storage")
     @ResponseBody
     public SettingsApi.StorageStatus storage() {
-        return SettingsApi.StorageStatus.of(storage.status());
+        return storage.status();
     }
 
     /** Keep everything in this .db file ({"path": "..."}): a new one gets a copy of the data and is used now. */
@@ -175,12 +175,12 @@ public class SettingsController {
     @PostMapping("/api/settings/storage")
     @ResponseBody
     public SettingsApi.Moved moveStorage(@RequestBody SettingsApi.NewPlace body) {
-        Map<String, Object> chose = storage.choose(body == null ? null : body.path());
-        if (Boolean.TRUE.equals(chose.get("opened"))) {
+        SettingsApi.Chosen chose = storage.choose(body == null ? null : body.path());
+        if (chose.opened()) {
             settings.reread();   // an existing database opened now: its theme, keys... from it
             settings.saveDefaultsIfNew();
         }
-        return SettingsApi.Moved.of(chose, SettingsApi.StorageStatus.of(storage.status()), setup.ready());
+        return SettingsApi.Moved.of(chose, storage.status(), setup.ready());
     }
 
     /** Clear Data: empties the data now, but not the settings, keys or what the app keeps. */
@@ -188,7 +188,7 @@ public class SettingsController {
     @PostMapping("/api/settings/storage/clear")
     @ResponseBody
     public SettingsApi.StorageStatus clearData() {
-        return SettingsApi.StorageStatus.of(storage.clear());
+        return storage.clear();
     }
 
     /** Delete Local Storage: everything goes (the page asks first); Setup again. */
@@ -196,10 +196,10 @@ public class SettingsController {
     @PostMapping("/api/settings/storage/delete")
     @ResponseBody
     public SettingsApi.Deleted deleteStorage() {
-        Map<String, Object> st = storage.delete();
+        SettingsApi.StorageStatus st = storage.delete();
         settings.reread();
         settings.saveDefaultsIfNew();   // the empty database gets the defaults
-        return new SettingsApi.Deleted(SettingsApi.StorageStatus.of(st), setup.ready());
+        return new SettingsApi.Deleted(st, setup.ready());
     }
 
     /** Setup's quick places: Documents (recommended) and OneDrive (if this computer has it). */
@@ -207,7 +207,7 @@ public class SettingsController {
     @GetMapping("/api/settings/storage/places")
     @ResponseBody
     public SettingsApi.Places storagePlaces() {
-        return new SettingsApi.Places(storage.places().stream().map(SettingsApi.Place::of).toList());
+        return new SettingsApi.Places(storage.places());
     }
 
     /** The in-app folder browser: a folder's subfolders and .db files ({@code dir} blank: home). */
@@ -215,7 +215,7 @@ public class SettingsController {
     @GetMapping("/api/settings/storage/folders")
     @ResponseBody
     public SettingsApi.Folders storageFolders(@RequestParam(defaultValue = "") String dir) {
-        return SettingsApi.Folders.of(storage.folders(dir));
+        return storage.folders(dir);
     }
 
     /** The folder browser's New Folder. */

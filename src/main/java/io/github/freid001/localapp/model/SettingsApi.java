@@ -1,7 +1,6 @@
 package io.github.freid001.localapp.model;
 
 import java.util.List;
-import java.util.Map;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 
@@ -33,12 +32,6 @@ public final class SettingsApi {
             String plansUrl,
             @Schema(description = "What checking the key costs", example = "Free") String checkCost) {
 
-        @SuppressWarnings("unchecked")
-        public static KeyStatus of(Map<String, Object> m) {
-            return new KeyStatus((String) m.get("name"), (String) m.get("label"), (String) m.get("getKey"),
-                    Boolean.TRUE.equals(m.get("set")), (String) m.get("key"), (String) m.get("ending"), (String) m.get("preview"),
-                    (List<String>) m.get("uses"), (List<String>) m.get("plans"), (String) m.get("plansUrl"), (String) m.get("checkCost"));
-        }
     }
 
     @Schema(description = "A key saved (or removed), and whether the app is set up now")
@@ -78,15 +71,14 @@ public final class SettingsApi {
             @Schema(description = "The file used from the next start, if it's different") String next,
             @Schema(description = "The suggested place for a new one") String suggested) {
 
-        public static StorageStatus of(Map<String, Object> m) {
-            return new StorageStatus((String) m.get("file"), ((Number) m.get("size")).longValue(), text(m.get("modified")),
-                    Boolean.TRUE.equals(m.get("chosen")), text(m.get("registry")), text(m.get("registryKey")), (String) m.get("next"),
-                    (String) m.get("suggested"));
-        }
     }
 
     @Schema(description = "A .db file to keep the data in")
     public record NewPlace(@Schema(example = "C:\\Users\\me\\Documents\\My App\\my-app.db") String path) {
+    }
+
+    /** What choosing a file did (StorageService.choose): the file, and whether it was copied, existing or opened. */
+    public record Chosen(String file, boolean copied, boolean existing, boolean restart, boolean opened, String old) {
     }
 
     @Schema(description = "The data moved to (or opened from) a file; then where it's kept now")
@@ -99,10 +91,8 @@ public final class SettingsApi {
             @JsonUnwrapped StorageStatus status,
             boolean ready) {
 
-        public static Moved of(Map<String, Object> chose, StorageStatus status, boolean ready) {
-            return new Moved(Boolean.TRUE.equals(chose.get("copied")), Boolean.TRUE.equals(chose.get("existing")),
-                    Boolean.TRUE.equals(chose.get("restart")), Boolean.TRUE.equals(chose.get("opened")), (String) chose.get("old"),
-                    status, ready);
+        public static Moved of(Chosen chose, StorageStatus status, boolean ready) {
+            return new Moved(chose.copied(), chose.existing(), chose.restart(), chose.opened(), chose.old(), status, ready);
         }
     }
 
@@ -113,9 +103,6 @@ public final class SettingsApi {
     @Schema(description = "A suggested place for the data")
     public record Place(@Schema(example = "Documents") String name, String file, @Schema(description = "A file's there already") boolean exists) {
 
-        public static Place of(Map<String, Object> m) {
-            return new Place((String) m.get("name"), (String) m.get("file"), Boolean.TRUE.equals(m.get("exists")));
-        }
     }
 
     public record Places(List<Place> places) {
@@ -126,11 +113,6 @@ public final class SettingsApi {
                           @Schema(description = "Its .db files") List<String> files, @Schema(description = "The drives") List<String> roots,
                           @Schema(description = "Your home folder") String home) {
 
-        @SuppressWarnings("unchecked")
-        public static Folders of(Map<String, Object> m) {
-            return new Folders((String) m.get("dir"), (String) m.get("parent"), (List<String>) m.get("folders"),
-                    (List<String>) m.get("files"), (List<String>) m.get("roots"), (String) m.get("home"));
-        }
     }
 
     public record NewFolder(@Schema(description = "The new folder") String dir) {
@@ -144,7 +126,4 @@ public final class SettingsApi {
                                           example = "2") Object value) {
     }
 
-    private static String text(Object o) {
-        return o == null ? null : String.valueOf(o);
-    }
 }
