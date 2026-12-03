@@ -11,8 +11,8 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.web.bind.annotation.GetMapping;
 
 import io.github.freid001.localapp.LocalAppAutoConfiguration;
-import io.github.freid001.localapp.web.GalleryController;
-import io.github.freid001.localapp.web.NavItem;
+import io.github.freid001.localapp.controller.GalleryController;
+import io.github.freid001.localapp.model.NavItem;
 
 /**
  * The Templates and Components pages: the template's own (in every app built on it, hidden: not in its menu, reached

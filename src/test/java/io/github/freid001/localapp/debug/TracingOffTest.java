@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
+import io.github.freid001.localapp.config.DebugProperties;
 
 /** local-app.debug.tracing: false: nothing's traced (no trace, so no Server-Timing header and no log line). */
 class TracingOffTest {

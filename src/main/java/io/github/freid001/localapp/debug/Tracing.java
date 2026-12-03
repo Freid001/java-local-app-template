@@ -25,6 +25,7 @@ import io.micrometer.observation.ObservationRegistry;
 import io.micrometer.observation.ObservationView;
 
 import jakarta.servlet.http.HttpServletRequest;
+import io.github.freid001.localapp.config.DebugProperties;
 
 /**
  * The trace, on Spring's Micrometer Observation (spring-boot-starter-actuator). Spring observes each request

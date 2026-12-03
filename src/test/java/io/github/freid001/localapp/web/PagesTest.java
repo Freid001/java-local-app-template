@@ -27,8 +27,11 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.bind.annotation.GetMapping;
 
-import io.github.freid001.localapp.settings.ApiKey;
-import io.github.freid001.localapp.settings.AppSetting;
+import io.github.freid001.localapp.model.ApiKey;
+import io.github.freid001.localapp.model.AppSetting;
+import io.github.freid001.localapp.model.NavItem;
+import io.github.freid001.localapp.model.UiSlot;
+import io.github.freid001.localapp.support.TestApp;
 
 /**
  * The whole template in a running app with pieces of its own (an API key, a nav link, a General row, a Setup step,

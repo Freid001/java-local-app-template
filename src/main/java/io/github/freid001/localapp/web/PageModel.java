@@ -13,10 +13,11 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
 import io.github.freid001.localapp.AppInfo;
-import io.github.freid001.localapp.debug.DebugProperties;
-import io.github.freid001.localapp.settings.ApiKeys;
-import io.github.freid001.localapp.settings.Settings;
-import io.github.freid001.localapp.settings.SetupState;
+import io.github.freid001.localapp.config.DebugProperties;
+import io.github.freid001.localapp.service.ApiKeys;
+import io.github.freid001.localapp.service.Settings;
+import io.github.freid001.localapp.service.SetupState;
+import io.github.freid001.localapp.model.NavItem;
 
 /**
  * What every page's head and top bar need: the app (name...), the theme picked (its colours), whether it's set up

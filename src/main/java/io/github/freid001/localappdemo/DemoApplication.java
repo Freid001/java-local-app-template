@@ -6,9 +6,9 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 
 import io.github.freid001.localapp.LocalApp;
-import io.github.freid001.localapp.settings.AppSetting;
-import io.github.freid001.localapp.web.GalleryController;
-import io.github.freid001.localapp.web.NavItem;
+import io.github.freid001.localapp.model.AppSetting;
+import io.github.freid001.localapp.controller.GalleryController;
+import io.github.freid001.localapp.model.NavItem;
 
 /**
  * The template on its own (mvn spring-boot:run): Setup, Settings, Components and Templates (every building block). A new app copies

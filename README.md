@@ -206,11 +206,14 @@ node --test src/test/js/       # the scripts, in a small fake browser (no npm in
 ```
 src/main/java/io/github/freid001/localapp/
   LocalApp, AppInfo            starting the app; who it is (application.yaml's local-app)
-  store/                       Store (the SQLite file), AppSchema (an app's tables), StorageLocation (the registry)
-  settings/                    Settings, Theme, ApiKey(s), StorageService, SetupState, SettingsController
-  web/                         NavItem, UiSlot, PageModel (every page's model), SetupGate, HomeController
-  desktop/                     DesktopMode (browser, icon by the clock, log file)
-  json/, dev/                  JSON helpers; "Restart needed" while developing
+  config/                      DebugProperties (local-app.debug: tools, tracing)
+  controller/                  Home, Gallery, Settings, AppSettings, AppStatus: the pages and /api endpoints
+  service/                     Settings, ApiKeys, StorageService, SetupState, AppSettings
+  repository/                  Store (the SQLite file, Flyway), SettingsRepository, AppSchema, StorageLocation
+  model/                       SettingsApi (JSON answers), Theme, ApiKey, AppSetting, NavItem, UiSlot
+  web/                         PageModel (every page's model), SetupGate, ApiErrors, UiSlots
+  debug/                       Tracing, ServerTiming, ApiCalls, ApiDocs (only when local-app.debug.tools is on)
+  desktop/, json/              DesktopMode (browser, icon by the clock, log file); JSON helpers
 src/main/java/io/github/freid001/localappdemo/   the template on its own (mvn spring-boot:run)
 src/main/resources/templates/core/, static/core/  its pages, styles, scripts and Bootstrap
 ```

@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
+import io.github.freid001.localapp.model.UiSlot;
 
 /** The app's UiSlot beans, by slot (the pages read them as ${slots.in('generalRows')}). */
 @Component("slots")
