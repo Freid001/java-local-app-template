@@ -163,4 +163,14 @@ store.refreshedAt("notes-sync");          // Optional<Instant>
 store.saveUsage("weather-api", Map.of("remaining", "940", "limit", "1000"));
 ```
 
+**Booleans and times:** SQLite has no boolean or time types, so `Sql.values(...)` stores them one way, the way
+`Store` keeps its own: `true` / `false` as `1` / `0`, an `Instant` as ISO-8601 text in UTC. `Sql.map` turns a row
+reader into a `RowMapper`, and `Sql.first` gives a query's first row, if any:
+
+```java
+db.sql("UPDATE notes SET pinned = ?, saved_at = ? WHERE id = ?").params(Sql.values(true, Instant.now(), id)).update();
+Optional<String> title = Sql.first(db.sql("SELECT title FROM notes WHERE id = ?").params(Sql.values(id))
+        .query(Sql.map(rs -> rs.getString(1))).list());
+```
+
 The older `store.update / query / first` helpers are **internal since 0.2.0** (they were deprecated in 0.1.0): `Store` uses them for its own tables only. An app runs all its SQL in repositories with `JdbcClient`.

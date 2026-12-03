@@ -43,7 +43,7 @@ If the template and your apps sit side by side under one folder with an aggregat
 <parent>
   <groupId>io.github.clockworkcastle</groupId>
   <artifactId>quartermaster-parent</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0-SNAPSHOT</version>
   <relativePath />
 </parent>
 <artifactId>my-app</artifactId>

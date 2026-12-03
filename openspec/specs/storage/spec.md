@@ -59,3 +59,12 @@ Checked by: `StoreTest`, `SettingsControllerTest`
 #### Scenario: Clear
 - **WHEN** Clear Data runs in an app that keeps `favourites`
 - **THEN** games are empty, favourites and the API key remain, and caches hear DataCleared
+
+### Requirement: Booleans and times stored one way
+SQL run with `JdbcClient` SHALL be able to store values as `Store` does, through `Sql.values`: `true` / `false` as `1` / `0`, an `Instant` as ISO-8601 text in UTC, everything else as given.
+
+Checked by: `SqlTest`
+
+#### Scenario: A pinned note saved now
+- **WHEN** a repository saves `Sql.values(true, Instant.parse("2026-12-03T18:00:00Z"))`
+- **THEN** the row holds `1` and `"2026-12-03T18:00:00Z"`

@@ -411,19 +411,12 @@ public class Store implements AutoCloseable {
     // apps run their SQL in repositories with JdbcClient)
 
     /**
-     * Reads one row of a query result.
-     */
-    interface Row<T> {
-        T read(ResultSet rs) throws SQLException;
-    }
-
-    /**
      * INSERT / UPDATE / DELETE with ? parameters; returns the rows changed.
      */
     int update(String sql, Object... args) {
         long t0 = System.nanoTime();
         try {
-            return connected(() -> jdbc.update(sql, values(args)));
+            return connected(() -> jdbc.update(sql, Sql.values(args)));
         } finally {
             ApiCalls.db(sql, true, System.nanoTime() - t0);   // the trace: which tables, how long (names only: Tracing)
         }
@@ -432,10 +425,10 @@ public class Store implements AutoCloseable {
     /**
      * SELECT with ? parameters.
      */
-    <T> List<T> query(String sql, Row<T> row, Object... args) {
+    <T> List<T> query(String sql, Sql.Row<T> row, Object... args) {
         long t0 = System.nanoTime();
         try {
-            return connected(() -> jdbc.query(sql, (rs, i) -> row.read(rs), values(args)));
+            return connected(() -> jdbc.query(sql, Sql.map(row), Sql.values(args)));
         } finally {
             ApiCalls.db(sql, false, System.nanoTime() - t0);   // the trace: which tables, how long (names only: Tracing)
         }
@@ -444,9 +437,8 @@ public class Store implements AutoCloseable {
     /**
      * The first row of a SELECT, if any (a null value counts as none).
      */
-    <T> Optional<T> first(String sql, Row<T> row, Object... args) {
-        List<T> rows = query(sql, row, args);
-        return rows.isEmpty() ? Optional.empty() : Optional.ofNullable(rows.get(0));
+    <T> Optional<T> first(String sql, Sql.Row<T> row, Object... args) {
+        return Sql.first(query(sql, row, args));
     }
 
     /** Runs {@code work} as one transaction: all of it is saved, or none of it if it fails. Can be nested. */
@@ -482,15 +474,6 @@ public class Store implements AutoCloseable {
         if (thrown[0] != null) {
             Exception e = (Exception) thrown[0];
             throw e instanceof SQLException q ? failed(q) : new IllegalStateException(e.getMessage(), e);
-        }
-        return out;
-    }
-
-    private static Object[] values(Object... args) {
-        Object[] out = new Object[args.length];
-        for (int i = 0; i < args.length; i++) {
-            Object a = args[i];
-            out[i] = a instanceof Boolean b ? (b ? 1 : 0) : a instanceof Instant t ? t.toString() : a;   // times: ISO-8601 UTC
         }
         return out;
     }

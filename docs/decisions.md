@@ -136,7 +136,9 @@ inside Quartermaster, each in its own package with its own tests and as few link
 move to their own library only when people who don't use Quartermaster have a real use for them.
 **Why:** our own code has to be maintained (upgrades, bugs, security) and nobody else has tested it; a library
 worth publishing is one we've proved in our own apps first.
-**Applied:** Store's SQL helpers were made internal in favour of `JdbcClient` (0.2.0). Genuine pieces: the local
+**Applied:** Store's SQL helpers were made internal in favour of `JdbcClient` (0.2.0). `Sql` (booleans and times
+stored one way) moved here from the betting app in 0.3.0: the same code was already in two places, `Store` and the
+app, and every SQLite app needs it. Genuine pieces: the local
 SQLite file with backup and copy, settings with keys kept out of files. Also genuine: the
 UI kit (`UI`, `Cards`, `Footers`, plain JavaScript): ready-made cards with loading, refresh, tabs and usage footers,
 where the alternatives (React, Vue) need a build step and npm. Library ideas checked against this (Steward, Sommelier) are in the notes doc.
