@@ -54,8 +54,11 @@ public final class LocalApp {
         }
     }
 
-    /** Spring's settings for a local app, under the app's own (its application.yaml or command line win). */
-    static Map<String, Object> springDefaults(Map<String, Object> defaults) {
+    /**
+     * Spring's settings for a local app, under the app's own (its application.yaml or command line win). Public for
+     * tests that start the app with {@code @SpringBootTest} instead of {@link #run}, so they get the same settings.
+     */
+    public static Map<String, Object> springDefaults(Map<String, Object> defaults) {
         Map<String, Object> props = new LinkedHashMap<>(defaults);
         props.putIfAbsent("server.address", "127.0.0.1");   // only this computer can open it
         props.putIfAbsent("server.port", AppInfo.DEFAULT_PORT);

@@ -7,6 +7,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
+import java.util.Map;
 import java.util.UUID;
 import java.util.prefs.Preferences;
 
@@ -18,6 +19,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+
+import io.github.clockworkcastle.quartermaster.LocalApp;
 
 /**
  * local-app.debug.tools: false (a deployed app): the debug tools aren't there at all, not just hidden: no trace
@@ -36,6 +39,12 @@ class DebugToolsOffTest {
         r.add("local-app.id", () -> ID);
         r.add("local-app.debug.tools", () -> "false");
         r.add("store.file", () -> file);
+        // as LocalApp.run would: its springdoc defaults (the API docs follow local-app.debug.tools)
+        LocalApp.springDefaults(Map.of()).forEach((key, value) -> {
+            if (key.startsWith("springdoc.")) {
+                r.add(key, () -> value);
+            }
+        });
     }
 
     @AfterAll
