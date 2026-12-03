@@ -131,7 +131,9 @@ pass all four:
 4. **The README names the exit:** "if you outgrow this, switch to X".
 
 **How code gets there (rule of three):** write it in the app first; copy it into a second app when one needs it;
-extract it into Quartermaster or its own library on the third use, or when the copies drift.
+extract it into Quartermaster or its own library on the third use, or when the copies drift. Shared pieces start
+inside Quartermaster, each in its own package with its own tests and as few links to the rest as it can manage, and
+move to their own library only when people who don't use Quartermaster have a real use for them.
 **Why:** our own code has to be maintained (upgrades, bugs, security) and nobody else has tested it; a library
 worth publishing is one we've proved in our own apps first.
 **Applied:** Store's SQL helpers were made internal in favour of `JdbcClient` (0.2.0). Genuine pieces: the local
