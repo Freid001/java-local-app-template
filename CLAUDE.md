@@ -71,12 +71,12 @@ io.github.freid001.localapp
    `git -c user.name=freid001 -c user.email=freid001@users.noreply.github.com commit`.
    Never use a work identity.
 4. **Push only when asked.**
-5. Update `docs/` when behaviour changes. Add to `docs/decisions.md` when something is decided, and to `docs/spec.md`
-   when a requirement changes.
+5. Update `docs/` when behaviour changes. Add to `docs/decisions.md` when something is decided. Change the feature's
+   file in `specs/` when a requirement changes, in the same commit as the code. A new feature gets its spec file first.
 6. Don't call external APIs unless asked (they cost the user's allowance).
 
 ## Where things are
 
 - How to use it: `README.md` → `docs/`.
-- What it must do: `docs/spec.md`.
+- What it must do: `specs/` (one file per feature).
 - Why it's like this: `docs/decisions.md`.

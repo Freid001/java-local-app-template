@@ -105,8 +105,8 @@ SQLite code.
 they're per user or shared, and settings and keys must always be read through the template's services.
 
 ### D18. Docs: usage in docs/, rules in CLAUDE.md, a spec and this log (3 Dec 2026)
-**Decided:** `CLAUDE.md` holds the working rules, `docs/spec.md` the requirements, this file the reasons, and
-`docs/*.md` how to use it.
+**Decided:** `CLAUDE.md` holds the working rules, `specs/` the requirements (one file per feature, written as-built
+for what exists, and before building for what's new), this file the reasons, and `docs/*.md` how to use it.
 **Why:** an AI writes much of the code, so the rules must be written down where every session reads them.
 **Rejected for now:** a big up-front master spec, which goes stale. GitHub Spec Kit's per-feature workflow is to be
 tried on D14.
