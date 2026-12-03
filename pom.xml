@@ -12,7 +12,7 @@
   -->
   <groupId>io.github.clockworkcastle</groupId>
   <artifactId>quartermaster</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.2.0</version>
   <name>Quartermaster</name>
   <description>A template for Java apps that run locally on your own computer</description>
   <packaging>jar</packaging>

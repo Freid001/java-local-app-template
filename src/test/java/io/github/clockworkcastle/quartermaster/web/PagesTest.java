@@ -137,6 +137,9 @@ class PagesTest {
                 .contains("Setup</a>").doesNotContain(">Notes</a>");                           // no menu yet
         assertThat(get("/core/js/settings.js").statusCode()).isEqualTo(200);
         assertThat(get("/core/vendor/bootstrap/bootstrap.min.css").statusCode()).isEqualTo(200);
+        // the API docs open before Setup too (an app's test saves them from a fresh start), the .yaml as well
+        assertThat(get("/v3/api-docs").statusCode()).isEqualTo(200);
+        assertThat(get("/v3/api-docs.yaml").statusCode()).isEqualTo(200);
     }
 
     @Test

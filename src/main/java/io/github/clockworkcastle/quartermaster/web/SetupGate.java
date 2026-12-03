@@ -13,7 +13,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Until the app is set up, its pages go to Setup. Setup and Settings themselves, the data endpoints (/api/...),
- * error pages and files (scripts, styles) are left alone.
+ * the API docs (/v3/api-docs, its .yaml, Swagger UI), error pages and files (scripts, styles) are left alone.
  */
 @Configuration("localAppSetupGate")
 public class SetupGate implements WebMvcConfigurer, HandlerInterceptor {
@@ -28,7 +28,7 @@ public class SetupGate implements WebMvcConfigurer, HandlerInterceptor {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(this).addPathPatterns("/**")
                 .excludePathPatterns("/", "/setup", "/settings", "/api/**", "/error", "/core/**",
-                        "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html");
+                        "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml", "/swagger-ui/**", "/swagger-ui.html");
     }
 
     @Override
