@@ -53,6 +53,7 @@ public class NotesApplication {
 | [Desktop mode and packaging](docs/desktop.md) | Running from the jar, the icon by the clock, the log file, .exe and .msi |
 | [Testing](docs/testing.md) | Java and JavaScript tests, the test helpers, testing an app built on the template |
 | [Specs](openspec/specs) | What the template must do, one folder per capability (OpenSpec): requirements with WHEN/THEN scenarios and the tests that check them; work in progress in [openspec/changes](openspec/changes) |
+| [Rebuilding from the specs](docs/rebuild.md) | What to read and build in which order, what must not change, and how you know a rebuild is right |
 | [Decisions](docs/decisions.md) | Why it's like this: each decision, its reason, and what was rejected |
 
 Working on the template (including with an AI assistant)? Start with [CLAUDE.md](CLAUDE.md): the rules every change follows.
