@@ -102,4 +102,13 @@ class AppSettingsTest {
         assertThat(list.get(1)).containsEntry("value", "5").containsEntry("options", List.of(List.of("1", "1'"), List.of("5", "5'"), List.of("0", "Off")));
         assertThat(list.get(2)).containsEntry("value", List.of("mon", "wed")).containsEntry("general", false);
     }
+
+    @Test
+    void aChangeIsAnnouncedSoWhateverKeepsItInMemoryCanUpdate() {
+        List<Object> heard = new java.util.ArrayList<>();
+        app.setEvents(heard::add);
+        app.change("refresh", "1");
+        assertThat(heard).containsExactly(new AppSettings.Changed("refresh"));
+        assertThat(app.choice("refresh")).isEqualTo("1");
+    }
 }

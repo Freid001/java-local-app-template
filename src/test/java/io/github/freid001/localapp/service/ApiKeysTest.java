@@ -93,4 +93,12 @@ class ApiKeysTest {
         assertThat(k.saveChecked("x", "abcdefgh1234")).isEqualTo(ApiKey.Check.fails("down"));
         assertThat(k.key("x")).isEmpty();
     }
+
+    @Test
+    void aNewKeyIsUsedAtOnceWithNoRestart() {
+        keys.set("odds-api", "first-key-1234");
+        assertThat(keys.key("odds-api")).isEqualTo("first-key-1234");
+        keys.set("odds-api", "second-key-5678");   // e.g. pasted into Settings while the app runs
+        assertThat(keys.key("odds-api")).as("read on each use, not kept from the start").isEqualTo("second-key-5678");
+    }
 }

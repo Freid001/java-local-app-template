@@ -27,7 +27,7 @@ Checked by: `TracingOffTest`, `PagesTest`
 ### Requirement: Where traces go
 A request's trace SHALL go out in `Server-Timing`, and a background job's as one `Trace:` log line. Work handed to another thread (`ApiCalls.carry`) SHALL stay in its trace.
 
-Checked by: `ApiCallsTest`; carry: no test yet
+Checked by: `ApiCallsTest`
 
 #### Scenario: Request
 - **WHEN** `GET /api/notes` reads `NoteRepository.recent` in 0.4 ms

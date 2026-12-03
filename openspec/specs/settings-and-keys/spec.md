@@ -18,7 +18,7 @@ Checked by: `SettingsTest`, `PagesTest`
 ### Requirement: Settings declared in one line
 An `AppSetting` bean SHALL be saved, served in `GET /api/settings`, drawn in General (or where `.placed()` puts it), changed through `POST /api/settings/app/{key}`, and reset by Reset Default Settings. A change SHALL publish `AppSettings.Changed`.
 
-Checked by: `AppSettingsTest`, `PagesTest`; the event: no test yet
+Checked by: `AppSettingsTest`, `PagesTest`
 
 #### Scenario: Toggle
 - **WHEN** `POST /api/settings/app/sounds?value=off`
@@ -45,7 +45,7 @@ Checked by: `ApiKeysTest`, `SettingsControllerTest`
 ### Requirement: Keys stay local
 API keys SHALL be kept only in the local database as `key/<name>`, read on each use (a new key works with no restart), and SHALL NOT appear in a file, log, trace or error message.
 
-Checked by: `SettingsTest`, `ApiCallsTest`; read on each use: no test yet
+Checked by: `SettingsTest`, `ApiCallsTest`, `ApiKeysTest`
 
 #### Scenario: Traced call
 - **WHEN** an external call with `?key=abc123` is traced
@@ -54,7 +54,7 @@ Checked by: `SettingsTest`, `ApiCallsTest`; read on each use: no test yet
 ### Requirement: Calls left
 Each API's calls left (limit, remaining, reset) SHALL be recorded and shown as a usage bar.
 
-Checked by: by hand
+Checked by: `settings.test.js`, `ui.test.js` (the bar); the betting app's `GoalApiClientTest` (calls left read from each answer)
 
 #### Scenario: After a call
 - **WHEN** an answer has `X-RateLimit-Remaining: 940` of 1,000

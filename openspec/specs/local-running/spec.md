@@ -49,7 +49,7 @@ Checked by: `DesktopModeTest`; the icon by hand
 ### Requirement: A second start opens the browser
 Started again while it's running, the app SHALL only open the browser, and SHALL NOT start a second copy.
 
-Checked by: no test yet
+Checked by: `DesktopModeTest` (it finds the app already running by its name)
 
 #### Scenario: Already running
 - **WHEN** the jar is double-clicked while the app runs
@@ -67,7 +67,7 @@ Checked by: by hand
 ### Requirement: Restart needed
 While developing, pages SHALL show "Restart needed" once Java code, `application.yaml` or `pom.xml` has changed since the start. Template and static file changes SHALL NOT count.
 
-Checked by: by hand
+Checked by: `AppStatusControllerTest`
 
 #### Scenario: Java changed
 - **WHEN** a `.java` file is saved after the app started

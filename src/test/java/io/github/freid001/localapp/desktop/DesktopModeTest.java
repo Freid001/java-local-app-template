@@ -30,4 +30,26 @@ class DesktopModeTest {
     void runFromClassesItIsNotADesktopStart() {
         assertThat(DesktopMode.isDesktop(DesktopModeTest.class)).isFalse();
     }
+
+    @Test
+    void aSecondStartFindsTheAppAlreadyRunningByItsName() throws Exception {
+        com.sun.net.httpserver.HttpServer server = com.sun.net.httpserver.HttpServer.create(
+                new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", ex -> {
+            byte[] page = "<title>Sports Betting Assistant</title>".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(200, page.length);
+            ex.getResponseBody().write(page);
+            ex.close();
+        });
+        server.start();
+        int port = server.getAddress().getPort();
+        try {
+            assertThat(DesktopMode.alreadyRunning(app, port)).as("this app: just open the browser").isTrue();
+            AppInfo other = AppInfo.of(Map.of("local-app.name", "Notes"));
+            assertThat(DesktopMode.alreadyRunning(other, port)).as("another program on the port").isFalse();
+        } finally {
+            server.stop(0);
+        }
+        assertThat(DesktopMode.alreadyRunning(app, port)).as("nothing there").isFalse();
+    }
 }

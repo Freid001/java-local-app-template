@@ -159,4 +159,22 @@ class ApiCallsTest {
         assertThat(Tracing.traced(new MockHttpServletRequest("GET", "/swagger-ui/index.html"))).isFalse();
         assertThat(Tracing.traced(new MockHttpServletRequest("GET", "/football"))).isTrue();
     }
+
+    @Test
+    void workHandedToAnotherThreadWithCarryStaysInItsTrace() throws Exception {
+        Tracing t = tracing();
+        request(t, "GET", "/api/notes", null, "/api/notes", () -> {
+            Thread carried = new Thread(ApiCalls.carry(() -> ApiCalls.repository("NoteRepository.carried", 100_000)));
+            Thread plain = new Thread(() -> ApiCalls.repository("NoteRepository.plain", 100_000));
+            carried.start();
+            plain.start();
+            try {
+                carried.join();
+                plain.join();
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        assertThat(t.last.line()).contains("NoteRepository.carried").doesNotContain("NoteRepository.plain");
+    }
 }
