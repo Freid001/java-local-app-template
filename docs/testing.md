@@ -8,7 +8,7 @@ Every change comes with a test that would have caught the problem.
 
 ```
 mvn test                        # Java
-node --test src/test/js/        # the page scripts, in a small fake browser (no npm install needed)
+node --test "src/test/js/*.test.js"   # the page scripts, in a small fake browser (no npm install needed)
 ```
 
 If the template and the apps sit side by side with an aggregator `pom.xml` (and `run.cmd`), one command builds and
