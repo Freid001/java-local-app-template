@@ -163,4 +163,4 @@ store.refreshedAt("notes-sync");          // Optional<Instant>
 store.saveUsage("weather-api", Map.of("remaining", "940", "limit", "1000"));
 ```
 
-The older `store.update / query / first` helpers still work, but new code should use a repository.
+The older `store.update / query / first` helpers are **deprecated** (since 0.1.0): they still work, so existing apps build, but new code should use a repository with `JdbcClient`. They will be removed in a future major version.

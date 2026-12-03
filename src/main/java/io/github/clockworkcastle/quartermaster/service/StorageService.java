@@ -125,7 +125,7 @@ public class StorageService {
             } catch (IOException e) {
                 throw new IllegalArgumentException("Couldn't make the folder " + target.getParent() + ": " + e.getMessage());
             }
-            store.update("VACUUM INTO ?", target.toString());   // a consistent copy of the live database
+            store.copyTo(target);   // a consistent copy of the live database
             copied = true;
         }
         location.save(target.toString());
