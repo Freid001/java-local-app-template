@@ -50,7 +50,7 @@ public class NotesApplication {
 | [Debugging and tracing](docs/debugging.md) | Request tracing, Server-Timing, background jobs, external calls, Swagger UI, what's off when deployed |
 | [Desktop mode and packaging](docs/desktop.md) | Running from the jar, the icon by the clock, the log file, .exe and .msi |
 | [Testing](docs/testing.md) | Java and JavaScript tests, the test helpers, testing an app built on the template |
-| [Specs](specs/README.md) | What the template must do, one file per feature: checkable requirements, with the tests that check them |
+| [Specs](openspec/specs) | What the template must do, one folder per capability (OpenSpec): requirements with WHEN/THEN scenarios and the tests that check them; work in progress in [openspec/changes](openspec/changes) |
 | [Decisions](docs/decisions.md) | Why it's like this: each decision, its reason, and what was rejected |
 
 Working on the template (including with an AI assistant)? Start with [CLAUDE.md](CLAUDE.md): the rules every change follows.

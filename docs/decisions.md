@@ -105,8 +105,17 @@ SQLite code.
 they're per user or shared, and settings and keys must always be read through the template's services.
 
 ### D18. Docs: usage in docs/, rules in CLAUDE.md, a spec and this log (3 Dec 2026)
-**Decided:** `CLAUDE.md` holds the working rules, `specs/` the requirements (one file per feature, written as-built
+**Decided:** `CLAUDE.md` holds the working rules, the specs the requirements (one file per feature, written as-built
 for what exists, and before building for what's new), this file the reasons, and `docs/*.md` how to use it.
 **Why:** an AI writes much of the code, so the rules must be written down where every session reads them.
 **Rejected for now:** a big up-front master spec, which goes stale. GitHub Spec Kit's per-feature workflow is to be
 tried on D14.
+
+### D19. OpenSpec for specs, not GitHub Spec Kit (3 Dec 2026)
+**Decided:** specs live in `openspec/specs/<capability>/spec.md` (how it works now: SHALL requirements with WHEN/THEN
+scenarios and the tests that check them) and work in progress in `openspec/changes/<name>/`, archived into the specs
+when done.
+**Why:** the person wants specs for what's already built as well as what's coming. Spec Kit's specs describe the next
+change only (its own guide: not "a retroactive specification of every existing behavior"); OpenSpec keeps long-lived
+specs and changes apart, and is lighter.
+**Replaces:** the Spec Kit set-up and the flat `specs/*.md` files from earlier the same day.

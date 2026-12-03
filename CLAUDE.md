@@ -71,24 +71,27 @@ io.github.freid001.localapp
    `git -c user.name=freid001 -c user.email=freid001@users.noreply.github.com commit`.
    Never use a work identity.
 4. **Push only when asked.**
-5. Update `docs/` when behaviour changes. Add to `docs/decisions.md` when something is decided. Change the feature's
-   file in `specs/` when a requirement changes, in the same commit as the code. A new feature gets its spec file first.
+5. Update `docs/` when behaviour changes. Add to `docs/decisions.md` when something is decided. Change the capability's
+   spec in `openspec/specs/` when a requirement changes, in the same commit as the code. A new feature starts as an
+   OpenSpec change.
 6. Don't call external APIs unless asked (they cost the user's allowance).
 
 ## Where things are
 
 - How to use it: `README.md` → `docs/`.
-- What it must do: `specs/` (one file per feature).
+- What it must do: `openspec/specs/` (one folder per capability).
 - Why it's like this: `docs/decisions.md`.
 
-## Spec Kit (spec-driven development)
+## OpenSpec (spec-driven development)
 
-GitHub Spec Kit (v1.4.7) is installed: `.specify/` (templates, scripts, and the constitution in
-`.specify/memory/constitution.md`) and the `/speckit-*` skills in `.claude/skills/`.
+OpenSpec is set up for Claude (`openspec/`, and the `openspec-*` skills in `.claude/skills/` and `.agents/skills/`).
 
-- **New feature or behaviour change:** `/speckit-specify` → (`/speckit-clarify`) → `/speckit-plan` → `/speckit-tasks`
-  → `/speckit-implement`. It writes `specs/NNN-name/spec.md`, `plan.md` and `tasks.md`.
-- **Small fix:** edit the feature's spec file and add a test. No full flow needed.
-- The as-built specs (`specs/<feature>.md`) describe what exists. When a numbered feature is done, fold its
-  requirements into the as-built file.
-- Spec Kit's scripts don't create git branches here: work stays on the current branch.
+- **`openspec/specs/<capability>/spec.md`** is how the app works **now**: requirements (SHALL) with WHEN/THEN
+  scenarios with real values, each naming the test that checks it ("Checked by:"), or "no test yet". One page each.
+- **`openspec/changes/<name>/`** is work in progress or planned: `proposal.md` (why, what, out of scope), optional
+  `design.md`, `tasks.md`, and spec changes (`## ADDED / MODIFIED / REMOVED Requirements`).
+- **A new feature or a behaviour change** starts as a change (`/openspec-propose "..."`), the person checks the
+  proposal, then it's built (`/openspec-apply-change`) and, once `.\run test` is green, archived
+  (`/openspec-archive-change`), which folds it into `openspec/specs`.
+- **A small fix:** edit the capability's spec in the same commit as the code and its test.
+- Check with `openspec validate --all --strict` (the CLI: `npm install -g @fission-ai/openspec`).
