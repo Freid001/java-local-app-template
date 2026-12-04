@@ -3,6 +3,7 @@ package io.github.clockworkcastle.quartermaster.steward;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
@@ -10,13 +11,12 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.sqlite.SQLiteDataSource;
 
-import io.github.clockworkcastle.quartermaster.repository.Store;
 
 /** Steward keeps an app within each API's allowance (D22, the api-allowance spec). */
 class StewardTest {
@@ -43,18 +43,16 @@ class StewardTest {
 
     @TempDir
     Path tmp;
-    Store store;
     AllowanceRepository saved;
 
+    /** A plain SQLite database with Steward's table, made from its own schema: nothing of Quartermaster's. */
     @BeforeEach
-    void open() {
-        store = new Store(tmp.resolve("t.db"));
-        saved = new AllowanceRepository(JdbcClient.create(store.dataSource()));
-    }
-
-    @AfterEach
-    void close() {
-        store.close();
+    void open() throws Exception {
+        SQLiteDataSource ds = new SQLiteDataSource();
+        ds.setUrl("jdbc:sqlite:" + tmp.resolve("t.db"));
+        JdbcClient db = JdbcClient.create(ds);
+        db.sql(Files.readString(Path.of("src/main/resources/db/local-app/V2__steward.sql"))).update();
+        saved = new AllowanceRepository(db);
     }
 
     Steward at(Instant when) {

@@ -19,8 +19,9 @@ class StewardBoundaryTest {
     @Test
     void stewardImportsNothingFromQuartermaster() throws IOException {
         Path dir = Path.of("src/main/java/io/github/clockworkcastle/quartermaster/steward");
+        Path tests = Path.of("src/test/java/io/github/clockworkcastle/quartermaster/steward");   // its tests too
         List<String> found;
-        try (Stream<Path> files = Files.list(dir)) {
+        try (Stream<Path> files = Stream.concat(Files.list(dir), Files.list(tests))) {
             found = files.filter(f -> f.toString().endsWith(".java")).flatMap(f -> {
                 try {
                     return Files.readAllLines(f).stream()
@@ -31,7 +32,7 @@ class StewardBoundaryTest {
                 }
             }).toList();
         }
-        assertThat(found).as("Steward must stay independent of Quartermaster").isEmpty();
+        assertThat(found).as("Steward and its tests must stay independent of Quartermaster").isEmpty();
         assertThat(dir.resolve("Steward.java")).exists();
     }
 }
