@@ -156,3 +156,14 @@ on both ends (the database keeps snake_case).
 **Rejected:** a `status` field (the HTTP status already says it, and two copies can disagree); wrapping answers
 after the fact with a body advice (the docs would lose the shapes); an envelope for errors.
 **Later:** API versioning when there are outside callers (Spring Framework 7 has it built in, e.g. `/api/v1/...`).
+
+### D22. Steward: keep apps within their API allowances, independent of Quartermaster (4 Dec 2026)
+**Decided:** a `steward` package keeps each outside API's allowance (declared as an `Allowance` bean): it refuses a call
+before it would overspend, records what calls spent, takes the API's own count when an answer gives one, starts again
+each period, and keeps it in its own table (`steward_allowance`) across restarts; an answer that says nothing wipes
+nothing. It **depends on nothing in Quartermaster** (only the JDK and Spring; `StewardBoundaryTest`): Quartermaster runs
+its migration, keeps its table on Clear Data, turns its usage into `Meta.Usage` and serves `GET /api/allowances`.
+**Why:** every app with a paid or rationed API needs this (D20's genuine case), and nothing official does it:
+Resilience4j and Bucket4j limit rates, not a budget read back from the vendor. Kept independent so it can be split out
+as a library ("Steward") when apps without Quartermaster want it; until then it lives here. **Exit:** if allowances
+outgrow this (many users, shared budgets), a metering service or an API gateway.

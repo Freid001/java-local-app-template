@@ -72,6 +72,7 @@ src/main/java/io/github/clockworkcastle/quartermaster/
   debug/         Tracing, ServerTiming, ApiCalls, ApiDocs
   desktop/       DesktopMode
   api/           ApiAnswer, Meta, Items, Page: the one format for /api answers (D21)
+  steward/       Steward: keeps the app within each outside API's allowance (D22; depends on nothing here)
 src/main/java/io/github/clockworkcastle/quartermasterdemo/    the template on its own (mvn spring-boot:run)
 src/main/resources/
   db/local-app/                                   the template's Flyway migrations

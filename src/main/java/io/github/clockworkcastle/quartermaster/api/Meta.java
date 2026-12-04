@@ -7,6 +7,7 @@ import java.util.List;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import io.github.clockworkcastle.quartermaster.steward.Steward;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -34,6 +35,11 @@ public record Meta(
 
         public static Usage of(Integer spent, Long left, Instant resetsAt) {
             return new Usage(spent, left, resetsAt == null ? null : resetsAt.toString());
+        }
+
+        /** Steward's usage for an answer (D22). */
+        public static Usage of(Steward.Usage usage) {
+            return of((int) usage.spent(), usage.left(), usage.resetsAt());
         }
     }
 
