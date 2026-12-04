@@ -52,7 +52,7 @@ Checked by: `StoreTest`
 - **THEN** it completes, and an exception rolls back both writes
 
 ### Requirement: Clear and Delete
-Clear Data SHALL empty every table except settings, API keys, API call counts, migration history and the app's kept tables, and SHALL publish `Store.DataCleared`. Delete Local Storage SHALL delete the file and send the app back to Setup.
+Clear Data SHALL empty every table except settings, API keys, API call counts, Steward's tables (allowances and what actions' runs cost), migration history and the app's kept tables, and SHALL publish `Store.DataCleared`. Delete Local Storage SHALL delete the file and send the app back to Setup.
 
 Checked by: `StoreTest`, `SettingsControllerTest`
 

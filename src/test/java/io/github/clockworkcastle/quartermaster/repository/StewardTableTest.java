@@ -9,14 +9,16 @@ import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
 /**
- * Quartermaster makes Steward's table with its own migration (V2__steward.sql, D22), so it must stay the table Steward's
- * jar describes (steward/schema.sql): the same columns. A Steward that adds one needs a new migration here.
+ * Quartermaster makes Steward's tables with its own migrations (V2__steward.sql, V3__steward_runs.sql, D22), so together
+ * they must stay the tables Steward's jar describes (steward/schema.sql). A Steward that adds to it needs a new
+ * migration here.
  */
 class StewardTableTest {
 
     @Test
-    void ourMigrationMakesStewardsTable() throws IOException {
-        assertThat(statement("/db/local-app/V2__steward.sql")).isEqualTo(statement("/steward/schema.sql"));
+    void ourMigrationsMakeStewardsTables() throws IOException {
+        assertThat(statement("/db/local-app/V2__steward.sql") + " " + statement("/db/local-app/V3__steward_runs.sql"))
+                .isEqualTo(statement("/steward/schema.sql"));
     }
 
     /** The SQL without its comments and spacing. */
