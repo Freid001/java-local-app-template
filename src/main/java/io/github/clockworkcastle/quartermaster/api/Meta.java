@@ -7,7 +7,7 @@ import java.util.List;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-import io.github.clockworkcastle.quartermaster.steward.Steward;
+import io.github.clockworkcastle.steward.Steward;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**

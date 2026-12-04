@@ -2,42 +2,25 @@
 
 [← Contents](../README.md)
 
-An outside API often comes with an allowance: 1,000 calls a day, 500 credits a month. **Steward** keeps the app
-within it: it refuses a call before it would overspend, records what each call spent, takes the API's own count when
-an answer gives one, starts again each period, and keeps all of it in the database across restarts.
+Apps keep within their outside APIs' allowances with **Steward**, a library of its own
+([clockworkcastle/steward](https://github.com/clockworkcastle/steward), `io.github.clockworkcastle:steward`), which
+Quartermaster brings with it (D22). Its README says how to declare an allowance and spend through it.
 
-Steward depends on nothing in Quartermaster, only the JDK and Spring (`StewardBoundaryTest` checks), so it can be
-split out as a library of its own if other apps want it (D22).
+What Quartermaster adds:
 
-## Declare an allowance
+- **Its table** made by Quartermaster's own migration (`db/local-app/V2__steward.sql`, kept the same as Steward's
+  schema by `StewardTableTest`), and kept by Clear Data.
+- **`GET /api/allowances`**: every allowance now (limit, spent, left, kept spare, when it resets), for the Settings page.
+- **`Meta.Usage.of(steward.usage(api, spent))`**: an answer's `meta.usage` (D21).
 
-A bean of the app's, beside its `ApiKey`:
+An app declares its allowances as beans:
 
 ```java
 @Component
-class WeatherAllowance implements Allowance {
-    public String api() { return "weather-api"; }          // the same id as its ApiKey
+class WeatherAllowance implements Allowance {   // io.github.clockworkcastle.steward.Allowance
+    public String api() { return "weather-api"; }
     public String label() { return "Example Weather API"; }
-    public long limit() { return 1000; }                   // a period's calls
-    public Period period() { return Period.DAY; }          // starts again at midnight UTC (MONTH: on the 1st)
-    public long reserve() { return 50; }                   // kept spare for what matters most
+    public long limit() { return 1000; }
+    public Period period() { return Period.DAY; }
 }
 ```
-
-## Spend through it
-
-```java
-Forecast f = steward.spend("weather-api", 1, () -> client.forecast(city));   // refused (503) if it can't take 1
-steward.said("weather-api", left, limit, resetsAt);   // what the answer's headers said (null: not said)
-```
-
-A call that throws spends nothing. For a call whose cost is known only once it answers, check first and record after:
-`steward.check(api, most)`, then `steward.spent(api, cost)`.
-
-## Show it
-
-- `steward.usage(api, spent)` for an answer's `meta.usage`: `Meta.Usage.of(steward.usage(...))`.
-- `steward.estimate(api, cost).text()` for a pop-up's cost line: `12 calls · 488 left`.
-- `GET /api/allowances`: every allowance now (limit, spent, left, reserve, resetsAt), for the Settings page.
-
-It's kept in `steward_allowance`, which Clear Data keeps.

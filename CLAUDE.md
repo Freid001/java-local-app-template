@@ -30,7 +30,7 @@ Assistant are built on it and plug in their own pieces as beans.
 
 ```
 io.github.clockworkcastle.quartermaster
-  config/  controller/  service/  repository/  model/  web/  debug/  desktop/  api/  steward/
+  config/  controller/  service/  repository/  model/  web/  debug/  desktop/  api/
 ```
 
 - Controllers are thin: request in, service call, view or record out.

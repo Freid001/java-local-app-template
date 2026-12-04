@@ -167,3 +167,7 @@ its migration, keeps its table on Clear Data, turns its usage into `Meta.Usage` 
 Resilience4j and Bucket4j limit rates, not a budget read back from the vendor. Kept independent so it can be split out
 as a library ("Steward") when apps without Quartermaster want it; until then it lives here. **Exit:** if allowances
 outgrow this (many users, shared budgets), a metering service or an API gateway.
+**Moved out (4 Dec 2026):** the same night, Steward became its own library,
+[clockworkcastle/steward](https://github.com/clockworkcastle/steward) (`io.github.clockworkcastle:steward`), since it
+already depended on nothing here. Quartermaster depends on it, keeps making its table with `V2__steward.sql` (a
+committed migration stays; `StewardTableTest` keeps it the same as Steward's schema) and serves `GET /api/allowances`.
