@@ -8,18 +8,18 @@ Quartermaster brings with it (D22). Its README says how to declare an allowance 
 
 What Quartermaster adds:
 
-- **Its table** made by Quartermaster's own migration (`db/local-app/V2__steward.sql`, kept the same as Steward's
-  schema by `StewardTableTest`), and kept by Clear Data.
+- **Its tables** made by Quartermaster's own migrations (`db/local-app/V2__steward.sql` and `V3__steward_runs.sql`,
+  kept the same as Steward's schema by `StewardTableTest`), and kept by Clear Data.
 - **`GET /api/allowances`**: every allowance now (limit, spent, left, kept spare, when it resets), for the Settings page.
-- **`Meta.Usage.of(steward.usage(api, spent))`**: an answer's `meta.usage` (D21).
+- **`Meta.Usage.of(steward.usage(resource, spent))`**: an answer's `meta.usage` (D21).
 
 An app declares its allowances as beans:
 
 ```java
 @Component
-class WeatherAllowance implements Allowance {   // io.github.clockworkcastle.steward.Allowance
-    public String api() { return "weather-api"; }
-    public String label() { return "Example Weather API"; }
+class TrainsAllowance implements Allowance {    // io.github.clockworkcastle.steward.Allowance
+    public String resource() { return "trains-api"; }
+    public String label() { return "Example Trains API"; }
     public long limit() { return 1000; }
     public Period period() { return Period.DAY; }
 }
