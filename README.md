@@ -1,4 +1,4 @@
-# Quartermaster
+<h1><img src="docs/logo.svg" alt="Quartermaster" height="96"></h1>
 
 *Keeps the stores and equips every app.* Part of [Clockwork Castle](https://github.com/clockworkcastle).
 
