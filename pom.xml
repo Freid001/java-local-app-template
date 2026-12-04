@@ -37,11 +37,13 @@
   </dependencyManagement>
 
   <dependencies>
-    <!-- Steward: keeps apps within their API allowances (D22). Its own library (clockworkcastle/steward) -->
+    <!-- Steward (D22, its own library: clockworkcastle/steward). Optional: an app that wants it adds it to its own
+         pom.xml, and then gets GET /api/allowances; an app without it gets none of it. -->
     <dependency>
       <groupId>io.github.clockworkcastle</groupId>
       <artifactId>steward</artifactId>
       <version>0.1.0</version>
+      <optional>true</optional>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>

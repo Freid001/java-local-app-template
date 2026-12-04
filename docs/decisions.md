@@ -171,3 +171,7 @@ outgrow this (many users, shared budgets), a metering service or an API gateway.
 [clockworkcastle/steward](https://github.com/clockworkcastle/steward) (`io.github.clockworkcastle:steward`), since it
 already depended on nothing here. Quartermaster depends on it, keeps making its table with `V2__steward.sql` (a
 committed migration stays; `StewardTableTest` keeps it the same as Steward's schema) and serves `GET /api/allowances`.
+**Optional (4 Dec 2026):** Steward is an optional dependency of Quartermaster: an app that wants it adds it to its own
+`pom.xml` (and picks its version), and `GET /api/allowances` exists only then (`@ConditionalOnClass`,
+`AllowancesControllerTest`). An app without outside APIs carries none of it, apart from the two empty tables its
+committed migrations made.
