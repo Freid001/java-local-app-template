@@ -81,7 +81,7 @@ public class StorageService {
     }
 
     /**
-     * Clear Data: empties everything but the settings, keys, call counts and what the app keeps (Store.clearData; no
+     * Clear Data: empties everything but the settings, keys, Steward's tables and what the app keeps (Store.clearData; no
      * backup copy), and tells whatever keeps data in memory (Store.DataCleared). Returns the status.
      */
     public SettingsApi.StorageStatus clear() {

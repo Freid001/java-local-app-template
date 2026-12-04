@@ -51,7 +51,7 @@ Rules:
 - Never edit a file once it has shipped. A change is always a new file with the next number.
 - The template's own migrations live in `db/local-app`, with a separate history table
   (`flyway_local_app_history`). The app's history table is `flyway_app_history`, so their numbers never clash.
-- The template's tables are made first: `settings`, `setting_values`, `refreshes` and `api_usage`.
+- The template's tables are made first: `settings`, `setting_values` and `refreshes` (and Steward's two).
 
 ### Apps from before Flyway: `AppSchema`
 
@@ -138,7 +138,7 @@ Settings → Storage offers:
 | Action | What happens |
 |---|---|
 | **Move** | Copies the database to the new place and switches to it |
-| **Clear Data** | Empties every table except the settings, API keys, today's API call counts, the migration history, and what the app keeps |
+| **Clear Data** | Empties every table except the settings, API keys, Steward's tables, the migration history, and what the app keeps |
 | **Delete Local Storage** | Deletes the file. The app goes back to Setup |
 
 To keep some of the app's tables through Clear Data (e.g. favourites), return them from an `AppSchema`'s
@@ -155,12 +155,11 @@ void cleared(Store.DataCleared e) {
 
 ## Small helpers
 
-`Store` also records when something last finished, and an API's remaining calls:
+`Store` also records when something last finished (an API's calls left: Steward, `docs/api-allowance.md`):
 
 ```java
 store.markRefreshed("notes-sync", Instant.now());
 store.refreshedAt("notes-sync");          // Optional<Instant>
-store.saveUsage("weather-api", Map.of("remaining", "940", "limit", "1000"));
 ```
 
 **Booleans and times:** SQLite has no boolean or time types, so `Sql.values(...)` stores them one way, the way

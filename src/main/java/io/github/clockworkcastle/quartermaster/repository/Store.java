@@ -66,8 +66,8 @@ public class Store implements AutoCloseable {
     static final String TEMPLATE_HISTORY = "flyway_local_app_history";
     static final String APP_HISTORY = "flyway_app_history";
 
-    /** What Clear Data always keeps: the settings (API keys too), today's API call counts, Steward's allowances and what actions' runs cost, and the migrations' history. */
-    static final List<String> KEPT_ON_CLEAR = List.of("settings", "setting_values", "api_usage", "steward_allowance", "steward_run", TEMPLATE_HISTORY, APP_HISTORY);
+    /** What Clear Data always keeps: the settings (API keys too), Steward's allowances and what actions' runs cost, and the migrations' history. */
+    static final List<String> KEPT_ON_CLEAR = List.of("settings", "setting_values", "steward_allowance", "steward_run", TEMPLATE_HISTORY, APP_HISTORY);
 
     private final AppSchema schema;
     private final String appMigrations;
@@ -508,25 +508,6 @@ public class Store implements AutoCloseable {
 
     public Optional<Instant> refreshedAt(String name) {
         return first("SELECT finished_at FROM refreshes WHERE name = ?", rs -> instant(rs.getString(1)), name);
-    }
-
-    /** Saves an API's calls-left numbers (limit, remaining, reset, checkedAt). */
-    public void saveUsage(String api, Map<String, Object> usage) {
-        update("INSERT INTO api_usage (api, call_limit, remaining, resets, checked_at) VALUES (?, ?, ?, ?, ?) "
-                + "ON CONFLICT(api) DO UPDATE SET call_limit = excluded.call_limit, remaining = excluded.remaining, "
-                + "resets = excluded.resets, checked_at = excluded.checked_at",
-                api, text(usage.get("limit")), text(usage.get("remaining")), text(usage.get("reset")), text(usage.get("checkedAt")));
-    }
-
-    public Optional<Map<String, Object>> usage(String api) {
-        return first("SELECT call_limit, remaining, resets, checked_at FROM api_usage WHERE api = ?", rs -> {
-            Map<String, Object> u = new LinkedHashMap<>();
-            u.put("limit", rs.getString(1));
-            u.put("remaining", rs.getString(2));
-            u.put("reset", rs.getString(3));
-            u.put("checkedAt", rs.getString(4));
-            return u;
-        }, api);
     }
 
     private static String text(Object o) {

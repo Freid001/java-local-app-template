@@ -51,13 +51,13 @@ class StoreTest {
     @Test
     void aNewDatabaseHasTheTemplatesTablesAndTheApps() {
         try (Store s = new Store(tmp.resolve("data/a.db"), notes())) {
-            assertThat(tables(s)).contains("settings", "setting_values", "refreshes", "api_usage", "notes", "tags");
+            assertThat(tables(s)).contains("settings", "setting_values", "refreshes", "notes", "tags").doesNotContain("api_usage");
             assertThat(version(s)).isEqualTo(1);
             assertThat(s.currentVersion()).isEqualTo(1);
         }
         try (Store s = new Store(tmp.resolve("b.db"))) {   // an app with no tables of its own
             assertThat(tables(s)).filteredOn(n -> !n.startsWith("flyway_"))
-                    .containsExactlyInAnyOrder("settings", "setting_values", "refreshes", "api_usage", "steward_allowance", "steward_run");
+                    .containsExactlyInAnyOrder("settings", "setting_values", "refreshes", "steward_allowance", "steward_run");
             assertThat(tables(s)).as("the template's migrations' history").contains("flyway_local_app_history");
         }
     }
@@ -117,7 +117,6 @@ class StoreTest {
             s.update("INSERT INTO notes (text) VALUES ('x')");
             s.update("INSERT INTO tags VALUES (1, 'kept')");
             s.update("INSERT INTO settings VALUES ('theme', 'green')");
-            s.saveUsage("some-api", Map.of("remaining", "5"));
             s.markRefreshed("notes", Instant.now());
 
             s.clearData();
@@ -126,9 +125,8 @@ class StoreTest {
             assertThat(s.query("SELECT 1 FROM refreshes", rs -> 1)).isEmpty();
             assertThat(s.query("SELECT tag FROM tags", rs -> rs.getString(1))).containsExactly("kept");
             assertThat(s.first("SELECT value FROM settings WHERE name = 'theme'", rs -> rs.getString(1))).contains("green");
-            assertThat(s.usage("some-api")).isPresent();
             assertThat(seen).contains("notes", "tags");
-            assertThat(s.keptOnClear()).containsExactly("settings", "setting_values", "api_usage", "steward_allowance", "steward_run",
+            assertThat(s.keptOnClear()).containsExactly("settings", "setting_values", "steward_allowance", "steward_run",
                     "flyway_local_app_history", "flyway_app_history", "tags");
         }
     }
@@ -228,7 +226,7 @@ class StoreTest {
         }
         try (Store s = new Store(db)) {
             assertThat(s.first("SELECT value FROM settings WHERE name = 'theme'", rs -> rs.getString(1))).contains("red");
-            assertThat(tables(s)).contains("refreshes", "api_usage", "flyway_local_app_history");   // the rest made
+            assertThat(tables(s)).contains("refreshes", "flyway_local_app_history");   // the rest made
         }
         assertThat(Files.exists(tmp.resolve("old.before-update.db"))).as("a copy before it changed").isTrue();
     }

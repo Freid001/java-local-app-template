@@ -175,3 +175,5 @@ committed migration stays; `StewardTableTest` keeps it the same as Steward's sch
 `pom.xml` (and picks its version), and `GET /api/allowances` exists only then (`@ConditionalOnClass`,
 `AllowancesControllerTest`). An app without outside APIs carries none of it, apart from the two empty tables its
 committed migrations made.
+**api_usage dropped (4 Dec 2026):** the template's old calls-left table, superseded by Steward, is dropped by
+`V4__drop_api_usage.sql`; `Store.saveUsage` and `Store.usage` are gone.
