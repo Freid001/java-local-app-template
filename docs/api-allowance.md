@@ -3,17 +3,9 @@
 [← Contents](../README.md)
 
 Apps keep within their outside APIs' allowances with **Steward**, a library of its own
-([clockworkcastle/steward](https://github.com/clockworkcastle/steward), `io.github.clockworkcastle:steward`). It's
-optional (D22): an app that wants it adds it to its own `pom.xml`, and Quartermaster then does the rest. Steward's
-README says how to declare an allowance and spend through it.
-
-```xml
-<dependency>
-  <groupId>io.github.clockworkcastle</groupId>
-  <artifactId>steward</artifactId>
-  <version>0.1.0</version>
-</dependency>
-```
+([clockworkcastle/steward](https://github.com/clockworkcastle/steward), `io.github.clockworkcastle:steward`), which
+every app gets with Quartermaster (D22): API keys and their usage are one feature. An app declares an `Allowance`
+beside each `ApiKey`, with the same name. Steward's README says how to declare one and spend through it.
 
 What Quartermaster adds:
 
